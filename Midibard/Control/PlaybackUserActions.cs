@@ -2,9 +2,18 @@ using System;
 using System.IO;
 using System.Threading.Tasks;
 
+using MidiBard.Extensions.Dalamud.Party;
+using MidiBard.RemoteControl;
 using MidiBard.Structs;
 
 namespace MidiBard.Control;
+
+internal enum PlaybackStartMode
+{
+    None,
+    Solo,
+    Ensemble,
+}
 
 internal sealed class PlaybackUserActions
 {
@@ -76,6 +85,41 @@ internal sealed class PlaybackUserActions
             _plugin.MidiPlayerControl.Stop();
 
         _plugin.EnsembleManager.BroadcastUnequipInstruments();
+    }
+
+    /// <summary>
+    /// Starts the loaded song the way this client can: an ensemble ready check when it
+    /// leads a synchronized party ensemble, otherwise solo playback.
+    /// <paramref name="beforeEnsemble"/> runs right before the ready check.
+    /// </summary>
+    public PlaybackStartMode StartLoadedPlayback(Action? beforeEnsemble = null)
+    {
+        var snapshot = _plugin.RemotePlaybackLifecycle.GetSnapshot();
+        var availability = PlaybackControlAvailability.Evaluate(
+            PlaybackControlAvailability.GetPlayerSnapshot(),
+            RemoteControlService.ToControlState(snapshot.State),
+            snapshot.PlaybackId.HasValue && snapshot.FileName != null,
+            AgentPerformanceMetronome.IsEnsembleModeRunning,
+            DalamudApi.PartyList.IsInParty(),
+            DalamudApi.PartyList.IsPartyLeader(),
+            _plugin.Config.MonitorOnEnsemble,
+            _plugin.Config.SyncClients);
+
+        if (availability.CanStartEnsemble)
+        {
+            beforeEnsemble?.Invoke();
+            // A song was just loaded, so every client needs its instrument for it.
+            _plugin.EnsembleManager.EquipInstrumentsAndBeginReadyCheck();
+            return PlaybackStartMode.Ensemble;
+        }
+
+        if (availability.CanPlay)
+        {
+            _plugin.MidiPlayerControl.Play();
+            return PlaybackStartMode.Solo;
+        }
+
+        return PlaybackStartMode.None;
     }
 
     public void BeginEnsembleReadyCheck()

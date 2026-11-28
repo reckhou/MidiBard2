@@ -17,6 +17,14 @@ public class RemoteControlWebAssetsTests
     [InlineData("/vendor/preact/index.js", "text/javascript")]
     [InlineData("/vendor/preact/diff/index.js", "text/javascript")]
     [InlineData("/licenses/preact.txt", "text/plain")]
+    [InlineData("/request", "text/html")]
+    [InlineData("/shared/requests-manager.js", "text/javascript")]
+    [InlineData("/requests.js", "text/javascript")]
+    [InlineData("/shared/format.js", "text/javascript")]
+    [InlineData("/shared/song-filters.js", "text/javascript")]
+    [InlineData("/shared/song-table.js", "text/javascript")]
+    [InlineData("/shared/http.js", "text/javascript")]
+    [InlineData("/shared/ui.js", "text/javascript")]
     public void EmbeddedControllerAssetsResolve(string path, string expectedMediaType)
     {
         RemoteControlWebAssets.TryGet(path, out var asset).ShouldBeTrue();
@@ -40,7 +48,7 @@ public class RemoteControlWebAssetsTests
     [Fact]
     public void ControllerUsesPluginIconForBrandMark()
     {
-        RemoteControlWebAssets.TryGet("/app.js", out var asset).ShouldBeTrue();
+        RemoteControlWebAssets.TryGet("/shared/ui.js", out var asset).ShouldBeTrue();
         var script = Encoding.UTF8.GetString(asset.Content);
 
         script.ShouldContain("src: \"/plugin-icon.png\"");
@@ -105,7 +113,7 @@ public class RemoteControlWebAssetsTests
     [Fact]
     public void ControllerFormatsPlaylistDurationsWithHoursWhenNeeded()
     {
-        RemoteControlWebAssets.TryGet("/app.js", out var asset).ShouldBeTrue();
+        RemoteControlWebAssets.TryGet("/shared/format.js", out var asset).ShouldBeTrue();
         var script = Encoding.UTF8.GetString(asset.Content);
 
         script.ShouldContain("const hours = Math.floor(totalSeconds / 3600)");
@@ -117,14 +125,43 @@ public class RemoteControlWebAssetsTests
     public void PlaylistActionColumnStaysVisibleDuringHorizontalScroll()
     {
         RemoteControlWebAssets.TryGet("/styles.css", out var asset).ShouldBeTrue();
-        var styles = Encoding.UTF8.GetString(asset.Content);
+        // Collapse whitespace so the check survives CSS reformatting.
+        var styles = System.Text.RegularExpressions.Regex.Replace(
+            Encoding.UTF8.GetString(asset.Content), @"\s+", " ");
 
         styles.ShouldContain(".song-table th.action-column");
         styles.ShouldContain(".song-table td.action-column { position: sticky; right: 0;");
     }
 
+    [Fact]
+    public void PublicRequestPageNeverSendsTheRemoteControlToken()
+    {
+        RemoteControlWebAssets.TryGet("/requests.js", out var asset).ShouldBeTrue();
+        var script = Encoding.UTF8.GetString(asset.Content);
+
+        script.ShouldNotContain("midibard.remote.token");
+        script.ShouldNotContain("Authorization");
+        script.ShouldNotContain("/api/v1/");
+    }
+
+    [Fact]
+    public void ControllerManagesRequestsWithTheInstanceToken()
+    {
+        // setState is async in Preact: polls started right after connect() must read the
+        // token from the instance, or the first long-poll goes out without it (401).
+        RemoteControlWebAssets.TryGet("/app.js", out var asset).ShouldBeTrue();
+        var script = Encoding.UTF8.GetString(asset.Content);
+
+        script.ShouldContain("this.apiToken = token;");
+        script.ShouldContain("this.pollRequests(generation);");
+        script.ShouldContain("h(RequestsManager, {");
+        script.ShouldNotContain("token: this.state.token");
+    }
+
     [Theory]
     [InlineData("/vendor/preact/../app.js")]
+    [InlineData("/shared/../app.js")]
+    [InlineData("/shared/")]
     [InlineData("/vendor/preact/")]
     [InlineData("/missing.js")]
     public void UnknownOrUnsafeAssetsDoNotResolve(string path)

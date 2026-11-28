@@ -122,7 +122,7 @@ public partial class MidiEditorWindow
         int trackCount = _file?.Tracks.Count ?? 1;
         var displayState = (_previewTracks != null && index < _previewTracks.Length) ? _previewTracks[index] : null;
 
-        //  Checkbox column - skipped for conductor track and during inline edit
+        // Checkbox column - skipped for conductor track and during inline edit
         ImGui.TableNextColumn();
         if (!track.IsConductorTrack && !isEditingThis)
         {
@@ -134,7 +134,7 @@ public partial class MidiEditorWindow
             }
         }
 
-        //  Color column
+        // Color column
         ImGui.TableNextColumn();
         if (displayState != null && !track.IsConductorTrack)
         {
@@ -156,7 +156,7 @@ public partial class MidiEditorWindow
             }
         }
 
-        //  Track details + actions column
+        // Track details + actions column
         ImGui.TableNextColumn();
         if (isEditingThis)
         {

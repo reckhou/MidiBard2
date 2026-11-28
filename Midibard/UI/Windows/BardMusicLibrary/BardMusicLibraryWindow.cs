@@ -148,7 +148,7 @@ public class BardMusicLibraryWindow : ThemedWindow, IDisposable
         ImGui.SetNextItemWidth(thirdW);
         submit |= ImGui.InputTextWithHint("##editor", "Editor / Arranger", ref _editor, 128, inputFlags);
 
-        //  Row 2: Ensemble - Source - Sort, aligned with the row above. The label is part of the combo preview.
+        // Row 2: Ensemble - Source - Sort, aligned with the row above. The label is part of the combo preview.
         ImGui.SetNextItemWidth(thirdW);
         DrawCombo("##ensemble", EnsembleOptions, ref _ensemble, "Ensemble");
         ImGui.SameLine();

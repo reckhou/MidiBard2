@@ -29,9 +29,41 @@ public class FilePlayback
     private volatile bool _ensembleSongFinished = false;
     internal float ensembleWaitProgress = 0;
     internal Status ensembleWaitStatus = Status.notWaiting;
-    public bool IsEnsembleWaiting => ensembleWaitStatus == Status.waiting;
-    internal void CancelEnsembleWaiting() => ensembleWaitStatus = Status.canceled;
+    public bool IsEnsembleWaiting => ensembleWaitStatus == Status.waiting || ensembleStopWaitStatus == Status.waiting;
+    internal void CancelEnsembleWaiting()
+    {
+        ensembleWaitStatus = Status.canceled;
+        ensembleStopWaitStatus = Status.canceled;
+    }
     internal void SkipEnsembleWaiting() => ensembleWaitStatus = Status.skipped;
+
+    // Audio-tail wait between Playback_Finished and StopEnsemble. Kept apart from
+    // ensembleWaitStatus so the two waits can never end each other early.
+    private float ensembleStopWaitProgress = 0;
+    private Status ensembleStopWaitStatus = Status.notWaiting;
+
+    // Minimum gap before the next ensemble song loads: every client detects the ensemble
+    // end on its own frame (network lag), and its unequip must land before the leader's
+    // load equips the next instrument, or that client ends the gap without an instrument.
+    private static readonly TimeSpan MinEnsembleGap = TimeSpan.FromSeconds(1.5);
+
+    // Set while an automatic song change (solo or ensemble) is between songs, so an
+    // auto-started song request does not load on top of it.
+    private int _autoAdvanceCount;
+
+    /// <summary>
+    /// True while finishing a song or moving to the next one: waiting the gap, waiting
+    /// for the ensemble's audio tail, or loading the next song.
+    /// </summary>
+    internal bool IsBetweenSongs =>
+        IsWaiting || IsEnsembleWaiting || _ensembleSongFinished || Volatile.Read(ref _autoAdvanceCount) > 0;
+
+    /// <summary>
+    /// The leader advances an ensemble after each song when the play mode continues, or
+    /// when song requests are on (requests play before every play mode, even Single).
+    /// </summary>
+    internal bool EnsembleAutoAdvanceEnabled =>
+        Plugin.Config.EnableEnsemblePlayMode || Plugin.SongRequests.IsEnabled;
 
     public FilePlayback(Plugin plugin)
     {
@@ -74,25 +106,38 @@ public class FilePlayback
         if (!Plugin.RemotePlaybackLifecycle.OnPlaybackCompleted(playbackId))
             return;
 
-        Task.Run(() =>
+        Task.Run(async () =>
         {
             try
             {
                 if (AgentPerformanceMetronome.IsEnsembleModeRunning)
                 {
                     // Set song as played for ensemble
+                    Plugin.SongRequests.OnCurrentSongFinished();
                     Plugin.PlaylistManager.SetCurrentSongAsPlayed();
                     _ensembleSongFinished = true;
                     // Proactively end the ensemble so MonitorEnsembleState triggers
                     // TryEnsembleAutoAdvance without waiting for the game timer to expire.
-                    if (Plugin.Config.EnableEnsemblePlayMode && DalamudApi.PartyList.IsPartyLeader())
+                    if (EnsembleAutoAdvanceEnabled && DalamudApi.PartyList.IsPartyLeader())
                     {
                         // EnsembleIndicatorDelay is positive: the MIDI playback started that many
                         // seconds before the game's music zero-point, so when Playback_Finished
                         // fires the actual audio still has EnsembleIndicatorDelay seconds left.
                         var fromSecondsDelay = TimeSpan.FromSeconds(Plugin.Config.EnsembleIndicatorDelay + Plugin.Config.EnsembleStopDelay);
-                        PerformWaiting(fromSecondsDelay, ref ensembleWaitProgress, ref ensembleWaitStatus);
-                        if (ensembleWaitStatus == Status.canceled) return;
+                        DalamudApi.PluginLog.Information(
+                            $"[EnsembleEnd] MIDI finished {Plugin.EnsembleManager.EnsembleTimer.Elapsed.TotalSeconds:F2}s after ensemble start; " +
+                            $"stopping ensemble in {fromSecondsDelay.TotalSeconds:F1}s " +
+                            $"(indicator delay {Plugin.Config.EnsembleIndicatorDelay:F1}s + stop delay {Plugin.Config.EnsembleStopDelay:F1}s).");
+                        PerformWaiting(fromSecondsDelay, ref ensembleStopWaitProgress, ref ensembleStopWaitStatus);
+                        if (ensembleStopWaitStatus == Status.canceled) return;
+                        if (!AgentPerformanceMetronome.IsEnsembleModeRunning)
+                        {
+                            DalamudApi.PluginLog.Warning(
+                                "[EnsembleEnd] The ensemble had already ended before MidiBard stopped it " +
+                                "(stopped by the game or another player).");
+                            return;
+                        }
+                        DalamudApi.PluginLog.Information("[EnsembleEnd] Stopping ensemble.");
                         Plugin.EnsembleManager.StopEnsemble();
                     }
                     return;
@@ -109,28 +154,48 @@ public class FilePlayback
                 if (!Plugin.PlaylistManager.CurrentPlaylist?.Songs?.Any() ?? false)
                     return;
 
-                // Set song as played for solo
-                Plugin.PlaylistManager.SetCurrentSongAsPlayed();
-
-                var fromSeconds = TimeSpan.FromSeconds(Plugin.Config.SecondsBetweenTracks);
-                PerformWaiting(fromSeconds, ref waitProgress, ref waitStatus);
-                if (waitStatus == Status.canceled) return;
-
-                switch ((PlayMode)Plugin.Config.PlayMode)
+                Interlocked.Increment(ref _autoAdvanceCount);
+                try
                 {
-                    case PlayMode.Single:
-                        break;
-                    case PlayMode.SingleRepeat:
-                        Plugin.CurrentBardPlayback?.MoveToTime(new MidiTimeSpan(0));
-                        Plugin.MidiPlayerControl.DoPlay();
-                        break;
-                    case PlayMode.ListOrdered when Plugin.PlaylistManager.CurrentSongIndex >= (Plugin.PlaylistManager.CurrentPlaylist?.Songs?.Count ?? 0) - 1:
-                        break;
-                    case PlayMode.ListOrdered:
-                    case PlayMode.ListRepeat:
-                    case PlayMode.Random:
-                        Plugin.MidiPlayerControl.Next(true);
-                        break;
+                    // Set song as played for solo
+                    Plugin.SongRequests.OnCurrentSongFinished();
+                    Plugin.PlaylistManager.SetCurrentSongAsPlayed();
+
+                    var fromSeconds = TimeSpan.FromSeconds(Plugin.Config.SecondsBetweenTracks);
+                    PerformWaiting(fromSeconds, ref waitProgress, ref waitStatus);
+                    if (waitStatus == Status.canceled) return;
+
+                    // Pending song requests win over every play mode (even Single).
+                    if (await Plugin.MidiPlayerControl.TryPlayNextRequestAsync(true))
+                        return;
+
+                    // Requests-only: an empty queue ends playback instead of continuing the list.
+                    if (Plugin.SongRequests.IsRequestsOnly)
+                        return;
+
+                    var navigationIndex = Plugin.SongRequests.NavigationBaseIndex(
+                        Plugin.PlaylistManager.CurrentSongIndex);
+
+                    switch ((PlayMode)Plugin.Config.PlayMode)
+                    {
+                        case PlayMode.Single:
+                            break;
+                        case PlayMode.SingleRepeat:
+                            Plugin.CurrentBardPlayback?.MoveToTime(new MidiTimeSpan(0));
+                            Plugin.MidiPlayerControl.DoPlay();
+                            break;
+                        case PlayMode.ListOrdered when navigationIndex >= (Plugin.PlaylistManager.CurrentPlaylist?.Songs?.Count ?? 0) - 1:
+                            break;
+                        case PlayMode.ListOrdered:
+                        case PlayMode.ListRepeat:
+                        case PlayMode.Random:
+                            await Plugin.MidiPlayerControl.NextAsync(true);
+                            break;
+                    }
+                }
+                finally
+                {
+                    Interlocked.Decrement(ref _autoAdvanceCount);
                 }
             }
             catch (Exception exception)
@@ -270,11 +335,14 @@ public class FilePlayback
     }
 
     // Called from EnsembleManager.MonitorEnsembleState after the ensemble ends.
-    // Applies PlayMode logic: loads the next song (if applicable), waits SecondsBetweenTracks,
+    // Waits SecondsBetweenTracks, then applies PlayMode logic: loads the next song (if applicable),
     // equips instruments and starts a new ensemble ready check.
     internal void TryEnsembleAutoAdvance()
     {
         if (!_ensembleSongFinished) return;
+
+        // Marked busy before clearing _ensembleSongFinished so IsBetweenSongs never blinks false.
+        Interlocked.Increment(ref _autoAdvanceCount);
         _ensembleSongFinished = false;
 
         Task.Run(async () =>
@@ -283,45 +351,67 @@ public class FilePlayback
             {
                 if (!Plugin.PlaylistManager.CurrentPlaylist?.Songs?.Any() ?? false) return;
 
+                // Flow: song finished -> ensemble stopped + instruments unequipped (MonitorEnsembleState)
+                // -> wait SecondsBetweenTracks -> load next song (equips instruments) -> ready check.
+                // The wait must come BEFORE loading: LoadPlayback equips the song's instruments
+                // (locally and on every synced client), which would skip the unequipped gap.
                 var wait = TimeSpan.FromSeconds(Plugin.Config.SecondsBetweenTracks);
-
-                switch ((PlayMode)Plugin.Config.PlayMode)
-                {
-                    case PlayMode.Single:
-                        return;
-
-                    case PlayMode.SingleRepeat:
-                        // Same song again - no index change needed.
-                        break;
-
-                    case PlayMode.ListOrdered
-                        when Plugin.PlaylistManager.CurrentSongIndex >=
-                             (Plugin.PlaylistManager.CurrentPlaylist?.Songs?.Count ?? 0) - 1:
-                        return;
-
-                    case PlayMode.ListOrdered:
-                    case PlayMode.ListRepeat:
-                        // Deterministic advance - all clients compute the same new index.
-                        // Next() calls LoadPlayback with sync=true so IPC is broadcast automatically.
-                        Plugin.MidiPlayerControl.Next(false);
-                        break;
-
-                    case PlayMode.Random:
-                        // Leader picks the index and broadcasts so every client lands on the same song.
-                        // sync=true lets LoadPlayback broadcast the IPC internally.
-                        var nextIndex = Plugin.MidiPlayerControl.GetSongIndex(Plugin.PlaylistManager.CurrentSongIndex, true);
-                        await Plugin.PlaylistManager.LoadPlayback(nextIndex, false, true);
-                        break;
-                }
-
+                if (wait < MinEnsembleGap) wait = MinEnsembleGap;
+                DalamudApi.PluginLog.Information($"[EnsembleEnd] Ensemble ended; next song in {wait.TotalSeconds:F1}s.");
                 PerformWaiting(wait, ref ensembleWaitProgress, ref ensembleWaitStatus);
                 if (ensembleWaitStatus == Status.canceled) return;
-                Plugin.EnsembleManager.BroadcastEquipInstruments();
-                Plugin.EnsembleManager.BeginEnsembleReadyCheck(Plugin.Config.PreReadyCheckDelayMs);
+
+                // Pending song requests win over every play mode. The request is a playlist
+                // index, so LoadPlayback(sync: true) keeps every ensemble client on it.
+                if (Plugin.SongRequests.TryTakeNextRequestIndex() is int requestIndex)
+                {
+                    if (!await Plugin.PlaylistManager.LoadPlayback(requestIndex, false, true)) return;
+                }
+                else if (Plugin.SongRequests.IsRequestsOnly)
+                {
+                    // Requests-only: an empty queue ends the set instead of continuing the list.
+                    return;
+                }
+                else
+                {
+                    var navigationIndex = Plugin.SongRequests.NavigationBaseIndex(
+                        Plugin.PlaylistManager.CurrentSongIndex);
+
+                    switch ((PlayMode)Plugin.Config.PlayMode)
+                    {
+                        case PlayMode.Single:
+                            return;
+
+                        case PlayMode.SingleRepeat:
+                            // Same song again - no index change needed.
+                            break;
+
+                        case PlayMode.ListOrdered
+                            when navigationIndex >=
+                                 (Plugin.PlaylistManager.CurrentPlaylist?.Songs?.Count ?? 0) - 1:
+                            return;
+
+                        case PlayMode.ListOrdered:
+                        case PlayMode.ListRepeat:
+                        case PlayMode.Random:
+                            // Leader picks the index and LoadPlayback(sync: true) broadcasts it so
+                            // every client lands on the same song. Awaited so the instruments are
+                            // equipped before the ready check starts.
+                            var nextIndex = Plugin.MidiPlayerControl.GetSongIndex(navigationIndex, true);
+                            if (!await Plugin.PlaylistManager.LoadPlayback(nextIndex, false, true)) return;
+                            break;
+                    }
+                }
+
+                Plugin.EnsembleManager.EquipInstrumentsAndBeginReadyCheck();
             }
             catch (Exception e)
             {
                 DalamudApi.PluginLog.Error(e, "Unexpected exception in ensemble auto-advance.");
+            }
+            finally
+            {
+                Interlocked.Decrement(ref _autoAdvanceCount);
             }
         });
     }

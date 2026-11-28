@@ -195,7 +195,7 @@ public sealed class AppearanceSettingsWidget : Widget
             _lastEditedId = theme.Id;
         }
 
-        //  Toolbar
+        // Toolbar
         float btnWidth = ImGui.GetFrameHeight();
         ImGui.SetNextItemWidth(ImGui.GetContentRegionAvail().X - (btnWidth + ImGui.GetStyle().ItemSpacing.X) * 4);
         if (ImGui.InputText("##ThemeNameEdit", ref _editingName, 64))
@@ -263,7 +263,8 @@ public sealed class AppearanceSettingsWidget : Widget
         }
     }
 
-    //  Colour row helper (value-based, properties)
+    // Colour row helper (value-based, properties)
+
     /// <summary>
     /// Draws a colour picker row. Receives get/set delegates to work around
     /// C# not allowing ref on auto-property getters.
@@ -293,7 +294,7 @@ public sealed class AppearanceSettingsWidget : Widget
         return changed;
     }
 
-    //  Table wrapper
+    // Table wrapper
     private static bool BeginColorTable(string id) =>
         ImGui.BeginTable(id, 3,
             ImGuiTableFlags.SizingStretchProp | ImGuiTableFlags.PadOuterX);
@@ -305,7 +306,7 @@ public sealed class AppearanceSettingsWidget : Widget
         ImGui.TableSetupColumn("", ImGuiTableColumnFlags.WidthFixed, 24f);
     }
 
-    //  Group: Texts & Highlights
+    // Group: Texts & Highlights
     private static bool DrawGroupTexts(CustomThemeData t)
     {
         if (!ImGui.CollapsingHeader("Texts & Highlights##grp_text")) return false;
@@ -320,7 +321,7 @@ public sealed class AppearanceSettingsWidget : Widget
         return c;
     }
 
-    //  Group: Windows & Panels
+    // Group: Windows & Panels
     private static bool DrawGroupWindows(CustomThemeData t)
     {
         if (!ImGui.CollapsingHeader("Windows & Panels##grp_win")) return false;
@@ -340,7 +341,7 @@ public sealed class AppearanceSettingsWidget : Widget
         return c;
     }
 
-    //  Group: Borders & Separators
+    // Group: Borders & Separators
     private static bool DrawGroupBorders(CustomThemeData t)
     {
         if (!ImGui.CollapsingHeader("Borders & Separators##grp_bdr")) return false;

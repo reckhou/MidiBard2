@@ -90,7 +90,7 @@ internal partial class EnsembleManager : IDisposable
                     Plugin.InstrumentSwitcher.SwitchToContinue(0);
                 }
 
-                if (Plugin.Config.EnableEnsemblePlayMode && DalamudApi.PartyList.IsPartyLeader())
+                if (Plugin.FilePlayback.EnsembleAutoAdvanceEnabled && DalamudApi.PartyList.IsPartyLeader())
                 {
                     Plugin.FilePlayback.TryEnsembleAutoAdvance();
                 }
@@ -138,6 +138,16 @@ internal partial class EnsembleManager : IDisposable
     {
         Playlib.BeginReadyCheck();
         Playlib.ConfirmSelectYesno();
+    }
+
+    /// <summary>
+    /// Equips every client's instrument for the loaded song, then begins the ready check
+    /// after <see cref="Configuration.PreReadyCheckDelayMs"/> so the instruments are out first.
+    /// </summary>
+    internal void EquipInstrumentsAndBeginReadyCheck()
+    {
+        BroadcastEquipInstruments();
+        BeginEnsembleReadyCheck(Plugin.Config.PreReadyCheckDelayMs);
     }
 
     internal void BroadcastEquipInstruments()

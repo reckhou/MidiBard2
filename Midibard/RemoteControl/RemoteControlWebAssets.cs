@@ -45,7 +45,9 @@ internal static class RemoteControlWebAssets
         relativePath = requestPath switch
         {
             "/" or "/index.html" or "/docs" or "/docs/" => "index.html",
+            "/request" or "/request/" => "requests.html",
             "/app.js" => "app.js",
+            "/requests.js" => "requests.js",
             "/styles.css" => "styles.css",
             "/plugin-icon.png" => "plugin-icon.png",
             "/licenses/preact.txt" => "vendor/preact/LICENSE.txt",
@@ -55,19 +57,25 @@ internal static class RemoteControlWebAssets
         if (relativePath.Length > 0)
             return true;
 
-        const string preactPrefix = "/vendor/preact/";
-        if (!requestPath.StartsWith(preactPrefix, StringComparison.Ordinal))
+        return TryGetPrefixedPath(requestPath, "/vendor/preact/", out relativePath) ||
+            TryGetPrefixedPath(requestPath, "/shared/", out relativePath);
+    }
+
+    private static bool TryGetPrefixedPath(string requestPath, string prefix, out string relativePath)
+    {
+        relativePath = string.Empty;
+        if (!requestPath.StartsWith(prefix, StringComparison.Ordinal))
             return false;
 
-        var vendorPath = requestPath[preactPrefix.Length..];
-        if (vendorPath.Length == 0 ||
-            vendorPath.Contains("..", StringComparison.Ordinal) ||
-            vendorPath.Contains('\\'))
+        var subPath = requestPath[prefix.Length..];
+        if (subPath.Length == 0 ||
+            subPath.Contains("..", StringComparison.Ordinal) ||
+            subPath.Contains('\\'))
         {
             return false;
         }
 
-        relativePath = "vendor/preact/" + vendorPath;
+        relativePath = prefix.TrimStart('/') + subPath;
         return true;
     }
 

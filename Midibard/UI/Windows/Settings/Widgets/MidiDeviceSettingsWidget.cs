@@ -23,7 +23,7 @@ public sealed class MidiDeviceSettingsWidget : Widget
         var cfg = Context.Plugin.Config;
         var mgr = Context.Plugin.InputDeviceManager;
 
-        //  Enable / Disable toggle
+        // Enable / Disable toggle
         bool useMidi = cfg.UseMidiInputDevice;
         if (ImGui.Checkbox(Language.setting_perf_enable_midi_device, ref useMidi))
         {
@@ -36,7 +36,7 @@ public sealed class MidiDeviceSettingsWidget : Widget
 
         ImGui.Spacing();
 
-        //  Manual scan
+        // Manual scan
         using (ImRaii.Disabled(!useMidi))
         {
             if (ImGuiUtil.SuccessIconButton(FontAwesomeIcon.Sync, "##MidiScanBtn", Language.setting_midi_device_scan_devices))
@@ -52,7 +52,7 @@ public sealed class MidiDeviceSettingsWidget : Widget
         ImGui.Separator();
         ImGui.Spacing();
 
-        //  Device selector
+        // Device selector
         using (ImRaii.Disabled(!useMidi))
         {
             var devices = InputDeviceManager.Devices;
@@ -97,7 +97,7 @@ public sealed class MidiDeviceSettingsWidget : Widget
 
             ImGui.Spacing();
 
-            //  Status row
+            // Status row
             if (current is not null)
             {
                 bool listening = mgr.IsListeningForEvents;

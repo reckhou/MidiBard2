@@ -41,8 +41,6 @@ public sealed class EnsembleSettingsWidget : Widget
         ];
     }
 
-    private readonly KeySequence _code = new();
-
     public EnsembleSettingsWidget(WidgetContext ctx) : base(ctx) { }
 
     public override void Draw()
@@ -50,7 +48,7 @@ public sealed class EnsembleSettingsWidget : Widget
         EnsureLabelsValid();
         var cfg = Context.Plugin.Config;
 
-        //  Sync
+        // Sync
         if (ImGui.Checkbox(Language.setting_ensemble_sync_clients, ref cfg.SyncClients))
             Context.Plugin.IpcProvider.SyncAllSettings();
         ImGuiUtil.ToolTip(Language.setting_ensemble_sync_clients_tooltip);
@@ -171,20 +169,16 @@ public sealed class EnsembleSettingsWidget : Widget
             }
         }
 
-        _code.Update();
-        if (_code.IsUnlocked || cfg.EnableEnsemblePlayMode)
+        if (ImGui.Checkbox("Enable Ensemble PlayMode", ref cfg.EnableEnsemblePlayMode))
         {
-            if (ImGui.Checkbox("Enable Ensemble PlayMode", ref cfg.EnableEnsemblePlayMode))
-            {
-                Context.Plugin.IpcProvider.SyncAllSettings();
-            }
+            Context.Plugin.IpcProvider.SyncAllSettings();
         }
 
         ImGui.Spacing();
         ImGui.Separator();
         ImGui.Spacing();
 
-        //  Multiple devices
+        // Multiple devices
         bool pmdWasOn = cfg.playOnMultipleDevices;
         if (ImGui.Checkbox(Language.setting_ensemble_play_on_multiple_devices, ref cfg.playOnMultipleDevices))
         {

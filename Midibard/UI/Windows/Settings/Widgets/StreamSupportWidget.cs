@@ -28,7 +28,7 @@ public sealed class StreamSupportWidget : Widget
     {
         var cfg = Context.Plugin.Config;
 
-        //  Now Playing
+        // Now Playing
         if (ImGui.Checkbox(Language.setting_pref_stream_wite_song_name_to_file, ref cfg.EnableNowPlayingFileOutput))
             Context.Plugin.IpcProvider.SyncAllSettings();
 
@@ -67,7 +67,7 @@ public sealed class StreamSupportWidget : Widget
         ImGui.Separator();
         ImGui.Spacing();
 
-        //  Remote Control
+        // Remote Control
         ImGui.Text(Language.setting_remote_title);
         ImGuiUtil.HelpMarker(Language.setting_remote_enable_tooltip);
 
@@ -98,7 +98,7 @@ public sealed class StreamSupportWidget : Widget
 
         ImGui.Spacing();
 
-        //  Token row
+        // Token row
         ImGui.Text(Language.setting_remote_token_label);
         var token = cfg.RemoteControlToken;
         ImGui.SetNextItemWidth(ImGui.GetContentRegionAvail().X - 170);
@@ -121,11 +121,13 @@ public sealed class StreamSupportWidget : Widget
 
         ImGui.Spacing();
 
-        //  Services table
+        // Services table
         if (cfg.RemoteControlEnabled)
         {
             SyncServerSubscription();
             DrawServicesTable(cfg);
+            ImGui.Spacing();
+            DrawSongRequests(cfg);
             ImGui.Spacing();
             DrawConnectedUsersTable();
         }
@@ -220,7 +222,7 @@ public sealed class StreamSupportWidget : Widget
         _cachedSessions = _subscribedServer?.SnapshotActiveSessions() ?? [];
     }
 
-    //  Services table
+    // Services table
     private void DrawServicesTable(Configuration cfg)
     {
         var plugin = Context.Plugin;
@@ -256,7 +258,7 @@ public sealed class StreamSupportWidget : Widget
         ImGui.TableSetupColumn("Actions", ImGuiTableColumnFlags.WidthFixed, 110);
         ImGui.TableHeadersRow();
 
-        //  Server row
+        // Server row
         ImGui.TableNextRow();
         ImGui.TableNextColumn(); DrawStatusIcon(serverStatus, serverOk, false);
         ImGui.TableNextColumn(); ImGui.TextUnformatted(Language.setting_remote_server_url_label);
@@ -274,7 +276,7 @@ public sealed class StreamSupportWidget : Widget
                 ImGui.SetClipboardText(accessUrl);
         }
 
-        //  API Docs row
+        // API Docs row
         ImGui.TableNextRow();
         ImGui.TableNextColumn(); DrawStatusIcon(serverStatus, serverOk, false);
         ImGui.TableNextColumn(); ImGui.TextUnformatted(Language.setting_remote_api_docs_label);
@@ -286,7 +288,7 @@ public sealed class StreamSupportWidget : Widget
         if (ImGuiUtil.IconButton(FontAwesomeIcon.ExternalLinkAlt, "##DocsOpen", Language.setting_remote_open))
             WindowsApi.OpenUrl(docsUrl);
 
-        //  Tunnel row (only when tunnel enabled)
+        // Tunnel row (only when tunnel enabled)
         if (tunnelEnabled)
         {
             ImGui.TableNextRow();
@@ -313,6 +315,160 @@ public sealed class StreamSupportWidget : Widget
                 }
             }
         }
+    }
+
+    // Public song requests (/request) - detailed rules live on the admin page
+    private void DrawSongRequests(Configuration cfg)
+    {
+        var plugin = Context.Plugin;
+        var options = cfg.SongRequests ??= new SongRequestOptions();
+
+        ImGui.Text("Song Requests");
+        ImGuiUtil.HelpMarker(
+            "A public page (no token) where viewers browse the active playlist and request songs. " +
+            "Requests play before the play-mode order, then the playlist resumes. " +
+            "Limits and cooldowns are set on the admin page.");
+
+        var enabled = options.Enabled;
+        if (ImGui.Checkbox("Accept song requests##SongRequestsEnabled", ref enabled))
+            UpdateSongRequestOptions(cfg, o => o.Enabled = enabled);
+
+        if (options.Enabled)
+        {
+            ImGui.SameLine();
+            var paused = !options.AcceptingRequests;
+            if (ImGui.Checkbox("Paused##SongRequestsPaused", ref paused))
+                UpdateSongRequestOptions(cfg, o => o.AcceptingRequests = !paused);
+        }
+
+        var pending = plugin.SongRequests.Queue.Count;
+        ImGui.SameLine();
+        ImGui.TextDisabled($"{pending} in queue");
+        if (pending > 0)
+        {
+            ImGui.SameLine();
+            if (ImGuiUtil.IconButton(FontAwesomeIcon.TrashAlt, "##SongRequestsClear", "Clear the request queue"))
+                plugin.SongRequests.Queue.Clear();
+        }
+
+        if (options.Enabled)
+        {
+            var requestsOnly = options.RequestsOnly;
+            if (ImGui.Checkbox("Play only requests##SongRequestsOnly", ref requestsOnly))
+                UpdateSongRequestOptions(cfg, o => o.RequestsOnly = requestsOnly);
+            ImGuiUtil.ToolTip("When the request queue is empty, stop instead of continuing the playlist.");
+
+            ImGui.SameLine();
+            var autoPlay = options.AutoPlayRequests;
+            if (ImGui.Checkbox("Auto-play requests##SongRequestsAutoPlay", ref autoPlay))
+                UpdateSongRequestOptions(cfg, o => o.AutoPlayRequests = autoPlay);
+            ImGuiUtil.ToolTip(
+                "When a request arrives and nothing is playing, load and start it on its own.\n" +
+                "Starts an ensemble ready check when you lead a synchronized party, otherwise plays solo.");
+        }
+
+        DrawSongRequestsTable(cfg, options);
+    }
+
+    // Song request services table - same layout as the remote-control services table
+    private void DrawSongRequestsTable(Configuration cfg, SongRequestOptions options)
+    {
+        var plugin = Context.Plugin;
+        var serverOk = plugin.RemoteControlServer?.IsListening == true;
+        var localBase = $"http://localhost:{cfg.RemoteControlPort}";
+        var tunnelBase = plugin.TunnelService?.PublicUrl?.TrimEnd('/');
+        var hasToken = !string.IsNullOrWhiteSpace(cfg.RemoteControlToken);
+
+        var publicLocalUrl = localBase + SongRequestRoutes.PublicPage;
+        var publicTunnelUrl = tunnelBase == null ? null : tunnelBase + SongRequestRoutes.PublicPage;
+        // Request management lives in the controller's "Song requests" tab.
+        var manageUrl = localBase + "/#" + SongRequestRoutes.ManageTabFragment;
+        var manageAccessUrl = hasToken
+            ? localBase + "/#token=" + Uri.EscapeDataString(cfg.RemoteControlToken) + "&" + SongRequestRoutes.ManageTabFragment
+            : manageUrl;
+
+        // Public page status: green = open, yellow = paused, red = off / server down
+        var requestsStatus = !serverOk
+            ? plugin.RemoteControlStatus
+            : !options.Enabled
+                ? "Requests are off"
+                : options.AcceptingRequests ? "Accepting requests" : "Requests paused";
+        var requestsOpen = serverOk && options.Enabled && options.AcceptingRequests;
+        var requestsPaused = serverOk && options.Enabled && !options.AcceptingRequests;
+
+        using var table = ImRaii.Table("##SongRequestsTable", 4,
+            ImGuiTableFlags.Borders | ImGuiTableFlags.RowBg | ImGuiTableFlags.SizingFixedFit);
+        if (!table) return;
+
+        ImGui.TableSetupColumn("Status", ImGuiTableColumnFlags.WidthFixed, 40);
+        ImGui.TableSetupColumn("Service", ImGuiTableColumnFlags.WidthFixed, 110);
+        ImGui.TableSetupColumn("URL", ImGuiTableColumnFlags.WidthStretch);
+        ImGui.TableSetupColumn("Actions", ImGuiTableColumnFlags.WidthFixed, 110);
+        ImGui.TableHeadersRow();
+
+        // Public page through the tunnel (only when the tunnel is enabled)
+        if (cfg.TunnelEnabled)
+        {
+            var tunnelRunning = plugin.TunnelService?.Status == TunnelStatus.Running;
+            ImGui.TableNextRow();
+            ImGui.TableNextColumn();
+            DrawStatusIcon(
+                tunnelRunning ? requestsStatus : plugin.TunnelStatus,
+                tunnelRunning && requestsOpen,
+                tunnelRunning ? requestsPaused : plugin.TunnelService?.Status == TunnelStatus.Starting);
+            ImGui.TableNextColumn(); ImGui.TextUnformatted("Public page");
+            ImGui.TableNextColumn();
+            if (publicTunnelUrl != null) ImGui.TextUnformatted(publicTunnelUrl);
+            else ImGui.TextDisabled("-");
+            ImGui.TableNextColumn();
+            DrawUrlActions("##SRTunnel", publicTunnelUrl, publicTunnelUrl, null);
+        }
+
+        // Public page on this computer
+        ImGui.TableNextRow();
+        ImGui.TableNextColumn(); DrawStatusIcon(requestsStatus, requestsOpen, requestsPaused);
+        ImGui.TableNextColumn(); ImGui.TextUnformatted("Local page");
+        ImGui.TableNextColumn(); ImGui.TextUnformatted(publicLocalUrl);
+        ImGui.TableNextColumn();
+        DrawUrlActions("##SRLocal", publicLocalUrl, publicLocalUrl, null);
+
+        // Admin page (token protected)
+        ImGui.TableNextRow();
+        ImGui.TableNextColumn(); DrawStatusIcon(plugin.RemoteControlStatus, serverOk, false);
+        ImGui.TableNextColumn(); ImGui.TextUnformatted("Manage");
+        ImGui.TableNextColumn(); ImGui.TextUnformatted(manageUrl);
+        ImGui.TableNextColumn();
+        DrawUrlActions("##SRManage", manageUrl, manageAccessUrl, hasToken ? manageAccessUrl : null);
+    }
+
+    /// <summary>Copy URL, open (with token when given), copy access link - same buttons as the services table.</summary>
+    private static void DrawUrlActions(string id, string? url, string? openUrl, string? accessUrl)
+    {
+        using (ImRaii.Disabled(url == null))
+        {
+            if (ImGuiUtil.IconButton(FontAwesomeIcon.Copy, id + "Copy", Language.setting_remote_copy_url))
+                ImGui.SetClipboardText(url!);
+            ImGui.SameLine();
+            if (ImGuiUtil.IconButton(FontAwesomeIcon.ExternalLinkAlt, id + "Open", Language.setting_remote_open))
+                WindowsApi.OpenUrl(openUrl ?? url!);
+        }
+
+        if (accessUrl == null)
+            return;
+
+        ImGui.SameLine();
+        if (ImGuiUtil.IconButton(FontAwesomeIcon.Link, id + "Access", Language.setting_remote_copy_access_url))
+            ImGui.SetClipboardText(accessUrl);
+    }
+
+    private void UpdateSongRequestOptions(Configuration cfg, Action<SongRequestOptions> change)
+    {
+        var options = (cfg.SongRequests ?? new SongRequestOptions()).Normalized();
+        change(options);
+        cfg.SongRequests = options;
+        Context.Plugin.SaveConfig();
+        Context.Plugin.SongRequests.Queue.NotifyChanged();
+        Context.Plugin.SongRequests.TryAutoStart();
     }
 
     private void DrawConnectedUsersTable()

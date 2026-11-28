@@ -62,12 +62,18 @@ internal sealed record LoadPlaybackRequest(string FileName);
 
 internal sealed record LoadPlaylistSongRequest(
     int PlaylistId,
-    int SongId);
+    int SongId,
+    bool Play = false);
 
+/// <param name="Started">
+/// How the song was started when the request asked to play it: "solo", "ensemble"
+/// (ready check sent), or null when it was only loaded.
+/// </param>
 internal sealed record LoadPlaybackResponse(
     Guid PlaybackId,
     string FileName,
-    long DurationMs);
+    long DurationMs,
+    string? Started = null);
 
 internal sealed record PlaylistsResponse(
     IReadOnlyList<PlaylistSummaryResponse> Playlists);
@@ -166,6 +172,12 @@ internal interface IRemoteControlApi
     Task<EnsembleVisualizationResponse> GetEnsembleVisualizationAsync();
     Task BeginEnsembleReadyCheckAsync(PlaybackHandleRequest request);
     EventPollResponse PollEvents(long afterSequence, int timeoutMs);
+    Task<SongRequestAdminStateResponse> GetSongRequestsAsync(long? sinceVersion, int timeoutMs);
+    Task<SongRequestAdminStateResponse> UpdateSongRequestSettingsAsync(SongRequestOptions settings);
+    Task RemoveSongRequestAsync(SongRequestRemoveRequest request);
+    Task MoveSongRequestAsync(SongRequestMoveRequest request);
+    Task ClearSongRequestsAsync(SongRequestClearRequest request);
+    Task<LoadPlaybackResponse> LoadSongRequestAsync(SongRequestLoadRequest request);
 }
 
 internal static class RemoteControlJson

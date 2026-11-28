@@ -22,7 +22,7 @@ public class EnsembleWindow : ThemedWindow
     private Plugin Plugin { get; }
     private static bool isOthersClientsMuted = false;
 
-    //  Party list cache
+    // Party list cache
     private List<(ulong Cid, string Name, string World)>? _orderedPartyList;
     private string[]? _partyNamesList;
     private ulong[] _lastRawPartyCids = Array.Empty<ulong>();

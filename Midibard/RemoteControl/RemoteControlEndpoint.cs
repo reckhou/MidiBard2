@@ -49,6 +49,18 @@ internal sealed class RemoteControlRequestContext
         return parsed;
     }
 
+    public long? GetOptionalLongQuery(string name)
+    {
+        var value = QueryValue(name);
+        if (value == null)
+            return null;
+
+        if (!long.TryParse(value, out var parsed))
+            throw InvalidQuery(name);
+
+        return parsed;
+    }
+
     public int? GetOptionalIntQuery(string name)
     {
         var value = QueryValue(name);
@@ -281,7 +293,7 @@ internal static class RemoteControlApiContract
             RemoteControlEndpointDefinition.Post<LoadPlaylistSongRequest, LoadPlaybackResponse>(
                 "/api/v1/playback/load-song",
                 "loadPlaylistSong",
-                "Load one song by stable persisted playlist and song IDs.",
+                "Load one song by stable persisted playlist and song IDs; play=true also starts it (ensemble ready check when this client leads a synchronized party, otherwise solo).",
                 (api, request) => api.LoadPlaylistSongAsync(request),
                 400,
                 404,
@@ -350,6 +362,55 @@ internal static class RemoteControlApiContract
                 "beginEnsembleReadyCheck",
                 "Begin an ensemble ready check for the currently loaded playback.",
                 (api, request) => api.BeginEnsembleReadyCheckAsync(request),
+                409),
+
+            RemoteControlEndpointDefinition.Get<SongRequestAdminStateResponse>(
+                "/api/v1/requests",
+                "getSongRequests",
+                "Get the public song-request queue, its settings and share links. Long-polls when since is given.",
+                (api, request) => api.GetSongRequestsAsync(
+                    request.GetOptionalLongQuery("since"),
+                    request.GetIntQuery("timeoutMs", 0)),
+                new[]
+                {
+                    new RemoteControlQueryParameter("since", typeof(long), false, "Wait until the queue version differs from this value."),
+                    new RemoteControlQueryParameter("timeoutMs", typeof(int), false, "Long-poll timeout in milliseconds, from 0 through 25000.", 0),
+                },
+                400),
+
+            RemoteControlEndpointDefinition.Post<SongRequestOptions, SongRequestAdminStateResponse>(
+                "/api/v1/requests/settings",
+                "updateSongRequestSettings",
+                "Replace the song-request settings (limits, cooldowns, open/paused).",
+                (api, request) => api.UpdateSongRequestSettingsAsync(request),
+                400),
+
+            RemoteControlEndpointDefinition.Post<SongRequestRemoveRequest>(
+                "/api/v1/requests/remove",
+                "removeSongRequest",
+                "Remove one request from the queue.",
+                (api, request) => api.RemoveSongRequestAsync(request),
+                404),
+
+            RemoteControlEndpointDefinition.Post<SongRequestMoveRequest>(
+                "/api/v1/requests/move",
+                "moveSongRequest",
+                "Move one request to a zero-based position in the queue.",
+                (api, request) => api.MoveSongRequestAsync(request),
+                404),
+
+            RemoteControlEndpointDefinition.Post<SongRequestClearRequest>(
+                "/api/v1/requests/clear",
+                "clearSongRequests",
+                "Remove every pending request.",
+                (api, request) => api.ClearSongRequestsAsync(request)),
+
+            RemoteControlEndpointDefinition.Post<SongRequestLoadRequest, LoadPlaybackResponse>(
+                "/api/v1/requests/load",
+                "loadSongRequest",
+                "Take one request out of the queue and load its song; play=true also starts it (ensemble ready check when this client leads a synchronized party, otherwise solo).",
+                (api, request) => api.LoadSongRequestAsync(request),
+                404,
                 409),
         };
 }

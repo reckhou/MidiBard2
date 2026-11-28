@@ -456,8 +456,7 @@ public partial class MidiEditorWindow : ThemedWindow, IDisposable
             _file.Tracks[index].LoadEvents(_file.TempoMap);
     }
 
-    //  Track selection helpers
-
+    // Track selection helpers
     private void SelectAllTracks()
     {
         if (_file == null) return;
@@ -496,8 +495,7 @@ public partial class MidiEditorWindow : ThemedWindow, IDisposable
             ApplyEditorCommandRefreshHints();
     }
 
-    //  Event selection helpers
-
+    // Event selection helpers
     private List<EditableEvent>? CurrentEvents => _selectedTrackIndex >= 0
         && _file != null && _selectedTrackIndex < _file.Tracks.Count
         ? _file.Tracks[_selectedTrackIndex].Events

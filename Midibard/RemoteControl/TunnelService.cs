@@ -24,10 +24,10 @@ internal enum TunnelStatus
 internal sealed class TunnelService : IDisposable
 {
     // Matches common tunnel public URLs:
-    //   https://xxxx.trycloudflare.com       (Cloudflare Quick Tunnels)
-    //   https://xxxx.cloudflareaccess.com
-    //   https://xxxx.ngrok-free.app
-    //   https://xxxx.ngrok.io  /  https://xxxx.ngrok.dev
+    //  https://xxxx.trycloudflare.com       (Cloudflare Quick Tunnels)
+    //  https://xxxx.cloudflareaccess.com
+    //  https://xxxx.ngrok-free.app
+    //  https://xxxx.ngrok.io  /  https://xxxx.ngrok.dev
     private static readonly Regex PublicUrlRegex = new(
         @"https://[a-zA-Z0-9\-]+\.(?:trycloudflare\.com|cloudflareaccess\.com|ngrok(?:-free)?\.(?:app|io|dev))[^\s]*",
         RegexOptions.Compiled | RegexOptions.IgnoreCase);

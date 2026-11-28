@@ -1,5 +1,10 @@
 import { Component, h, render } from "/vendor/preact/index.js";
 
+import { formatDate, formatTime, startedToast } from "/shared/format.js";
+import { SongTable, TagChips, appendTagFilter } from "/shared/song-table.js";
+import { RequestsManager } from "/shared/requests-manager.js";
+import { ErrorBanner, Toasts, Topbar, pushToast } from "/shared/ui.js";
+
 const TOKEN_KEY = "midibard.remote.token";
 const API = "/api/v1";
 const PLAY_MODES = [
@@ -40,17 +45,6 @@ function consumeUrlToken() {
     return token;
 }
 
-function formatTime(milliseconds) {
-    const totalSeconds = Math.max(0, Math.floor(milliseconds / 1000));
-    const hours = Math.floor(totalSeconds / 3600);
-    const minutes = Math.floor((totalSeconds % 3600) / 60);
-    const seconds = String(totalSeconds % 60).padStart(2, "0");
-
-    return hours > 0
-        ? hours + ":" + String(minutes).padStart(2, "0") + ":" + seconds
-        : minutes + ":" + seconds;
-}
-
 function estimatedPlaybackPosition(playback, statusReceivedAt, clock) {
     const nowPlaying = playback?.nowPlaying;
     if (!nowPlaying) return 0;
@@ -71,38 +65,15 @@ function schemaLabel(schema) {
 }
 
 function Nav({ connectionState }) {
-    return h("header", { class: "topbar" },
-        h("div", { class: "brand" },
-            h("img", {
-                class: "brand-mark",
-                src: "/plugin-icon.png",
-                alt: ""
-            }),
-            h("div", null,
-                h("strong", null, "MidiBard 2"),
-                h("span", null, "Remote Control")
-            )
-        ),
-        h("nav", null,
-            h("a", { href: "/", class: location.pathname === "/" ? "active" : "" }, "Controller"),
-            h("a", { href: "/docs/", class: location.pathname.startsWith("/docs") ? "active" : "" }, "API Docs"),
-            connectionState == null ? null : h("span", { class: "connection " + connectionState },
-                h("i", null),
-                connectionState === "online"
-                    ? "Connected"
-                    : connectionState === "reconnecting"
-                        ? "Reconnecting"
-                        : "Disconnected")
-        )
-    );
-}
-
-function ErrorBanner({ message, onDismiss }) {
-    if (!message) return null;
-    return h("div", { class: "error-banner" },
-        h("span", null, message),
-        h("button", { type: "button", onClick: onDismiss, "aria-label": "Dismiss error" }, "×")
-    );
+    return h(Topbar, {
+        subtitle: "Remote Control",
+        links: [
+            { href: "/", label: "Controller", active: location.pathname === "/" },
+            { href: "/request", label: "Request page" },
+            { href: "/docs/", label: "API Docs", active: location.pathname.startsWith("/docs") }
+        ],
+        connectionState
+    });
 }
 
 class ApiDocs extends Component {
@@ -209,22 +180,33 @@ class NowPlayingCard extends Component {
             this.props.statusReceivedAt,
             this.state.clock);
 
-        return h("section", { class: "card now-playing" },
-            h("div", { class: "section-heading" },
-                h("div", null,
+        const state = playback.state || "idle";
+        const durationMs = nowPlaying?.durationMs || 0;
+        const progress = durationMs > 0 ? Math.min(100, (position / durationMs) * 100) : 0;
+        const title = nowPlaying?.songName || nowPlaying?.fileName || "Nothing loaded";
+
+        return h("section", { class: "card now-playing hero-card" },
+            h("div", { class: "now-playing-head" },
+                h("div", { class: "equalizer" + (state === "playing" ? " active" : ""), "aria-hidden": "true" },
+                    h("i", null), h("i", null), h("i", null), h("i", null)),
+                h("div", { class: "now-playing-text" },
                     h("p", { class: "eyebrow" }, "NOW PLAYING"),
-                    h("h1", null, nowPlaying?.songName || nowPlaying?.fileName || "Nothing loaded"),
-                    nowPlaying?.artist ? h("p", { class: "muted" }, nowPlaying.artist) : null
+                    h("h1", { title }, title),
+                    h("p", { class: "muted" },
+                        nowPlaying
+                            ? (nowPlaying.artist || nowPlaying.fileName)
+                            : "Load a song from the library below.")
                 ),
-                h("span", { class: "state state-" + (playback.state || "idle") }, playback.state || "idle")
+                h("span", { class: "state state-" + state }, state)
             ),
             h("input", {
                 class: "seek-slider",
                 type: "range",
                 min: 0,
-                max: Math.max(0, nowPlaying?.durationMs || 0),
+                max: Math.max(0, durationMs),
                 step: 100,
                 value: Math.round(position),
+                style: { "--progress": progress + "%" },
                 disabled: !nowPlaying || !controls.canSeek || busy,
                 "aria-label": "Playback position",
                 onInput: event => this.setState({
@@ -238,10 +220,11 @@ class NowPlayingCard extends Component {
             }),
             h("div", { class: "time-row" },
                 h("span", null, formatTime(position)),
-                h("span", null, formatTime(nowPlaying?.durationMs || 0))
+                h("span", null, formatTime(durationMs))
             ),
             h("div", { class: "controls" },
                 h("button", {
+                    title: "Previous",
                     disabled: !controls.canPrevious || busy,
                     onClick: this.props.onPrevious
                 }, "⏮ Previous"),
@@ -259,6 +242,7 @@ class NowPlayingCard extends Component {
                     onClick: this.props.onStop
                 }, "■ Stop"),
                 h("button", {
+                    title: "Next (song requests play first)",
                     disabled: !controls.canNext || busy,
                     onClick: this.props.onNext
                 }, "Next ⏭"),
@@ -294,15 +278,47 @@ class NowPlayingCard extends Component {
                     )
                 )
             ),
-            h("div", { class: "status-meta" },
-                h("span", null, "Job ", h("b", null, player.classJobAbbreviation || "-")),
-                h("span", null, ensemble.inParty ? "In party" : "Solo"),
-                h("span", null, ensemble.isPartyLeader ? "Party leader" : "Not leader"),
-                h("span", null, "Monitoring ", ensemble.monitoringEnabled ? "on" : "off"),
-                h("span", null, "Sync ", ensemble.syncClientsEnabled ? "on" : "off")
+            h("div", { class: "status-chips" },
+                h("span", { class: "chip" + (player.canPerform ? " on" : "") }, "Job ", h("b", null, player.classJobAbbreviation || "-")),
+                h("span", { class: "chip" + (ensemble.inParty ? " on" : "") }, ensemble.inParty ? "In party" : "Solo"),
+                h("span", { class: "chip" + (ensemble.isPartyLeader ? " on" : "") }, ensemble.isPartyLeader ? "Party leader" : "Not leader"),
+                h("span", { class: "chip" + (ensemble.monitoringEnabled ? " on" : "") }, "Monitoring ", ensemble.monitoringEnabled ? "on" : "off"),
+                h("span", { class: "chip" + (ensemble.syncClientsEnabled ? " on" : "") }, "Sync ", ensemble.syncClientsEnabled ? "on" : "off")
             )
         );
     }
+}
+
+const PREFS_KEY = "midibard.remote.layout";
+
+function loadPrefs() {
+    const defaults = { tab: "library" };
+    try {
+        const saved = JSON.parse(localStorage.getItem(PREFS_KEY) || "{}");
+        return { ...defaults, tab: saved.tab === "requests" ? "requests" : "library" };
+    } catch {
+        return defaults;
+    }
+}
+
+function savePrefs(prefs) {
+    try {
+        localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+    } catch {
+        // Private mode: preferences last for this page view only.
+    }
+}
+
+/** `#tab=requests` (used by the in-game link) opens a tab; removed from the URL after reading. */
+function consumeUrlTab() {
+    const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    const tab = hash.get("tab");
+    if (!tab) return null;
+    hash.delete("tab");
+    const hashString = hash.toString();
+    window.history.replaceState({}, document.title,
+        window.location.pathname + window.location.search + (hashString ? "#" + hashString : ""));
+    return tab === "requests" ? "requests" : "library";
 }
 
 function EnsemblePanel({ playback = {}, visualization }) {
@@ -365,161 +381,124 @@ function EnsemblePanel({ playback = {}, visualization }) {
     );
 }
 
+function loadedIdentity(nowPlaying) {
+    return [
+        nowPlaying?.playlistId ?? null,
+        nowPlaying?.songId ?? null,
+        nowPlaying?.fileName ?? null
+    ].join(":");
+}
+
 class PlaylistBrowser extends Component {
-    state = {
-        scrollTop: 0,
-        viewSignature: null
-    };
-
-    tableWrap = null;
-    scrollFrame = null;
-    pendingScrollTop = 0;
-    songCache = null;
-
-    static getDerivedStateFromProps(props, state) {
-        const signature = [
-            props.playlist?.id ?? "",
-            props.search,
-            props.sortColumn ?? "",
-            props.sortAscending ? "1" : "0"
-        ].join("|");
-
-        if (signature !== state.viewSignature) {
-            return { scrollTop: 0, viewSignature: signature };
+    columns = [
+        {
+            id: "position",
+            label: "#",
+            className: "number-column",
+            sortValue: song => song.position || 0,
+            render: song => song.position
+        },
+        {
+            id: "name",
+            label: "Name",
+            className: "name-column",
+            sortValue: song => (song.name || song.fileName || "").toLowerCase(),
+            filter: { type: "text", quickSearch: true, value: song => (song.name || "") + " " + (song.fileName || "") },
+            render: song => [
+                h("strong", { key: "n" }, song.name || song.fileName),
+                song.name && song.fileName !== song.name + ".mid"
+                    ? h("small", { key: "f" }, song.fileName)
+                    : null
+            ]
+        },
+        {
+            id: "artist",
+            label: "Artist",
+            className: "artist-column",
+            sortValue: song => (song.artist || "").toLowerCase(),
+            filter: { type: "text", quickSearch: true, value: song => song.artist },
+            render: (song, tools) => song.artist
+                ? h("button", {
+                    type: "button",
+                    class: "cell-link",
+                    title: "Only show " + song.artist,
+                    onClick: () => tools.setFilter("artist", song.artist)
+                }, song.artist)
+                : "-"
+        },
+        {
+            id: "year",
+            label: "Year",
+            className: "year-column",
+            sortValue: song => song.releaseYear || 0,
+            filter: { type: "number", value: song => song.releaseYear || null },
+            render: song => song.releaseYear > 0 ? String(song.releaseYear) : "-"
+        },
+        {
+            id: "tags",
+            label: "Tags",
+            className: "tags-column",
+            sortValue: song => (song.tags || []).join(", ").toLowerCase(),
+            filter: { type: "tags", quickSearch: true, value: song => song.tags || [] },
+            render: (song, tools) => h(TagChips, {
+                tags: song.tags,
+                onPick: tag => tools.setFilter("tags", appendTagFilter(tools.filters.tags, tag))
+            })
+        },
+        {
+            id: "durationMs",
+            label: "Duration",
+            sortValue: song => song.durationMs || 0,
+            filter: { type: "duration", value: song => (song.durationMs || 0) / 1000 },
+            render: song => formatTime(song.durationMs)
+        },
+        {
+            id: "playCount",
+            label: "Plays",
+            sortValue: song => song.playCount || 0,
+            filter: { type: "number", value: song => song.playCount || 0, placeholder: "0 · >5" },
+            render: song => song.playCount ?? 0
+        },
+        {
+            id: "lastPlayedAt",
+            label: "Last Played",
+            className: "date-cell",
+            sortValue: song => song.lastPlayedAt ? Date.parse(song.lastPlayedAt) || 0 : 0,
+            render: song => formatDate(song.lastPlayedAt)
+        },
+        {
+            id: "isPlayed",
+            label: "Played",
+            className: "center-cell",
+            sortValue: song => song.isPlayed ? 1 : 0,
+            filter: { type: "bool", value: song => song.isPlayed },
+            render: song => song.isPlayed ? "✓" : "-"
+        },
+        {
+            id: "rating",
+            label: "Rating",
+            className: "rating-cell",
+            sortValue: song => song.rating || 0,
+            filter: { type: "number", value: song => song.rating || 0, placeholder: ">=4" },
+            render: song => song.rating > 0 ? "★".repeat(Math.min(5, song.rating)) : "-"
+        },
+        {
+            id: "fileModifiedAt",
+            label: "File Modified",
+            className: "date-cell",
+            sortValue: song => song.fileModifiedAt ? Date.parse(song.fileModifiedAt) || 0 : 0,
+            render: song => formatDate(song.fileModifiedAt)
+        },
+        {
+            id: "action",
+            label: "Action",
+            className: "action-column",
+            render: song => this.renderLoadButton(song)
         }
+    ];
 
-        return null;
-    }
-
-    componentDidUpdate(previousProps) {
-        const viewChanged =
-            previousProps.playlist?.id !== this.props.playlist?.id ||
-            previousProps.search !== this.props.search ||
-            previousProps.sortColumn !== this.props.sortColumn ||
-            previousProps.sortAscending !== this.props.sortAscending;
-
-        if (viewChanged && this.tableWrap) {
-            this.pendingScrollTop = 0;
-            this.tableWrap.scrollTop = 0;
-        }
-    }
-
-    componentWillUnmount() {
-        if (this.scrollFrame != null) cancelAnimationFrame(this.scrollFrame);
-    }
-
-    shouldComponentUpdate(nextProps, nextState) {
-        const loadedIdentity = props => {
-            const nowPlaying = props.nowPlaying;
-            return [
-                nowPlaying?.playlistId ?? null,
-                nowPlaying?.songId ?? null,
-                nowPlaying?.fileName ?? null
-            ].join(":");
-        };
-
-        return nextState.scrollTop !== this.state.scrollTop ||
-            nextState.viewSignature !== this.state.viewSignature ||
-            nextProps.playlist !== this.props.playlist ||
-            nextProps.search !== this.props.search ||
-            nextProps.sortColumn !== this.props.sortColumn ||
-            nextProps.sortAscending !== this.props.sortAscending ||
-            nextProps.canLoad !== this.props.canLoad ||
-            nextProps.busy !== this.props.busy ||
-            loadedIdentity(nextProps) !== loadedIdentity(this.props);
-    }
-
-    handleScroll(event) {
-        this.pendingScrollTop = event.currentTarget.scrollTop;
-        if (this.scrollFrame != null) return;
-
-        this.scrollFrame = requestAnimationFrame(() => {
-            this.scrollFrame = null;
-            if (this.pendingScrollTop !== this.state.scrollTop) {
-                this.setState({ scrollTop: this.pendingScrollTop });
-            }
-        });
-    }
-
-    sortValue(song, column) {
-        switch (column) {
-            case "position": return song.position || 0;
-            case "name": return (song.name || song.fileName || "").toLowerCase();
-            case "artist": return (song.artist || "").toLowerCase();
-            case "durationMs": return song.durationMs || 0;
-            case "playCount": return song.playCount || 0;
-            case "lastPlayedAt": return song.lastPlayedAt ? Date.parse(song.lastPlayedAt) || 0 : 0;
-            case "isPlayed": return song.isPlayed ? 1 : 0;
-            case "rating": return song.rating || 0;
-            case "fileModifiedAt": return song.fileModifiedAt ? Date.parse(song.fileModifiedAt) || 0 : 0;
-            default: return song.position || 0;
-        }
-    }
-
-    visibleSongs() {
-        const playlist = this.props.playlist;
-        const search = this.props.search;
-        const sortColumn = this.props.sortColumn;
-        const sortAscending = this.props.sortAscending;
-
-        if (this.songCache &&
-            this.songCache.playlist === playlist &&
-            this.songCache.search === search &&
-            this.songCache.sortColumn === sortColumn &&
-            this.songCache.sortAscending === sortAscending) {
-            return this.songCache.songs;
-        }
-
-        const songs = playlist?.songs || [];
-        const query = search.trim().toLowerCase();
-        const filtered = songs.filter(song =>
-            !query ||
-            (song.name || "").toLowerCase().includes(query) ||
-            (song.artist || "").toLowerCase().includes(query) ||
-            (song.fileName || "").toLowerCase().includes(query));
-
-        let visible = filtered;
-        if (sortColumn) {
-            const direction = sortAscending ? 1 : -1;
-            visible = [...filtered].sort((a, b) => {
-                const av = this.sortValue(a, sortColumn);
-                const bv = this.sortValue(b, sortColumn);
-                if (typeof av === "string" || typeof bv === "string") {
-                    return String(av).localeCompare(String(bv), undefined, { numeric: true }) * direction;
-                }
-                return (av - bv) * direction;
-            });
-        }
-
-        this.songCache = {
-            playlist,
-            search,
-            sortColumn,
-            sortAscending,
-            songs: visible
-        };
-        return visible;
-    }
-
-    sortHeader(label, column, className = "") {
-        const active = this.props.sortColumn === column;
-        const marker = active ? (this.props.sortAscending ? " ↑" : " ↓") : " ↕";
-        return h("th", { class: className },
-            h("button", {
-                type: "button",
-                class: "sort-header" + (active ? " active" : ""),
-                onClick: () => this.props.onSort(column)
-            }, label + marker)
-        );
-    }
-
-    formatDate(value) {
-        if (!value) return "-";
-        const date = new Date(value);
-        return Number.isNaN(date.getTime()) ? "-" : date.toLocaleString();
-    }
-
-    renderSongRow(song, playlist, nowPlaying, canLoad, busy) {
+    isLoaded(song) {
+        const { playlist, nowPlaying } = this.props;
         const exactLoaded =
             nowPlaying?.playlistId === playlist.id &&
             nowPlaying?.songId === song.songId;
@@ -527,130 +506,111 @@ class PlaylistBrowser extends Component {
             nowPlaying?.songId == null &&
             playlist.isCurrent &&
             nowPlaying?.fileName === song.fileName;
-        const loaded = exactLoaded || legacyLoaded;
-        const rowCanLoad = !!canLoad && song.isValid && !busy;
-
-        return h("tr", {
-            key: song.songId,
-            class: "song-row " + (loaded ? "loaded " : "") + (!song.isValid ? "invalid" : "")
-        },
-            h("td", { class: "number-column" }, song.position),
-            h("td", { class: "name-column" },
-                h("strong", null, song.name || song.fileName),
-                song.name && song.fileName !== song.name + ".mid"
-                    ? h("small", null, song.fileName)
-                    : null
-            ),
-            h("td", { class: "artist-column" }, song.artist || "-"),
-            h("td", null, formatTime(song.durationMs)),
-            h("td", null, song.playCount ?? 0),
-            h("td", { class: "date-cell" }, this.formatDate(song.lastPlayedAt)),
-            h("td", { class: "center-cell" }, song.isPlayed ? "✓" : "-"),
-            h("td", { class: "rating-cell" },
-                song.rating > 0 ? "★".repeat(Math.min(5, song.rating)) : "-"),
-            h("td", { class: "date-cell" }, this.formatDate(song.fileModifiedAt)),
-            h("td", { class: "action-column" },
-                h("button", {
-                    type: "button",
-                    class: loaded ? "loaded-button" : "",
-                    disabled: !rowCanLoad,
-                    title: !song.isValid
-                        ? "MidiBard reports this song file as invalid."
-                        : loaded ? "This song is loaded." : "Load this song.",
-                    onClick: () => this.props.onLoadSong(song)
-                }, loaded ? "Loaded" : "Load")
-            )
-        );
+        return exactLoaded || legacyLoaded;
     }
 
-    renderSpacer(height, key) {
-        if (height <= 0) return null;
-        return h("tr", {
-            key,
-            class: "virtual-spacer",
-            "aria-hidden": "true"
-        }, h("td", {
-            colspan: 10,
-            style: { height: height + "px" }
-        }));
+    renderLoadButton(song) {
+        const loaded = this.isLoaded(song);
+        const playing = loaded && this.props.playbackState === "playing";
+        const rowCanLoad = !!this.props.canLoad && song.isValid && !this.props.busy;
+
+        if (loaded) {
+            return h("span", {
+                class: "load-state " + (playing ? "load-state-playing" : "load-state-loaded"),
+                title: playing ? "This song is playing." : "This song is loaded."
+            }, playing ? "♪ Playing" : "✓ Loaded");
+        }
+
+        const invalidHint = !song.isValid ? "MidiBard reports this song file as invalid." : null;
+        return h("div", { class: "row-actions" },
+            h("button", {
+                type: "button",
+                class: "load-button",
+                disabled: !rowCanLoad,
+                title: invalidHint || "Load this song (then use Play or Ensemble).",
+                onClick: () => this.props.onLoadSong(song, false)
+            }, "Load"),
+            h("button", {
+                type: "button",
+                class: "play-button",
+                disabled: !rowCanLoad,
+                title: invalidHint || "Load and start now: ensemble ready check when you lead the party, otherwise solo.",
+                onClick: () => this.props.onLoadSong(song, true)
+            }, "▶ Play"));
     }
 
     render() {
-        const { playlist, search, canLoad, busy, nowPlaying } = this.props;
-        const songs = this.visibleSongs();
+        const {
+            playlist,
+            playlists = [],
+            selectedPlaylistId,
+            currentPlaylist,
+            canLoad,
+            busy,
+            nowPlaying,
+        } = this.props;
 
-        const rowHeight = 50;
-        const overscan = 6;
-        const viewportHeight = this.tableWrap?.clientHeight || 620;
-        const startIndex = Math.max(
-            0,
-            Math.floor(this.state.scrollTop / rowHeight) - overscan);
-        const endIndex = Math.min(
-            songs.length,
-            Math.ceil((this.state.scrollTop + viewportHeight) / rowHeight) + overscan);
-        const renderedSongs = songs.slice(startIndex, endIndex);
-        const topSpacerHeight = startIndex * rowHeight;
-        const bottomSpacerHeight = (songs.length - endIndex) * rowHeight;
-
-        return h("section", { class: "card playlist-browser" },
-            h("div", { class: "playlist-browser-heading" },
-                h("div", null,
-                    h("p", { class: "eyebrow" }, playlist?.isCurrent ? "ACTIVE PLAYLIST" : "PLAYLIST"),
+        return h("section", { class: "card library-card" },
+            h("div", { class: "panel-header" },
+                h("div", { class: "panel-title" },
+                    h("p", { class: "eyebrow" }, playlist?.isCurrent ? "LIBRARY · ACTIVE PLAYLIST" : "LIBRARY"),
                     h("h2", null, playlist?.name || "Select a playlist"),
                     playlist
                         ? h("p", { class: "muted small" },
                             playlist.songCount + " songs · " + formatTime(playlist.durationMs))
                         : null
                 ),
-                playlist
-                    ? h("input", {
-                        class: "search library-search",
-                        type: "search",
-                        placeholder: "Search name, artist, or filename…",
-                        value: search,
-                        onInput: event => this.props.onSearch(event.currentTarget.value)
-                    })
-                    : null
+                h("div", { class: "panel-tools" },
+                    h("select", {
+                        class: "playlist-select",
+                        "aria-label": "Playlist",
+                        value: selectedPlaylistId ?? "",
+                        disabled: busy || !playlists.length,
+                        onChange: event => this.props.onSelectPlaylist(Number(event.currentTarget.value))
+                    }, playlists.length
+                        ? playlists.map(item => h("option", { key: item.id, value: item.id },
+                            (item.isCurrent ? "● " : "") + item.name + " (" + item.songCount + ")"))
+                        : h("option", { value: "" }, "No playlists")),
+                    h("button", {
+                        type: "button",
+                        class: "icon-button",
+                        title: "Refresh playlists",
+                        disabled: busy,
+                        onClick: this.props.onRefresh
+                    }, "↻"))
             ),
 
-            !playlist
-                ? h("p", { class: "empty" }, "Choose a persisted playlist from the left.")
-                : h("div", {
-                    class: "song-table-wrap",
-                    ref: element => { this.tableWrap = element; },
-                    onScroll: event => this.handleScroll(event)
-                },
-                    h("table", { class: "song-table" },
-                        h("thead", null,
-                            h("tr", null,
-                                this.sortHeader("#", "position", "number-column"),
-                                this.sortHeader("Name", "name", "name-column"),
-                                this.sortHeader("Artist", "artist", "artist-column"),
-                                this.sortHeader("Duration", "durationMs"),
-                                this.sortHeader("Plays", "playCount"),
-                                this.sortHeader("Last Played", "lastPlayedAt"),
-                                this.sortHeader("Played", "isPlayed"),
-                                this.sortHeader("Rating", "rating"),
-                                this.sortHeader("File Modified", "fileModifiedAt"),
-                                h("th", { class: "action-column" }, "Action")
-                            )
-                        ),
-                        h("tbody", null,
-                            songs.length
-                                ? [
-                                    this.renderSpacer(topSpacerHeight, "top-spacer"),
-                                    ...renderedSongs.map(song =>
-                                        this.renderSongRow(song, playlist, nowPlaying, canLoad, busy)),
-                                    this.renderSpacer(bottomSpacerHeight, "bottom-spacer")
-                                ]
-                                : h("tr", null,
-                                    h("td", { colspan: 10, class: "empty table-empty" },
-                                        search.trim()
-                                            ? "No songs match this search."
-                                            : "This playlist is empty."))
-                        )
-                    )
-                )
+            [
+                currentPlaylist?.isTemporary
+                    ? h("div", { class: "temporary-playlist-note", key: "temporary" },
+                        h("strong", null, "Active: "),
+                        currentPlaylist.name)
+                    : null,
+                !playlist
+                    ? h("p", { class: "empty", key: "empty" }, "Choose a playlist above.")
+                    : h(SongTable, {
+                        key: "table",
+                        songs: playlist.songs,
+                        columns: this.columns,
+                        viewKey: playlist.id,
+                        renderKey: loadedIdentity(nowPlaying) + ":" + this.props.playbackState + ":" + !!canLoad + ":" + !!busy,
+                        rowKey: song => song.songId,
+                        rowClass: song => (this.isLoaded(song)
+                            ? (this.props.playbackState === "playing" ? "loaded playing " : "loaded ")
+                            : "") + (!song.isValid ? "invalid" : ""),
+                        filters: this.props.filters,
+                        quickSearch: this.props.quickSearch,
+                        sortColumn: this.props.sortColumn,
+                        sortAscending: this.props.sortAscending,
+                        tableClass: "controller-table",
+                        searchPlaceholder: "Search name, artist, tag, or filename…",
+                        emptyText: "This playlist is empty.",
+                        onSort: this.props.onSort,
+                        onFilterChange: this.props.onFilterChange,
+                        onQuickSearchChange: this.props.onQuickSearchChange,
+                        onClearFilters: this.props.onClearFilters
+                    })
+            ]
         );
     }
 }
@@ -666,11 +626,15 @@ class RemoteController extends Component {
         selectedPlaylistId: null,
         selectedPlaylist: null,
         ensembleVisualization: null,
-        search: "",
+        filters: {},
+        quickSearch: "",
         sortColumn: null,
         sortAscending: true,
         error: null,
-        busy: null
+        busy: null,
+        requests: null,
+        toasts: [],
+        prefs: loadPrefs()
     };
 
     apiToken = "";
@@ -682,6 +646,9 @@ class RemoteController extends Component {
     componentDidMount() {
         document.addEventListener("visibilitychange", this.handleVisibilityChange);
         window.addEventListener("focus", this.handleWindowFocus);
+
+        const urlTab = consumeUrlTab();
+        if (urlTab) this.updatePrefs({ tab: urlTab });
 
         const urlToken = consumeUrlToken();
         if (urlToken) {
@@ -832,6 +799,7 @@ class RemoteController extends Component {
             this.startTimers();
             const generation = ++this.pollGeneration;
             this.pollEvents(generation, status.latestEventSequence || 0);
+            this.pollRequests(generation);
         } catch (error) {
             this.apiToken = "";
             sessionStorage.removeItem(TOKEN_KEY);
@@ -859,9 +827,33 @@ class RemoteController extends Component {
             selectedPlaylistId: null,
             selectedPlaylist: null,
             ensembleVisualization: null,
+            requests: null,
             busy: null,
             error: message
         });
+    }
+
+    /** Long-polls the song-request queue for the summary card. */
+    async pollRequests(generation) {
+        let since = null;
+        let failures = 0;
+        while (generation === this.pollGeneration) {
+            try {
+                const query = since == null ? "" : "?since=" + since + "&timeoutMs=25000";
+                const requests = await this.request(API + "/requests" + query);
+                if (generation !== this.pollGeneration) return;
+                failures = 0;
+                since = requests.version;
+                this.setState({ requests });
+            } catch (error) {
+                if (generation !== this.pollGeneration) return;
+                // 401 is handled by the event poll; 404 means a plugin without requests.
+                if (error.status === 401 || error.status === 404) return;
+                failures++;
+                since = null;
+                await new Promise(resolve => setTimeout(resolve, Math.min(15000, 1000 * failures)));
+            }
+        }
     }
 
     startTimers() {
@@ -1029,11 +1021,14 @@ class RemoteController extends Component {
     async perform(name, action, options = {}) {
         this.setState({ busy: name, error: null });
         try {
-            await action();
+            const result = await action();
             await this.refreshStatus();
             if (options.refreshPlaylists) await this.refreshPlaylists();
             if (options.refreshSelected) await this.refreshSelectedPlaylist();
             this.setState({ busy: null });
+            // A toast may be a function of the action's result (e.g. how a song was started).
+            const toast = typeof options.toast === "function" ? options.toast(result) : options.toast;
+            if (toast) pushToast(this, toast, "success");
         } catch (error) {
             if (!this.handleRequestError(error)) this.setState({ busy: null });
         }
@@ -1061,16 +1056,22 @@ class RemoteController extends Component {
         });
     }
 
-    loadSong(song) {
+    /** Loads a library song; with play=true also starts it (ensemble when leading the party, otherwise solo). */
+    loadSong(song, play = false) {
         const playlistId = this.state.selectedPlaylist?.id;
         if (playlistId == null) return;
+        const name = song.name || song.fileName;
         return this.perform(
-            "load",
+            play ? "play-song" : "load",
             () => this.request(API + "/playback/load-song", {
                 method: "POST",
-                body: JSON.stringify({ playlistId, songId: song.songId })
+                body: JSON.stringify({ playlistId, songId: song.songId, play })
             }),
-            { refreshPlaylists: true, refreshSelected: true });
+            {
+                refreshPlaylists: true,
+                refreshSelected: true,
+                toast: play ? result => startedToast(result, name) : "Loaded “" + name + "”."
+            });
     }
 
     refreshLibrary() {
@@ -1078,6 +1079,109 @@ class RemoteController extends Component {
             "refresh",
             () => Promise.resolve(),
             { refreshPlaylists: true, refreshSelected: true });
+    }
+
+    // ── Tabs ──
+
+    updatePrefs(change) {
+        const prefs = { ...this.state.prefs, ...change };
+        savePrefs(prefs);
+        this.setState({ prefs });
+    }
+
+    // ── Song requests ──
+
+    async refreshRequests() {
+        try {
+            this.setState({ requests: await this.request(API + "/requests") });
+        } catch {
+            // The long-poll keeps the tab up to date.
+        }
+    }
+
+    /** Runs one request-management call with the controller's token, busy state and toasts. */
+    requestAction(name, path, payload, options = {}) {
+        const loadsSong = path === "/requests/load";
+        return this.perform(
+            name,
+            async () => {
+                const result = await this.request(API + path, { method: "POST", body: JSON.stringify(payload) });
+                await this.refreshRequests();
+                return result;
+            },
+            {
+                ...options,
+                refreshPlaylists: loadsSong,
+                refreshSelected: loadsSong
+            });
+    }
+
+    renderLibrary() {
+        const { status, selectedPlaylist } = this.state;
+        const playback = status?.playback || {};
+
+        return h(PlaylistBrowser, {
+            key: selectedPlaylist?.id ?? "no-playlist",
+            playlist: selectedPlaylist,
+            playlists: this.state.playlists,
+            selectedPlaylistId: this.state.selectedPlaylistId,
+            currentPlaylist: status?.currentPlaylist,
+            filters: this.state.filters,
+            quickSearch: this.state.quickSearch,
+            sortColumn: this.state.sortColumn,
+            sortAscending: this.state.sortAscending,
+            canLoad: status?.controls?.canLoad,
+            busy: !!this.state.busy,
+            nowPlaying: playback.nowPlaying,
+            playbackState: playback.state,
+            onSelectPlaylist: playlistId => this.selectPlaylist(playlistId),
+            onRefresh: () => this.refreshLibrary(),
+            onFilterChange: (columnId, value) => this.setState(state => {
+                const filters = { ...state.filters, [columnId]: value };
+                if (!value) delete filters[columnId];
+                return { filters };
+            }),
+            onQuickSearchChange: value => this.setState({ quickSearch: value }),
+            onClearFilters: () => this.setState({ filters: {}, quickSearch: "" }),
+            onSort: column => this.setSort(column),
+            onLoadSong: (song, play) => this.loadSong(song, play)
+        });
+    }
+
+    renderWorkspace() {
+        const tab = this.state.prefs.tab === "requests" ? "requests" : "library";
+        const requests = this.state.requests;
+        const queueCount = requests?.queue?.length || 0;
+        const requestStatus = !requests || !requests.settings?.enabled
+            ? null
+            : requests.settings.acceptingRequests ? "open" : "paused";
+
+        const tabButton = (value, label, extra) => h("button", {
+            type: "button",
+            role: "tab",
+            key: value,
+            class: "tab" + (tab === value ? " active" : ""),
+            "aria-selected": tab === value ? "true" : "false",
+            onClick: () => this.updatePrefs({ tab: value })
+        }, label, extra);
+
+        return h("div", { class: "workspace" },
+            h("div", { class: "workspace-bar" },
+                h("div", { class: "tabs", role: "tablist" },
+                    tabButton("library", "Library"),
+                    tabButton("requests", "Song requests", [
+                        requestStatus ? h("i", { key: "dot", class: "tab-dot tab-dot-" + requestStatus, title: requestStatus === "open" ? "Open" : "Paused" }) : null,
+                        queueCount ? h("span", { key: "badge", class: "tab-badge" }, queueCount) : null
+                    ]))),
+            tab === "requests"
+                ? h(RequestsManager, {
+                    requests,
+                    busy: !!this.state.busy,
+                    canLoad: this.state.status?.controls?.canLoad,
+                    onAction: (name, path, payload, options) => this.requestAction(name, path, payload, options),
+                    onToast: message => pushToast(this, message, "success")
+                })
+                : this.renderLibrary());
     }
 
     setSort(column) {
@@ -1124,6 +1228,7 @@ class RemoteController extends Component {
         const currentPlaylist = status?.currentPlaylist;
 
         return h("main", { class: "page controller-page" },
+            h(Toasts, { toasts: this.state.toasts }),
             h(ErrorBanner, { message: this.state.error, onDismiss: () => this.setState({ error: null }) }),
             player.canPerform === false
                 ? h("div", { class: "info-banner" },
@@ -1156,10 +1261,12 @@ class RemoteController extends Component {
                     () => this.seekPlayback(positionMs)),
                 onPlayMode: playMode => this.perform(
                     "play-mode",
-                    () => this.setPlayMode(playMode)),
+                    () => this.setPlayMode(playMode),
+                    { toast: "After song: " + (PLAY_MODES.find(([value]) => value === playMode)?.[1] || playMode) }),
                 onEnsemble: () => this.perform(
                     "ensemble",
-                    () => this.playbackRequest(API + "/ensemble/ready-check"))
+                    () => this.playbackRequest(API + "/ensemble/ready-check"),
+                    { toast: "Ensemble ready check sent." })
             }),
 
             h(EnsemblePanel, {
@@ -1167,68 +1274,7 @@ class RemoteController extends Component {
                 visualization: this.state.ensembleVisualization
             }),
 
-            h("div", { class: "library-grid" },
-                h("aside", { class: "card playlist-sidebar" },
-                    h("div", { class: "section-heading" },
-                        h("div", null,
-                            h("p", { class: "eyebrow" }, "LIBRARY"),
-                            h("h2", null, "Playlists")
-                        ),
-                        h("button", {
-                            class: "icon-button",
-                            title: "Refresh playlists",
-                            disabled: busy,
-                            onClick: () => this.refreshLibrary()
-                        }, "↻")
-                    ),
-                    currentPlaylist?.isTemporary
-                        ? h("div", { class: "temporary-playlist-note" },
-                            h("strong", null, "Active: "),
-                            currentPlaylist.name)
-                        : null,
-                    h("div", { class: "playlist-nav" },
-                        this.state.playlists.length
-                            ? this.state.playlists.map(playlist =>
-                                h("button", {
-                                    type: "button",
-                                    key: playlist.id,
-                                    class:
-                                        "playlist-nav-item" +
-                                        (playlist.id === this.state.selectedPlaylistId ? " selected" : "") +
-                                        (playlist.isCurrent ? " current" : ""),
-                                    disabled: busy,
-                                    onClick: () => this.selectPlaylist(playlist.id)
-                                },
-                                    h("span", null,
-                                        h("strong", null, playlist.name),
-                                        playlist.isCurrent
-                                            ? h("em", {
-                                                title: "Active MidiBard playback playlist"
-                                            }, "Active")
-                                            : null
-                                    ),
-                                    h("small", null,
-                                        playlist.songCount + " songs · " + formatTime(playlist.durationMs))
-                                )
-                            )
-                            : h("p", { class: "empty" }, "No persisted playlists.")
-                    )
-                ),
-
-                h(PlaylistBrowser, {
-                    key: selectedPlaylist?.id ?? "no-playlist",
-                    playlist: selectedPlaylist,
-                    search: this.state.search,
-                    sortColumn: this.state.sortColumn,
-                    sortAscending: this.state.sortAscending,
-                    canLoad: controls.canLoad,
-                    busy,
-                    nowPlaying,
-                    onSearch: value => this.setState({ search: value }),
-                    onSort: column => this.setSort(column),
-                    onLoadSong: song => this.loadSong(song)
-                })
-            ),
+            this.renderWorkspace(),
 
             h("footer", null,
                 h("span", null, "Loopback-only remote control"),

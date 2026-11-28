@@ -21,7 +21,7 @@ public sealed class InterfaceSettingsWidget : Widget
     {
         var cfg = Context.Plugin.Config;
 
-        //  Main window info
+        // Main window info
         if (ImGui.Checkbox(Language.setting_interface_show_now_playing, ref cfg.showNowPlayingInfo))
             Context.Plugin.IpcProvider.SyncAllSettings();
         ImGuiUtil.ToolTip(Language.setting_interface_show_now_playing);
@@ -40,7 +40,7 @@ public sealed class InterfaceSettingsWidget : Widget
         ImGui.Separator();
         ImGui.Spacing();
 
-        //  Show / hide elements
+        // Show / hide elements
         ImGui.Text(Language.setting_interface_show_hide_elements);
         ImGui.Spacing();
 
@@ -75,7 +75,7 @@ public sealed class InterfaceSettingsWidget : Widget
         ImGui.Separator();
         ImGui.Spacing();
 
-        //  Row counts
+        // Row counts
         ImGui.Text(Language.setting_perf_playlist_rows);
         ImGui.SetNextItemWidth(ImGui.GetFrameHeight() * 4f);
         if (ImGuiUtil.InputIntWithReset("##PlaylistMaxRows", ref cfg.PlaylistMaxVisibleRows, 1, () => 15))
@@ -92,7 +92,7 @@ public sealed class InterfaceSettingsWidget : Widget
         ImGui.Separator();
         ImGui.Spacing();
 
-        //  Pinned import folders
+        // Pinned import folders
         DrawPinnedImportFolders();
     }
 

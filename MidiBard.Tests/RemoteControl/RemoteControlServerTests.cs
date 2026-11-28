@@ -240,6 +240,130 @@ public class RemoteControlServerTests
             .ShouldBe("MidiBard 2 Remote Control API");
     }
 
+    [Fact]
+    public async Task SongRequestPagesAndApiWorkWithoutBearerToken()
+    {
+        var port = GetFreePort();
+        var requests = new FakeSongRequests();
+        using var server = new RemoteControlServer(new FakeApi(), port, "test-token", requests);
+        server.Start();
+
+        using var client = new HttpClient
+        {
+            BaseAddress = new Uri("http://localhost:" + port + "/")
+        };
+
+        var page = await client.GetAsync("request");
+        page.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await page.Content.ReadAsStringAsync()).ShouldContain("/requests.js");
+
+        // Management moved into the controller's "Song requests" tab.
+        var adminPage = await client.GetAsync("request/admin");
+        adminPage.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+
+        var catalog = await client.GetAsync("api/requests/v1/catalog");
+        catalog.StatusCode.ShouldBe(HttpStatusCode.OK);
+        using (var catalogJson = JsonDocument.Parse(await catalog.Content.ReadAsStringAsync()))
+        {
+            var song = catalogJson.RootElement.GetProperty("songs")[0];
+            song.GetProperty("releaseYear").GetInt32().ShouldBe(2010);
+            song.GetProperty("tags")[0].GetString().ShouldBe("rock");
+            song.TryGetProperty("fileName", out _).ShouldBeFalse();
+        }
+
+        using var stateRequest = new HttpRequestMessage(HttpMethod.Get, "api/requests/v1/state?since=4&timeoutMs=10");
+        stateRequest.Headers.Add("X-Requester-Id", "0123456789abcdef0123456789abcdef");
+        stateRequest.Headers.Add("X-Forwarded-For", "1.1.1.1, 203.0.113.9");
+        var state = await client.SendAsync(stateRequest);
+        state.StatusCode.ShouldBe(HttpStatusCode.OK);
+        requests.LastSince.ShouldBe(4);
+        requests.LastCaller!.RequesterId.ShouldBe("0123456789abcdef0123456789abcdef");
+        requests.LastCaller.ClientAddress.ShouldBe("203.0.113.9");
+
+        var created = await client.PostAsync(
+            "api/requests/v1/requests",
+            new StringContent("""{"songId":11,"nickname":"Momo"}""", Encoding.UTF8, "application/json"));
+        created.StatusCode.ShouldBe(HttpStatusCode.OK);
+        requests.LastCreate!.Nickname.ShouldBe("Momo");
+
+        var limited = await client.PostAsync(
+            "api/requests/v1/requests",
+            new StringContent("""{"songId":99}""", Encoding.UTF8, "application/json"));
+        ((int)limited.StatusCode).ShouldBe(429);
+        using (var errorJson = JsonDocument.Parse(await limited.Content.ReadAsStringAsync()))
+            errorJson.RootElement.GetProperty("code").GetString().ShouldBe("request_limit");
+
+        var cancelled = await client.PostAsync(
+            "api/requests/v1/requests/cancel",
+            new StringContent("""{"requestId":1}""", Encoding.UTF8, "application/json"));
+        cancelled.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        var unknown = await client.GetAsync("api/requests/v1/playback/play");
+        unknown.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task SongRequestAdminApiRequiresBearerToken()
+    {
+        var port = GetFreePort();
+        var api = new FakeApi();
+        using var server = new RemoteControlServer(api, port, "test-token", new FakeSongRequests());
+        server.Start();
+
+        using var client = new HttpClient
+        {
+            BaseAddress = new Uri($"http://localhost:{port}/api/v1/")
+        };
+
+        (await client.GetAsync("requests")).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+
+        client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", "test-token");
+
+        var admin = await client.GetAsync("requests?since=2&timeoutMs=10");
+        admin.StatusCode.ShouldBe(HttpStatusCode.OK);
+        api.RequestedSongRequestsSince.ShouldBe(2);
+
+        var settings = await client.PostAsync(
+            "requests/settings",
+            new StringContent("""{"enabled":true,"maxPendingPerRequester":999}""", Encoding.UTF8, "application/json"));
+        settings.StatusCode.ShouldBe(HttpStatusCode.OK);
+        using (var json = JsonDocument.Parse(await settings.Content.ReadAsStringAsync()))
+        {
+            json.RootElement.GetProperty("settings").GetProperty("maxPendingPerRequester").GetInt32().ShouldBe(50);
+        }
+
+        var removed = await client.PostAsync(
+            "requests/remove",
+            new StringContent("""{"requestId":8}""", Encoding.UTF8, "application/json"));
+        removed.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        api.RemovedRequestId.ShouldBe(8);
+
+        var cleared = await client.PostAsync(
+            "requests/clear",
+            new StringContent("{}", Encoding.UTF8, "application/json"));
+        cleared.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        var loaded = await client.PostAsync(
+            "requests/load",
+            new StringContent("{\"requestId\":5,\"play\":true}", Encoding.UTF8, "application/json"));
+        loaded.StatusCode.ShouldBe(HttpStatusCode.OK);
+        api.LoadedRequest.ShouldBe(new SongRequestLoadRequest(5, true));
+    }
+
+    [Theory]
+    [InlineData(null, null, "127.0.0.1")]
+    [InlineData("198.51.100.4", "1.1.1.1", "198.51.100.4")]
+    [InlineData(null, "spoofed, 203.0.113.9", "203.0.113.9")]
+    public void ClientAddressPrefersTunnelHeaders(string? cloudflare, string? forwarded, string expected)
+    {
+        var headers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        if (cloudflare != null) headers["CF-Connecting-IP"] = cloudflare;
+        if (forwarded != null) headers["X-Forwarded-For"] = forwarded;
+
+        RemoteControlServer.ResolveClientAddress(headers, "127.0.0.1").ShouldBe(expected);
+    }
+
     private static int GetFreePort()
     {
         using var listener = new TcpListener(IPAddress.Loopback, 0);
@@ -405,5 +529,98 @@ public class RemoteControlServerTests
 
         public EventPollResponse PollEvents(long afterSequence, int timeoutMs)
             => new(Array.Empty<PlaybackEventResponse>(), 7);
+
+        public long? RequestedSongRequestsSince { get; private set; }
+        public long? RemovedRequestId { get; private set; }
+
+        public Task<SongRequestAdminStateResponse> GetSongRequestsAsync(long? sinceVersion, int timeoutMs)
+        {
+            RequestedSongRequestsSince = sinceVersion;
+            return Task.FromResult(AdminState(new SongRequestOptions { Enabled = true }));
+        }
+
+        public Task<SongRequestAdminStateResponse> UpdateSongRequestSettingsAsync(SongRequestOptions settings)
+            => Task.FromResult(AdminState(settings.Normalized()));
+
+        public Task RemoveSongRequestAsync(SongRequestRemoveRequest request)
+        {
+            RemovedRequestId = request.RequestId;
+            return Task.CompletedTask;
+        }
+
+        public Task MoveSongRequestAsync(SongRequestMoveRequest request) => Task.CompletedTask;
+
+        public Task ClearSongRequestsAsync(SongRequestClearRequest request) => Task.CompletedTask;
+
+        public SongRequestLoadRequest? LoadedRequest { get; private set; }
+
+        public Task<LoadPlaybackResponse> LoadSongRequestAsync(SongRequestLoadRequest request)
+        {
+            LoadedRequest = request;
+            return Task.FromResult(new LoadPlaybackResponse(PlaybackId, "Exact Song.mid", 1000));
+        }
+
+        private static SongRequestAdminStateResponse AdminState(SongRequestOptions settings)
+            => new(
+                3,
+                settings,
+                "Recording",
+                null,
+                Array.Empty<SongRequestAdminQueueItemResponse>(),
+                new SongRequestLinksResponse("http://localhost:3333/request", null));
+    }
+
+    private sealed class FakeSongRequests : ISongRequestPublicApi
+    {
+        public SongRequestCaller? LastCaller { get; private set; }
+        public SongRequestCreateRequest? LastCreate { get; private set; }
+        public long? LastSince { get; private set; }
+
+        public Task<SongRequestCatalogResponse> GetCatalogAsync()
+            => Task.FromResult(new SongRequestCatalogResponse(
+                4,
+                "Recording",
+                "4:1:0",
+                new[] { new SongRequestCatalogSongResponse(11, "Exact Song", "Artist", 2010, 1000, new[] { "rock" }) }));
+
+        public Task<SongRequestPublicStateResponse> GetPublicStateAsync(
+            SongRequestCaller caller,
+            long? sinceVersion,
+            int timeoutMs,
+            CancellationToken cancellationToken)
+        {
+            LastCaller = caller;
+            LastSince = sinceVersion;
+            return Task.FromResult(new SongRequestPublicStateResponse(
+                5,
+                true,
+                true,
+                "Recording",
+                "4:1:0",
+                null,
+                Array.Empty<SongRequestQueueItemResponse>(),
+                Array.Empty<SongRequestCooldownResponse>(),
+                new SongRequestLimitsResponse(2, 30, 30, 30, 0, true),
+                new SongRequestRequesterResponse("Guest-ABCD", 0, 0)));
+        }
+
+        public Task<SongRequestQueueItemResponse> CreateRequestAsync(
+            SongRequestCaller caller,
+            SongRequestCreateRequest request)
+        {
+            LastCaller = caller;
+            LastCreate = request;
+            if (request.SongId == 99)
+                throw SongRequestService.Rejected(new SongRequestAddResult(null, SongRequestRejection.RequesterLimit));
+
+            return Task.FromResult(new SongRequestQueueItemResponse(
+                1, 1, request.SongId, "Exact Song", "Artist", 1000, request.Nickname ?? "Guest-ABCD", true, 0));
+        }
+
+        public Task CancelRequestAsync(SongRequestCaller caller, SongRequestCancelRequest request)
+        {
+            LastCaller = caller;
+            return Task.CompletedTask;
+        }
     }
 }

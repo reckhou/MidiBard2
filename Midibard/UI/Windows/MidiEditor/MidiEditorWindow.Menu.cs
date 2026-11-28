@@ -643,7 +643,7 @@ public partial class MidiEditorWindow
         }
     }
 
-    //  Popup open helpers
+    // Popup open helpers
     private void QueuePopup(string popupId, Vector2? anchor = null)
         => _pendingPopup = new PendingPopup(popupId, anchor);
 

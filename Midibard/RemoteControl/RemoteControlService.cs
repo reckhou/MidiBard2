@@ -177,19 +177,7 @@ internal sealed class RemoteControlService : IRemoteControlApi, IRemoteControlWe
                     throw new ArgumentOutOfRangeException(nameof(result));
             }
 
-            var snapshot = _plugin.RemotePlaybackLifecycle.GetSnapshot();
-            if (snapshot.PlaybackId is not Guid playbackId || snapshot.FileName == null)
-            {
-                throw new RemoteControlException(
-                    500,
-                    "internal_error",
-                    "MidiBard loaded the song but did not establish playback state.");
-            }
-
-            return new LoadPlaybackResponse(
-                playbackId,
-                snapshot.FileName,
-                snapshot.DurationMs);
+            return LoadedResponse(request.Play);
         });
     }
 
@@ -366,6 +354,88 @@ internal sealed class RemoteControlService : IRemoteControlApi, IRemoteControlWe
                 "event_history_lost",
                 "Requested event history is no longer available.");
         }
+    }
+
+    public Task<SongRequestAdminStateResponse> GetSongRequestsAsync(long? sinceVersion, int timeoutMs)
+        => _plugin.SongRequests.GetAdminStateAsync(sinceVersion, timeoutMs);
+
+    public Task<SongRequestAdminStateResponse> UpdateSongRequestSettingsAsync(SongRequestOptions settings)
+        => _plugin.SongRequests.UpdateSettingsAsync(settings);
+
+    public Task RemoveSongRequestAsync(SongRequestRemoveRequest request)
+        => _plugin.SongRequests.RemoveAsync(request);
+
+    public Task MoveSongRequestAsync(SongRequestMoveRequest request)
+        => _plugin.SongRequests.MoveAsync(request);
+
+    public Task ClearSongRequestsAsync(SongRequestClearRequest request)
+        => _plugin.SongRequests.ClearAsync();
+
+    public Task<LoadPlaybackResponse> LoadSongRequestAsync(SongRequestLoadRequest request)
+    {
+        return DalamudApi.Framework.Run(async () =>
+        {
+            var availability = BuildControlAvailability(
+                _plugin.RemotePlaybackLifecycle.GetSnapshot());
+            if (!availability.Player.CanPerform)
+                throw PerformanceUnavailable();
+            if (!availability.CanLoad)
+            {
+                throw InvalidState(
+                    "Stop the current song first (or use Next: queued requests play before the playlist).");
+            }
+
+            var index = _plugin.SongRequests.TryTakeRequestIndex(request.RequestId);
+            if (index is not int songIndex)
+            {
+                throw new RemoteControlException(
+                    404,
+                    "request_not_found",
+                    "That request is no longer in the queue, or its song left the active playlist.");
+            }
+
+            if (!await _plugin.PlaybackUserActions.LoadPlaylistSong(songIndex))
+            {
+                throw new RemoteControlException(
+                    500,
+                    "internal_error",
+                    "MidiBard could not load the requested song.");
+            }
+
+            return LoadedResponse(request.Play);
+        });
+    }
+
+    /// <summary>
+    /// Builds the load response and, when <paramref name="play"/> is set, starts the song:
+    /// a ready check when this client leads a synchronized ensemble, otherwise solo.
+    /// </summary>
+    private LoadPlaybackResponse LoadedResponse(bool play)
+    {
+        var snapshot = _plugin.RemotePlaybackLifecycle.GetSnapshot();
+        if (snapshot.PlaybackId is not Guid playbackId || snapshot.FileName == null)
+        {
+            throw new RemoteControlException(
+                500,
+                "internal_error",
+                "MidiBard loaded the song but did not establish playback state.");
+        }
+
+        string? started = null;
+        if (play)
+        {
+            // Reassert the sequence invariant before a remote ensemble starts,
+            // as the ready-check endpoint does.
+            started = _plugin.PlaybackUserActions.StartLoadedPlayback(
+                    () => ApplySequenceMode((PlayMode)_plugin.Config.PlayMode)) switch
+                {
+                    PlaybackStartMode.Ensemble => "ensemble",
+                    PlaybackStartMode.Solo => "solo",
+                    _ => null,
+                };
+        }
+
+        return new LoadPlaybackResponse(playbackId, snapshot.FileName, snapshot.DurationMs, started);
     }
 
     internal static IReadOnlyList<int> FindExactFileNameMatches(
@@ -573,7 +643,7 @@ internal sealed class RemoteControlService : IRemoteControlApi, IRemoteControlWe
             _plugin.Config.SyncClients);
     }
 
-    private static PlaybackControlState ToControlState(RemotePlaybackState state)
+    internal static PlaybackControlState ToControlState(RemotePlaybackState state)
     {
         return state switch
         {

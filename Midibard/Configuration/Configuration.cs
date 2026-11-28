@@ -129,6 +129,9 @@ public class Configuration : IPluginConfiguration
     public bool TunnelEnabled = false;
     public string TunnelCommand = string.Empty;
 
+    // Public song-request page (/request). Local to this client; never IPC-synced.
+    public RemoteControl.SongRequestOptions SongRequests = new();
+
     public GuitarToneMode GuitarToneMode = GuitarToneMode.Off;
     public CompensationModes CompensationMode = CompensationModes.ByInstrumentNote;
     /// <summary>Per-instrument delay compensation overrides (ms). Key = instrument rowId. Empty = use computed averages for all instruments.</summary>

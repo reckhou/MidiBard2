@@ -70,18 +70,24 @@ internal sealed class RemoteEventJournal
         }
     }
 
+    /// <summary>Raised after every published event, outside the journal lock.</summary>
+    public event Action? Published;
+
     public RemotePlaybackEvent Publish(Guid? playbackId, RemotePlaybackEventType type)
     {
+        RemotePlaybackEvent item;
         lock (_sync)
         {
-            var item = new RemotePlaybackEvent(++_latestSequence, type, playbackId);
+            item = new RemotePlaybackEvent(++_latestSequence, type, playbackId);
             _events.Enqueue(item);
             while (_events.Count > _capacity)
                 _events.Dequeue();
 
             Monitor.PulseAll(_sync);
-            return item;
         }
+
+        Published?.Invoke();
+        return item;
     }
 
     public IReadOnlyList<RemotePlaybackEvent> GetAfter(long sequence)

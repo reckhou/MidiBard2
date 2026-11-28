@@ -209,7 +209,7 @@ public partial class MidiEditorWindow
             ImGui.CloseCurrentPopup();
     }
 
-    //  Merge Popup
+    // Merge Popup
     private void DrawMergePopup()
     {
         using var border = ImRaii.PushColor(ImGuiCol.Border, Style.Components.TooltipBorderColor);
@@ -299,7 +299,7 @@ public partial class MidiEditorWindow
             ImGui.CloseCurrentPopup();
     }
 
-    //  Quantize Popup
+    // Quantize Popup
     private static readonly string[] QuantizeStepLabels =
         { "1/4 Note", "1/8 Note", "1/16 Note", "1/32 Note", "1/64 Note" };
 
@@ -445,7 +445,7 @@ public partial class MidiEditorWindow
         return new SteppedGrid(tupletStep);
     }
 
-    //  Change Note Length Popup
+    // Change Note Length Popup
     private void DrawChangeNoteLengthPopup()
     {
         using var border = ImRaii.PushColor(ImGuiCol.Border, Style.Components.TooltipBorderColor);
@@ -524,7 +524,7 @@ public partial class MidiEditorWindow
             ImGui.CloseCurrentPopup();
     }
 
-    //  Set Track Program Popup
+    // Set Track Program Popup
     private void DrawSetTrackProgramPopup()
     {
         using var border = ImRaii.PushColor(ImGuiCol.Border, Style.Components.TooltipBorderColor);
@@ -684,7 +684,7 @@ public partial class MidiEditorWindow
             ImGui.CloseCurrentPopup();
     }
 
-    //  Merge Song Popup
+    // Merge Song Popup
     private void DrawMergeSongPopup()
     {
         using var border = ImRaii.PushColor(ImGuiCol.Border, Style.Components.TooltipBorderColor);
@@ -745,7 +745,7 @@ public partial class MidiEditorWindow
             ImGui.CloseCurrentPopup();
     }
 
-    //  Sanitize Popup
+    // Sanitize Popup
     private void DrawSanitizePopup()
     {
         using var border = ImRaii.PushColor(ImGuiCol.Border, Style.Components.TooltipBorderColor);
@@ -808,7 +808,7 @@ public partial class MidiEditorWindow
             ImGui.CloseCurrentPopup();
     }
 
-    //  Transpose Notes Popup
+    // Transpose Notes Popup
     private void DrawTransposeNotesPopup()
     {
         using var border = ImRaii.PushColor(ImGuiCol.Border, Style.Components.TooltipBorderColor);

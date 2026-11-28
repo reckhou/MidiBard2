@@ -19,7 +19,7 @@ public partial class MidiEditorWindow
 {
     private const float ResizeHandlePx = 8f;
 
-    //  Hit list
+    // Hit list
 
     /// <summary>
     /// Rebuilds the per-frame note hit list from the currently loaded track's events.
@@ -81,8 +81,7 @@ public partial class MidiEditorWindow
         return lo;
     }
 
-    //  Hit testing
-
+    // Hit testing
     private (int hitIndex, NoteHitZone zone) HitTestNote(Vector2 mousePos)
     {
         // Iterate in reverse so topmost-rendered note wins
@@ -104,8 +103,7 @@ public partial class MidiEditorWindow
         return (-1, NoteHitZone.None);
     }
 
-    //  Pre-drag snapshot
-
+    // Pre-drag snapshot
     private void SnapshotPreDragState()
     {
         _preDragSnapshot.Clear();
@@ -128,8 +126,7 @@ public partial class MidiEditorWindow
         }
     }
 
-    //  Main interaction handler
-
+    // Main interaction handler
     /// <summary>Must be called immediately after the piano roll InvisibleButton.</summary>
     private void HandleEditorInteraction(PianoRenderContext ctx)
     {
@@ -145,7 +142,7 @@ public partial class MidiEditorWindow
         // Alt held → temporarily enable pencil mode regardless of the toolbar button
         bool pencilEffective = _pencilModeActive || io.KeyAlt;
 
-        //  Middle-drag pan (always available)
+        // Middle-drag pan (always available)
         if (isActive && ImGui.IsMouseDown(ImGuiMouseButton.Middle))
         {
             ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
@@ -156,7 +153,7 @@ public partial class MidiEditorWindow
 
         switch (_editorDragMode)
         {
-            //  Idle - decide what to start on click
+            // Idle - decide what to start on click
             case EditorDragMode.None:
                 {
                     if (isHovered)
@@ -357,7 +354,7 @@ public partial class MidiEditorWindow
                     break;
                 }
 
-            //  Pan drag (started by clicking empty space without Ctrl)
+            // Pan drag (started by clicking empty space without Ctrl)
             case EditorDragMode.Pan:
                 if (leftDown && isActive)
                 {
@@ -489,8 +486,7 @@ public partial class MidiEditorWindow
         if (isHovered && io.MouseWheel != 0) ApplyPreviewZoom(io.MouseWheel);
     }
 
-    //  Camera helpers
-
+    // Camera helpers
     private void ClampPreviewCamera(PianoRenderContext ctx)
     {
         float visibleNotes = ctx.Height / ctx.View.NoteHeight;
@@ -505,8 +501,7 @@ public partial class MidiEditorWindow
         _previewState.TimePixelsPerSecond = Math.Clamp(_previewState.TimePixelsPerSecond * z, 5f, 700f);
     }
 
-    //  Note mutations
-
+    // Note mutations
     private bool ApplyNoteMoveFromDrag(PianoRenderContext ctx, Vector2 mousePos)
     {
         var events = CurrentEvents;
@@ -758,8 +753,7 @@ public partial class MidiEditorWindow
         return Math.Max(0, beatTick + snappedOffset);
     }
 
-    //  Box selection
-
+    // Box selection
     private void UpdateBoxSelection()
     {
         float minX = MathF.Min(_boxSelectA.X, _boxSelectB.X);
@@ -785,7 +779,7 @@ public partial class MidiEditorWindow
         }
     }
 
-    //  Overlay rendering
+    // Overlay rendering
 
     /// <summary>
     /// Draws selection highlights and box-select rect.
@@ -856,7 +850,7 @@ public partial class MidiEditorWindow
         return Math.Abs(mousePos.X - lineX) <= 8f;
     }
 
-    //  Keyboard shortcuts
+    // Keyboard shortcuts
 
     /// <summary>Handles keyboard shortcuts for the editor piano roll. Call inside the roll child window.</summary>
     private void HandleEditorKeyboard()
@@ -927,7 +921,7 @@ public partial class MidiEditorWindow
         _noteHitList.Clear();
     }
 
-    //  Helpers
+    // Helpers
     private void TransposeSelectedNotes(int semitones)
     {
         if (_file == null || semitones == 0) return;

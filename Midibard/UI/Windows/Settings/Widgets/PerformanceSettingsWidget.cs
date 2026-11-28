@@ -66,7 +66,7 @@ public sealed class PerformanceSettingsWidget : Widget
 
         var cfg = Context.Plugin.Config;
 
-        //  Instrument switching
+        // Instrument switching
 
         if (ImGui.Checkbox(Language.setting_perf_auto_switch_instrument_trackname, ref cfg.bmpTrackNames))
             Context.Plugin.IpcProvider.SyncAllSettings();
@@ -82,8 +82,7 @@ public sealed class PerformanceSettingsWidget : Widget
         ImGui.Checkbox(Language.setting_perf_auto_transpose_filename, ref cfg.autoTransposeBySongName);
         ImGuiUtil.ToolTip(Language.setting_perf_auto_transpose_filename_tooltip);
 
-        //  MIDI processing
-
+        // MIDI processing
         ImGui.Spacing();
         ImGui.Separator();
         ImGui.Spacing();
@@ -120,8 +119,7 @@ public sealed class PerformanceSettingsWidget : Widget
         if (ImGuiUtil.EnumCombo("##AntiStackNote", ref cfg.AntiStackType, labelsOverride: _antiStackNoteLabels))
             Context.Plugin.IpcProvider.SyncAllSettings();
 
-        //  Playback controls
-
+        // Playback controls
         ImGui.Spacing();
         ImGui.Separator();
         ImGui.Spacing();
@@ -185,8 +183,7 @@ public sealed class PerformanceSettingsWidget : Widget
             ImGuiUtil.ToolTip(Language.setting_perf_force_default_instrument_tooltip);
         }
 
-        //  Game keyboard window
-
+        // Game keyboard window
         ImGui.Spacing();
         ImGui.Separator();
         ImGui.Spacing();

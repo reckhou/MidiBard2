@@ -155,14 +155,39 @@ internal class MidiPlayerControl
         _status = MidiPlayerStatus.Stopped;
     }
 
-    public void Next(bool startPlaying = false)
+    public void Next(bool startPlaying = false) => _ = NextAsync(startPlaying);
+
+    /// <summary>Same as <see cref="Next"/>, completing once the next song has loaded.</summary>
+    public Task<bool> NextAsync(bool startPlaying = false)
     {
         _postSongCts?.Cancel();
         Plugin.RemotePlaybackLifecycle.OnPlaybackStopped();
         Plugin.LyricsPlayer.Stop();
         _status = MidiPlayerStatus.Stopped;
-        var songIndex = GetSongIndex(Plugin.PlaylistManager.CurrentSongIndex, true);
-        Plugin.PlaylistManager.LoadPlayback(songIndex, Plugin.CurrentBardPlayback.IsRunning || startPlaying);
+        // Pending song requests play before the play-mode order; once they are done the
+        // playlist resumes from where it was before the first request.
+        var songIndex = Plugin.SongRequests.TryTakeNextRequestIndex()
+            ?? GetSongIndex(
+                Plugin.SongRequests.NavigationBaseIndex(Plugin.PlaylistManager.CurrentSongIndex),
+                true);
+        return Plugin.PlaylistManager.LoadPlayback(songIndex, Plugin.CurrentBardPlayback.IsRunning || startPlaying);
+    }
+
+    /// <summary>
+    /// Loads the next pending song request, if any, and completes once it has loaded.
+    /// Returns false when none is pending, so the caller can fall back to its play-mode behaviour.
+    /// </summary>
+    public async Task<bool> TryPlayNextRequestAsync(bool startPlaying)
+    {
+        if (Plugin.SongRequests.TryTakeNextRequestIndex() is not int songIndex)
+            return false;
+
+        _postSongCts?.Cancel();
+        Plugin.RemotePlaybackLifecycle.OnPlaybackStopped();
+        Plugin.LyricsPlayer.Stop();
+        _status = MidiPlayerStatus.Stopped;
+        await Plugin.PlaylistManager.LoadPlayback(songIndex, startPlaying);
+        return true;
     }
 
     public void Prev()

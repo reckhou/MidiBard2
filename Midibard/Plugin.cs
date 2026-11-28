@@ -54,6 +54,7 @@ public class Plugin : IDalamudPlugin
     internal RemotePlaybackLifecycle RemotePlaybackLifecycle { get; }
     internal RemoteControlStatusMonitor RemoteControlStatusMonitor { get; }
     internal RemoteControlServer? RemoteControlServer { get; private set; }
+    internal SongRequestService SongRequests { get; }
     internal string? RemoteControlError { get; private set; }
     internal TunnelService? TunnelService { get; private set; }
     internal string? TunnelError { get; private set; }
@@ -111,6 +112,8 @@ public class Plugin : IDalamudPlugin
         CurrentBardPlayback = new BardPlayback(this);
         RemotePlaybackLifecycle = new RemotePlaybackLifecycle();
         RemoteControlStatusMonitor = new RemoteControlStatusMonitor(RemotePlaybackLifecycle.Events);
+        SongRequests = new SongRequestService(this);
+        RemotePlaybackLifecycle.Events.Published += SongRequests.OnPlaybackEvent;
         InstrumentSwitcher = new InstrumentSwitcher(this);
         EnsembleManager = new EnsembleManager(this);
         EnsembleManager.EnsembleStart += RemotePlaybackLifecycle.OnEnsembleStarted;
@@ -272,7 +275,8 @@ public class Plugin : IDalamudPlugin
             server = new RemoteControlServer(
                 new RemoteControlService(this),
                 Config.RemoteControlPort,
-                Config.RemoteControlToken);
+                Config.RemoteControlToken,
+                SongRequests);
             server.Start();
             RemoteControlServer = server;
             DalamudApi.PluginLog.Information(

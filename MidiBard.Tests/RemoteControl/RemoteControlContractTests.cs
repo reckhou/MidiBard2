@@ -262,6 +262,13 @@ public class RemoteControlContractTests
         songRequest.ShouldNotBeNull();
         songRequest!.PlaylistId.ShouldBe(4);
         songRequest.SongId.ShouldBe(42);
+        songRequest.Play.ShouldBeFalse();
+
+        var playSongRequest = JsonSerializer.Deserialize<LoadPlaylistSongRequest>(
+            """{"playlistId":4,"songId":42,"play":true}""",
+            RemoteControlJson.Options);
+        playSongRequest.ShouldNotBeNull();
+        playSongRequest!.Play.ShouldBeTrue();
 
         var seekRequest = JsonSerializer.Deserialize<SeekPlaybackRequest>(
             "{\"playbackId\":\"" + playbackId + "\",\"positionMs\":1234}",

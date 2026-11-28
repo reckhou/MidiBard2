@@ -81,7 +81,7 @@ public sealed class NetworkDebugWidget : Widget
             return;
         }
 
-        //  Packet list
+        // Packet list
         float detailHeight = _selectedPacket >= 0 && _selectedPacket < log.Count ? 300f * ImGuiHelpers.GlobalScale : 0f;
         float listHeight = ImGui.GetContentRegionAvail().Y - detailHeight - (detailHeight > 0 ? ImGui.GetStyle().ItemSpacing.Y * 2 : 0);
 
@@ -145,7 +145,7 @@ public sealed class NetworkDebugWidget : Widget
             ImGui.EndTable();
         }
 
-        //  Detail view for selected packet
+        // Detail view for selected packet
         if (_selectedPacket >= 0 && _selectedPacket < log.Count)
         {
             ImGui.Spacing();
@@ -279,8 +279,7 @@ public sealed class NetworkDebugWidget : Widget
     private static int CountDistinctPerformers(IReadOnlyList<EnsembleManager.PerformancePacketSnapshot> packets)
         => packets.SelectMany(p => p.Performers).Select(p => p.EntityId).Distinct().Count();
 
-    //  Note bar drawing
-
+    // Note bar drawing
     private static readonly string[] NoteNames = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
 
     private static string MidiNoteName(int midi)

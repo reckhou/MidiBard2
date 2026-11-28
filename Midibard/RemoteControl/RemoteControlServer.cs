@@ -21,6 +21,7 @@ internal sealed class RemoteControlServer : IDisposable
         OpenApiSpecGenerator.Generate(RemoteControlApiContract.Endpoints);
 
     private readonly IRemoteControlApi _api;
+    private readonly ISongRequestPublicApi? _songRequests;
     private readonly string _token;
     private readonly TcpListener _listener;
     private readonly CancellationTokenSource _cancellation = new();
@@ -65,7 +66,8 @@ internal sealed class RemoteControlServer : IDisposable
     public RemoteControlServer(
         IRemoteControlApi api,
         int port,
-        string token)
+        string token,
+        ISongRequestPublicApi? songRequests = null)
     {
         if (port is < 1 or > 65535)
             throw new ArgumentOutOfRangeException(nameof(port));
@@ -73,6 +75,7 @@ internal sealed class RemoteControlServer : IDisposable
             throw new ArgumentException("Remote-control token is required.", nameof(token));
 
         _api = api;
+        _songRequests = songRequests;
         _token = token;
         _listener = new TcpListener(IPAddress.Loopback, port);
     }
@@ -179,6 +182,19 @@ internal sealed class RemoteControlServer : IDisposable
                     return;
                 }
 
+                // Public song-request API: no token, limited to requesting songs.
+                if (path.StartsWith(SongRequestRoutes.PublicApiPrefix, StringComparison.Ordinal))
+                {
+                    await RouteSongRequestAsync(
+                        stream,
+                        request,
+                        path,
+                        new SongRequestCaller(
+                            request.Headers.GetValueOrDefault(SongRequestRoutes.RequesterHeader),
+                            RequestClientAddress(client, request)));
+                    return;
+                }
+
                 if (!path.StartsWith("/api/v1/", StringComparison.Ordinal))
                 {
                     await WriteErrorAsync(
@@ -277,6 +293,106 @@ internal sealed class RemoteControlServer : IDisposable
         }
 
         await WriteJsonAsync(stream, result.StatusCode, result.Body);
+    }
+
+    private async Task RouteSongRequestAsync(
+        NetworkStream stream,
+        HttpRequest request,
+        string path,
+        SongRequestCaller caller)
+    {
+        if (_songRequests == null)
+        {
+            await WriteErrorAsync(stream, 404, "invalid_request", "Song requests are not available.");
+            return;
+        }
+
+        var route = path[SongRequestRoutes.PublicApiPrefix.Length..];
+        var context = new RemoteControlRequestContext(request.Target, request.Body);
+
+        switch (request.Method, route)
+        {
+            case ("GET", "catalog"):
+                await WriteJsonAsync(stream, 200, await _songRequests.GetCatalogAsync());
+                return;
+
+            case ("GET", "state"):
+                await WriteJsonAsync(
+                    stream,
+                    200,
+                    await _songRequests.GetPublicStateAsync(
+                        caller,
+                        context.GetOptionalLongQuery("since"),
+                        context.GetIntQuery("timeoutMs", 0),
+                        _cancellation.Token));
+                return;
+
+            case ("POST", "requests"):
+                await WriteJsonAsync(
+                    stream,
+                    200,
+                    await _songRequests.CreateRequestAsync(
+                        caller,
+                        ReadJsonBody<SongRequestCreateRequest>(request.Body)));
+                return;
+
+            case ("POST", "requests/cancel"):
+                await _songRequests.CancelRequestAsync(
+                    caller,
+                    ReadJsonBody<SongRequestCancelRequest>(request.Body));
+                await WriteNoContentAsync(stream);
+                return;
+
+            default:
+                await WriteErrorAsync(stream, 404, "invalid_request", "Unknown song-request endpoint.");
+                return;
+        }
+    }
+
+    /// <summary>
+    /// Address used to rate-limit public song requests. The listener is loopback-only, so
+    /// remote callers always arrive through a tunnel: prefer the header Cloudflare sets,
+    /// then the entry the nearest proxy appended to X-Forwarded-For (earlier entries can
+    /// be supplied by the caller).
+    /// </summary>
+    internal static string ResolveClientAddress(
+        IReadOnlyDictionary<string, string> headers,
+        string socketAddress)
+    {
+        if (headers.TryGetValue("CF-Connecting-IP", out var cloudflare) &&
+            !string.IsNullOrWhiteSpace(cloudflare))
+        {
+            return cloudflare.Trim();
+        }
+
+        if (headers.TryGetValue("X-Forwarded-For", out var forwarded) &&
+            !string.IsNullOrWhiteSpace(forwarded))
+        {
+            var last = forwarded
+                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .LastOrDefault();
+            if (!string.IsNullOrEmpty(last))
+                return last;
+        }
+
+        return socketAddress;
+    }
+
+    private static string RequestClientAddress(TcpClient client, HttpRequest request)
+    {
+        var socketAddress = client.Client.RemoteEndPoint is IPEndPoint endPoint
+            ? endPoint.Address.ToString()
+            : "unknown";
+        return ResolveClientAddress(request.Headers, socketAddress);
+    }
+
+    private static T ReadJsonBody<T>(byte[] body)
+    {
+        if (body.Length == 0)
+            throw new RemoteControlException(400, "invalid_request", "Request body is required.");
+
+        return JsonSerializer.Deserialize<T>(body, RemoteControlJson.Options)
+            ?? throw new RemoteControlException(400, "invalid_request", "Request body is required.");
     }
 
     private bool IsAuthorized(string? authorization)
@@ -478,9 +594,11 @@ internal sealed class RemoteControlServer : IDisposable
             204 => "No Content",
             400 => "Bad Request",
             401 => "Unauthorized",
+            403 => "Forbidden",
             404 => "Not Found",
             409 => "Conflict",
             410 => "Gone",
+            429 => "Too Many Requests",
             500 => "Internal Server Error",
             _ => "Error",
         };
