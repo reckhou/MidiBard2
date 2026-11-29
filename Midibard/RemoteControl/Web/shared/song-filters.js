@@ -11,7 +11,7 @@ import { foldText } from "/shared/format.js";
  *   bool      "yes" / "no"
  */
 export const FILTER_PLACEHOLDERS = {
-    text: "contains…",
+    text: "contains...",
     number: "2010 · 2005-2012 · >2010",
     duration: "<4:00 · 2-5 (min)",
     tags: "rock, anime · !meme",

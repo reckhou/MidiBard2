@@ -2,9 +2,10 @@ import { h } from "/vendor/preact/index.js";
 
 /**
  * Shared page header. `links` are [{ href, label, active }]; `connectionState` is
- * "online" | "reconnecting" | "offline" | null (hidden).
+ * "online" | "reconnecting" | "offline" | null (hidden). `title` defaults to "MidiBard 2";
+ * `subtitle` is optional.
  */
-export function Topbar({ subtitle, links = [], connectionState = null, right = null }) {
+export function Topbar({ title = "MidiBard 2", subtitle = null, links = [], connectionState = null, right = null }) {
     return h("header", { class: "topbar" },
         h("a", { class: "brand", href: links[0]?.href || "/" },
             h("img", {
@@ -13,8 +14,8 @@ export function Topbar({ subtitle, links = [], connectionState = null, right = n
                 alt: ""
             }),
             h("div", null,
-                h("strong", null, "MidiBard 2"),
-                h("span", null, subtitle)
+                h("strong", null, title),
+                subtitle ? h("span", null, subtitle) : null
             )
         ),
         h("nav", null,

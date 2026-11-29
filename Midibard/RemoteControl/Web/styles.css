@@ -994,17 +994,46 @@ a.brand {
     display: inline-flex;
     align-items: center;
     gap: .45rem;
+    padding: .5rem .9rem;
+    border: 1px solid #4a66b3;
+    background: #2a3d6f;
+    color: #fff;
+    font-weight: 700;
     white-space: nowrap;
+    box-shadow: 0 0 0 1px rgba(99, 125, 211, .15), 0 4px 14px rgba(42, 61, 111, .35);
+}
+
+.filter-toggle:hover:not(:disabled) {
+    border-color: #6d88d8;
+    background: #3550a0;
+}
+
+.filter-icon {
+    width: 14px;
+    height: 14px;
+    fill: currentColor;
+    flex: none;
+}
+
+.filter-caret {
+    font-size: .7rem;
+    opacity: .8;
 }
 
 .filter-toggle.open {
-    background: #263049;
-    border-color: #4d628f;
+    background: #3550a0;
+    border-color: #8aa2ea;
 }
 
 .filter-toggle.has-active {
-    border-color: #637dd3;
-    color: #c9d5ff;
+    border-color: #8aa2ea;
+    background: #3550a0;
+    color: #fff;
+}
+
+.filter-toggle .filter-count {
+    background: #fff;
+    color: #2a3d6f;
 }
 
 .filter-count {

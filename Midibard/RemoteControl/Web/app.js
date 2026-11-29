@@ -1,8 +1,8 @@
 import { Component, h, render } from "/vendor/preact/index.js";
 
 import { formatDate, formatTime, startedToast } from "/shared/format.js";
-import { SongTable, TagChips, appendTagFilter } from "/shared/song-table.js";
 import { RequestsManager } from "/shared/requests-manager.js";
+import { SongTable, TagChips, appendTagFilter } from "/shared/song-table.js";
 import { ErrorBanner, Toasts, Topbar, pushToast } from "/shared/ui.js";
 
 const TOKEN_KEY = "midibard.remote.token";
@@ -98,12 +98,12 @@ class ApiDocs extends Component {
                     h("div", null,
                         h("p", { class: "eyebrow" }, "OPENAPI 3.0"),
                         h("h1", null, spec?.info?.title || "Remote Control API"),
-                        h("p", null, spec?.info?.description || "Loading API contract…")
+                        h("p", null, spec?.info?.description || "Loading API contract...")
                     ),
                     h("a", { class: "secondary button-link", href: "/openapi.json" }, "Raw OpenAPI")
                 ),
                 h(ErrorBanner, { message: error, onDismiss: () => this.setState({ error: null }) }),
-                !spec ? h("div", { class: "card loading" }, "Loading API documentation…") :
+                !spec ? h("div", { class: "card loading" }, "Loading API documentation...") :
                     h("div", { class: "docs-layout" },
                         h("aside", { class: "card docs-summary" },
                             h("h2", null, "Authentication"),
@@ -603,7 +603,7 @@ class PlaylistBrowser extends Component {
                         sortColumn: this.props.sortColumn,
                         sortAscending: this.props.sortAscending,
                         tableClass: "controller-table",
-                        searchPlaceholder: "Search name, artist, tag, or filename…",
+                        searchPlaceholder: "Search name, artist, tag, or filename...",
                         emptyText: "This playlist is empty.",
                         onSort: this.props.onSort,
                         onFilterChange: this.props.onFilterChange,
@@ -1081,16 +1081,14 @@ class RemoteController extends Component {
             { refreshPlaylists: true, refreshSelected: true });
     }
 
-    // ── Tabs ──
-
+    // Tabs
     updatePrefs(change) {
         const prefs = { ...this.state.prefs, ...change };
         savePrefs(prefs);
         this.setState({ prefs });
     }
 
-    // ── Song requests ──
-
+    // Song requests
     async refreshRequests() {
         try {
             this.setState({ requests: await this.request(API + "/requests") });
@@ -1209,7 +1207,7 @@ class RemoteController extends Component {
                         onInput: event => this.setState({ tokenInput: event.currentTarget.value })
                     }),
                     h("button", { class: "primary", type: "submit", disabled: this.state.busy === "connect" },
-                        this.state.busy === "connect" ? "Connecting…" : "Connect")
+                        this.state.busy === "connect" ? "Connecting..." : "Connect")
                 ),
                 h(ErrorBanner, { message: this.state.error, onDismiss: () => this.setState({ error: null }) }),
                 h("p", { class: "muted small" }, "The token is kept only in this browser session. MidiBard accepts connections from localhost only.")

@@ -345,7 +345,7 @@ class RequestPage extends Component {
             disabled: !!blocked || this.state.busySongId != null,
             title: blocked || "Add to the queue",
             onClick: () => this.requestSong(song)
-        }, busy ? "Adding…" : "+ Request");
+        }, busy ? "Adding..." : "+ Request");
     }
 
     cooldownSecondsLeft() {
@@ -416,7 +416,7 @@ class RequestPage extends Component {
     render() {
         const { state, catalog } = this.state;
         const topbar = h(Topbar, {
-            subtitle: "Song Requests",
+            title: "Song Requests",
             links: [{ href: "/request", label: "Requests", active: true }],
             connectionState: state ? this.state.connectionState : null
         });
@@ -425,7 +425,7 @@ class RequestPage extends Component {
             return h("div", null, topbar,
                 h("main", { class: "page request-page" },
                     h(ErrorBanner, { message: this.state.error, onDismiss: () => this.setState({ error: null }) }),
-                    h("div", { class: "card loading" }, "Connecting to MidiBard…")));
+                    h("div", { class: "card loading" }, "Connecting...")));
         }
 
         if (!state.enabled) {
@@ -471,14 +471,14 @@ class RequestPage extends Component {
                                 sortAscending: this.state.sortAscending,
                                 tableClass: "request-table",
                                 rowHeight: 54,
-                                searchPlaceholder: "Search song, artist or tag…",
+                                searchPlaceholder: "Search song, artist or tag...",
                                 emptyText: "This playlist is empty.",
                                 onSort: columnId => this.setSort(columnId),
                                 onFilterChange: (columnId, value) => this.setFilter(columnId, value),
                                 onQuickSearchChange: value => this.setQuickSearch(value),
                                 onClearFilters: () => this.clearFilters()
                             })
-                            : h("div", { class: "loading" }, "Loading songs…")),
+                            : h("div", { class: "loading" }, "Loading songs...")),
 
                     h("aside", { class: "request-sidebar" },
                         this.renderYou(state),

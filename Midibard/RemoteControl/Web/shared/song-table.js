@@ -22,7 +22,7 @@ import {
  *
  * Filtering state is controlled by the parent (filters, quickSearch, sort) so pages can
  * persist it in the URL. Keep `columns` stable between renders; pass `renderKey` for any
- * outside state that changes how rows look (loaded song, queued songs…).
+ * outside state that changes how rows look (loaded song, queued songs...).
  */
 export class SongTable extends Component {
     state = { scrollTop: 0, showFilters: false };
@@ -116,7 +116,7 @@ export class SongTable extends Component {
                 h("input", {
                     class: "quick-search",
                     type: "search",
-                    placeholder: this.props.searchPlaceholder || "Search songs…",
+                    placeholder: this.props.searchPlaceholder || "Search songs...",
                     value: quickSearch || "",
                     onInput: event => this.props.onQuickSearchChange?.(event.currentTarget.value)
                 }),
@@ -126,7 +126,10 @@ export class SongTable extends Component {
                     "aria-expanded": this.state.showFilters ? "true" : "false",
                     onClick: () => this.setState({ showFilters: !this.state.showFilters })
                 },
+                    h("svg", { class: "filter-icon", viewBox: "0 0 16 16", "aria-hidden": "true" },
+                        h("path", { d: "M1.5 2.5h13l-5 6v4.5l-3 1.5v-6z" })),
                     "Filters",
+                    h("span", { class: "filter-caret", "aria-hidden": "true" }, this.state.showFilters ? "▴" : "▾"),
                     activeCount ? h("span", { class: "filter-count" }, activeCount) : null
                 ),
                 h("span", { class: "result-count" },
