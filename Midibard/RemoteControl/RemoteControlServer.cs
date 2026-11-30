@@ -22,6 +22,7 @@ internal sealed class RemoteControlServer : IDisposable
 
     private readonly IRemoteControlApi _api;
     private readonly ISongRequestPublicApi? _songRequests;
+    private readonly Func<string?>? _requestPageEmbedOrigins;
     private readonly string _token;
     private readonly TcpListener _listener;
     private readonly CancellationTokenSource _cancellation = new();
@@ -67,7 +68,8 @@ internal sealed class RemoteControlServer : IDisposable
         IRemoteControlApi api,
         int port,
         string token,
-        ISongRequestPublicApi? songRequests = null)
+        ISongRequestPublicApi? songRequests = null,
+        Func<string?>? requestPageEmbedOrigins = null)
     {
         if (port is < 1 or > 65535)
             throw new ArgumentOutOfRangeException(nameof(port));
@@ -76,6 +78,7 @@ internal sealed class RemoteControlServer : IDisposable
 
         _api = api;
         _songRequests = songRequests;
+        _requestPageEmbedOrigins = requestPageEmbedOrigins;
         _token = token;
         _listener = new TcpListener(IPAddress.Loopback, port);
     }
@@ -154,7 +157,8 @@ internal sealed class RemoteControlServer : IDisposable
                         stream,
                         200,
                         webAsset.ContentType,
-                        webAsset.Content);
+                        webAsset.Content,
+                        FrameAncestorsFor(path));
                     return;
                 }
 
@@ -545,6 +549,19 @@ internal sealed class RemoteControlServer : IDisposable
         return int.TryParse(value, out iconId) && iconId > 0;
     }
 
+    /// <summary>
+    /// Only the public /request document may be framed, and only by the origins the
+    /// user configured. Everything else (controller, token routes, APIs) stays 'none'.
+    /// </summary>
+    private string FrameAncestorsFor(string path)
+    {
+        if (_requestPageEmbedOrigins == null)
+            return FrameAncestorsPolicy.None;
+        if (path != SongRequestRoutes.PublicPage && path != SongRequestRoutes.PublicPage + "/")
+            return FrameAncestorsPolicy.None;
+        return FrameAncestorsPolicy.Build(_requestPageEmbedOrigins());
+    }
+
     private static Task WriteErrorAsync(
         NetworkStream stream,
         int statusCode,
@@ -586,7 +603,8 @@ internal sealed class RemoteControlServer : IDisposable
         NetworkStream stream,
         int statusCode,
         string contentType,
-        byte[] body)
+        byte[] body,
+        string frameAncestors = FrameAncestorsPolicy.None)
     {
         var reason = statusCode switch
         {
@@ -610,7 +628,7 @@ internal sealed class RemoteControlServer : IDisposable
             "Cache-Control: no-store\r\n" +
             "X-Content-Type-Options: nosniff\r\n" +
             "Referrer-Policy: no-referrer\r\n" +
-            "Content-Security-Policy: default-src 'self'; connect-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'\r\n" +
+            "Content-Security-Policy: default-src 'self'; connect-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors " + frameAncestors + "\r\n" +
             "Connection: close\r\n" +
             "\r\n");
 

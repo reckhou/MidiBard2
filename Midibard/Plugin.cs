@@ -276,7 +276,8 @@ public class Plugin : IDalamudPlugin
                 new RemoteControlService(this),
                 Config.RemoteControlPort,
                 Config.RemoteControlToken,
-                SongRequests);
+                SongRequests,
+                () => Config.SongRequestEmbedOrigins);
             server.Start();
             RemoteControlServer = server;
             DalamudApi.PluginLog.Information(

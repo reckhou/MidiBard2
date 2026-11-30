@@ -371,7 +371,7 @@ public class RemoteControlServerTests
         return ((IPEndPoint)listener.LocalEndpoint).Port;
     }
 
-    private sealed class FakeApi :
+    internal sealed class FakeApi :
         IRemoteControlApi,
         IRemoteControlWebAssetProvider
     {

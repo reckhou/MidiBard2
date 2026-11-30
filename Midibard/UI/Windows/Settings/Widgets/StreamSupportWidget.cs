@@ -367,7 +367,37 @@ public sealed class StreamSupportWidget : Widget
                 "Starts an ensemble ready check when you lead a synchronized party, otherwise plays solo.");
         }
 
+        DrawSongRequestEmbedOrigins(cfg);
         DrawSongRequestsTable(cfg, options);
+    }
+
+    // Sites allowed to show the public /request page inside an iframe (CSP frame-ancestors).
+    private void DrawSongRequestEmbedOrigins(Configuration cfg)
+    {
+        ImGui.Text("Allow embedding the request page on");
+        ImGuiUtil.HelpMarker(
+            "Sites that may show the public /request page inside an iframe, e.g. https://example.com\n" +
+            "Separate several sites with spaces or commas. Leave empty to block every iframe.\n" +
+            "Only the /request page is affected: the controller and token pages can never be embedded.\n" +
+            "https only (http is accepted for localhost). A wildcard such as https://*.example.com lets\n" +
+            "every site under that domain embed the page - prefer the exact address.");
+
+        var origins = cfg.SongRequestEmbedOrigins ?? string.Empty;
+        ImGui.SetNextItemWidth(ImGui.GetContentRegionAvail().X);
+        if (ImGui.InputTextWithHint("##SongRequestEmbedOrigins", "https://example.com", ref origins, 1024))
+            cfg.SongRequestEmbedOrigins = origins;
+        if (ImGui.IsItemDeactivatedAfterEdit())
+            Context.Plugin.SaveConfig();
+
+        if (string.IsNullOrWhiteSpace(cfg.SongRequestEmbedOrigins))
+            return;
+
+        // Show what is actually sent, so typos and rejected entries are visible.
+        var policy = FrameAncestorsPolicy.Build(cfg.SongRequestEmbedOrigins);
+        if (policy == FrameAncestorsPolicy.None)
+            ImGui.TextColored(Style.Colors.Red, "No valid site - iframes stay blocked.");
+        else
+            ImGui.TextDisabled("frame-ancestors " + policy);
     }
 
     // Song request services table - same layout as the remote-control services table

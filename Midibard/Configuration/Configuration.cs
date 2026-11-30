@@ -132,6 +132,11 @@ public class Configuration : IPluginConfiguration
     // Public song-request page (/request). Local to this client; never IPC-synced.
     public RemoteControl.SongRequestOptions SongRequests = new();
 
+    // Origins allowed to embed /request in an iframe (CSP frame-ancestors), e.g.
+    // "https://example.com". Empty = nobody. Kept outside SongRequestOptions
+    // because the admin page posts that object whole.
+    public string SongRequestEmbedOrigins = string.Empty;
+
     public GuitarToneMode GuitarToneMode = GuitarToneMode.Off;
     public CompensationModes CompensationMode = CompensationModes.ByInstrumentNote;
     /// <summary>Per-instrument delay compensation overrides (ms). Key = instrument rowId. Empty = use computed averages for all instruments.</summary>
