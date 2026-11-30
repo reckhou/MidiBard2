@@ -76,7 +76,7 @@ public sealed partial class RemoteControlSettingsWidget
 
     private List<Endpoint> BuildEndpoints(Configuration cfg)
     {
-        var plugin = Context.Plugin;
+        var plugin = _plugin;
         var options = cfg.SongRequests ?? new SongRequestOptions();
         var hasToken = !string.IsNullOrWhiteSpace(cfg.RemoteControlToken);
         var encodedToken = hasToken ? Uri.EscapeDataString(cfg.RemoteControlToken) : "";
@@ -137,7 +137,7 @@ public sealed partial class RemoteControlSettingsWidget
 
     private SongRequestState GetSongRequestState(Configuration cfg)
     {
-        var plugin = Context.Plugin;
+        var plugin = _plugin;
         var options = cfg.SongRequests ?? new SongRequestOptions();
         var serverOk = plugin.RemoteControlServer?.IsListening == true;
 

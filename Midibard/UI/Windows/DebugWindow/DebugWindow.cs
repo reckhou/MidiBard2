@@ -4,6 +4,7 @@ using System.Linq;
 using System.Numerics;
 
 using Dalamud.Bindings.ImGui;
+using Dalamud.Interface;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
@@ -15,36 +16,31 @@ public class DebugWindow : ThemedWindow
 {
     private Plugin Plugin { get; }
 
-    private int SelectedItemIndex = 0;
-
     private string _searchString = string.Empty;
-    private readonly List<int> ListSearchedIndexes = new();
+    private readonly List<WidgetEntry> _searchResults = new();
 
-    private readonly WidgetContext? _widgetContext;
     private readonly WidgetManager _widgetManager = new();
 
     public DebugWindow(Plugin plugin) : base($"{Plugin.Name} Debug###DebugWindow")
     {
         Plugin = plugin;
 
-        _widgetContext = new WidgetContext(plugin);
-
         Size = ImGuiHelpers.ScaledVector2(550, 450);
         SizeCondition = ImGuiCond.FirstUseEver;
         // SizeCondition = ImGuiCond.Always;
         // Flags = ImGuiWindowFlags.NoResize;
 
-        _widgetManager.Add(() => new GeneralDebugWidget(_widgetContext));
-        _widgetManager.Add(() => new ImGuiComponentsDebug(_widgetContext));
-        _widgetManager.Add(() => new IpcDebugWidget(_widgetContext));
-        _widgetManager.Add(() => new AgentInfoDebugWidget(_widgetContext));
-        _widgetManager.Add(() => new MidiDeviceDebugWidget(_widgetContext));
-        _widgetManager.Add(() => new KeyStrokeDebugWidget(_widgetContext));
-        _widgetManager.Add(() => new MiscDebugWidget(_widgetContext));
-        _widgetManager.Add(() => new DatabaseDebugWidget(_widgetContext));
-        _widgetManager.Add(() => new NetworkDebugWidget(_widgetContext));
-        _widgetManager.Add(() => new PerformanceSampleProbeWidget(_widgetContext));
-        _widgetManager.Add(() => new FontAwesomeDebugWidget(_widgetContext));
+        _widgetManager.Add("general", "General", FontAwesomeIcon.None, () => new GeneralDebugWidget());
+        _widgetManager.Add("imgui-components", "ImGui Components", FontAwesomeIcon.None, () => new ImGuiComponentsDebug());
+        _widgetManager.Add("ipc", "IPC", FontAwesomeIcon.None, () => new IpcDebugWidget(plugin));
+        _widgetManager.Add("agents", "Agents & Offsets", FontAwesomeIcon.None, () => new AgentInfoDebugWidget());
+        _widgetManager.Add("midi-device", "Midi Device", FontAwesomeIcon.None, () => new MidiDeviceDebugWidget(plugin));
+        _widgetManager.Add("key-stroke", "Key Stroke", FontAwesomeIcon.None, () => new KeyStrokeDebugWidget());
+        _widgetManager.Add("misc", "Misc", FontAwesomeIcon.None, () => new MiscDebugWidget(plugin));
+        _widgetManager.Add("database", "Database", FontAwesomeIcon.None, () => new DatabaseDebugWidget(plugin));
+        _widgetManager.Add("network", "Network", FontAwesomeIcon.None, () => new NetworkDebugWidget(plugin));
+        _widgetManager.Add("performance-samples", "Performance Samples", FontAwesomeIcon.VolumeUp, () => new PerformanceSampleProbeWidget(plugin));
+        _widgetManager.Add("font-awesome", "Font Awesome", FontAwesomeIcon.None, () => new FontAwesomeDebugWidget());
     }
 
     public override void Draw()
@@ -59,33 +55,29 @@ public class DebugWindow : ThemedWindow
             DrawDebugTypeList();
 
             ImGui.SameLine();
-            DrawTypeContent(SelectedItemIndex);
+            DrawTypeContent();
         }
     }
 
     private void DrawDebugTypeList()
     {
         var isFiltered = !string.IsNullOrEmpty(_searchString);
-        var indices = isFiltered ? ListSearchedIndexes : Enumerable.Range(0, _widgetManager.Widgets.Count).ToList();
+        var entries = isFiltered ? _searchResults : _widgetManager.Widgets;
+        var currentId = _widgetManager.CurrentId;
 
         // left pane
         using (ImRaii.Child("##DebugTypeList", ImGuiHelpers.ScaledVector2(200, 0), true))
         {
-            for (int i = 0; i < indices.Count; i++)
+            foreach (var entry in entries)
             {
-                int realIndex = indices[i];
-                var widget = _widgetManager.Widgets[realIndex];
-                bool isSelected = SelectedItemIndex == realIndex;
+                bool isSelected = entry.Id == currentId;
 
                 using (ImRaii.PushColor(ImGuiCol.Header, Style.Components.ButtonBlueHovered, isSelected)
                 .Push(ImGuiCol.HeaderHovered, Style.Components.ButtonBlueHovered, isSelected)
                 .Push(ImGuiCol.HeaderActive, Style.Components.ButtonBlueHovered, isSelected))
                 {
-                    if (ImGui.Selectable(widget.Instance.Title, isSelected))
-                    {
-                        SelectedItemIndex = realIndex;
-                        _widgetManager.Show(realIndex);
-                    }
+                    if (ImGui.Selectable($"{entry.Title}##{entry.Id}", isSelected))
+                        _widgetManager.Show(entry.Id);
                 }
             }
 
@@ -95,23 +87,32 @@ public class DebugWindow : ThemedWindow
         }
     }
 
-    private void DrawTypeContent(int itemIndex)
+    private void DrawTypeContent()
     {
         if (_widgetManager.Widgets.Count == 0) return;
-        var widget = _widgetManager.Widgets[itemIndex];
+
+        // First frame: nothing is current yet - select the first page before drawing its banner.
+        if (_widgetManager.Current == null)
+            _widgetManager.Show(_widgetManager.Widgets[0].Id);
 
         using (ImRaii.Group())
         {
             using (ImRaii.Child("##DebugContent", new Vector2(0, -ImGui.GetFrameHeightWithSpacing())))
             {
-                ImGuiUtil.DrawColoredBanner($"{widget.Instance.Title}", Style.Components.ButtonBlueHovered);
+                ImGuiUtil.DrawColoredBanner(_widgetManager.Current!.Title, Style.Components.ButtonBlueHovered);
 
                 ImGui.Spacing();
 
-                _widgetManager.Draw();
+                _widgetManager.DrawCurrent();
 
             }
         }
+    }
+
+    public override void OnClose()
+    {
+        _widgetManager.HideCurrent();
+        base.OnClose();
     }
 
     private void DrawHeader()
@@ -130,14 +131,9 @@ public class DebugWindow : ThemedWindow
 
     private void Search()
     {
-        ListSearchedIndexes.Clear();
-
-        ListSearchedIndexes.AddRange(
-             _widgetManager.Widgets
-            .Select((fragment, index) => new { fragment, index })
-            .Where(x => x.fragment.Instance.Title.Contains(_searchString, StringComparison.OrdinalIgnoreCase))
-            .Select(x => x.index)
-            .ToList()
-        );
+        // Matches on the entry title only - searching never instantiates a widget.
+        _searchResults.Clear();
+        _searchResults.AddRange(_widgetManager.Widgets
+            .Where(x => x.Title.Contains(_searchString, StringComparison.OrdinalIgnoreCase)));
     }
 }

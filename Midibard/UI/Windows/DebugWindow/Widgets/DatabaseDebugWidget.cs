@@ -12,14 +12,15 @@ namespace MidiBard;
 
 public sealed class DatabaseDebugWidget : Widget
 {
-    public override string Title => "Database";
-
     private int _playlistCount = 3;
     private int _songsPerPlaylist = 5;
     private string _statusMessage = string.Empty;
 
-    public DatabaseDebugWidget(WidgetContext ctx) : base(ctx)
+    private readonly Plugin _plugin;
+
+    public DatabaseDebugWidget(Plugin plugin)
     {
+        _plugin = plugin;
     }
 
     public override void Draw()
@@ -201,6 +202,6 @@ public sealed class DatabaseDebugWidget : Widget
 
     private void RefreshWindows()
     {
-        Context.Plugin.Ui.RefreshOpenWindows();
+        _plugin.Ui.RefreshOpenWindows();
     }
 }

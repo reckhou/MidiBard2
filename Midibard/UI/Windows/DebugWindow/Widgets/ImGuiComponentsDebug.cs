@@ -16,8 +16,6 @@ namespace MidiBard;
 
 public sealed class ImGuiComponentsDebug : Widget
 {
-    public override string Title => "ImGui Components";
-
     // Demo Enum for EnumCombo
     public enum DemoEnum
     {
@@ -78,7 +76,7 @@ public sealed class ImGuiComponentsDebug : Widget
     private float _spinnerRadius = 12f;
     private float _spinnerThickness = 3f;
 
-    public ImGuiComponentsDebug(WidgetContext ctx) : base(ctx)
+    public ImGuiComponentsDebug()
     {
     }
 

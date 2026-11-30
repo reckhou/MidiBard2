@@ -12,28 +12,30 @@ namespace MidiBard;
 
 public sealed class InterfaceSettingsWidget : Widget
 {
-    public override string Title => Language.setting_interface_title;
-    public override FontAwesomeIcon Icon => FontAwesomeIcon.Desktop;
+    private readonly Plugin _plugin;
 
-    public InterfaceSettingsWidget(WidgetContext ctx) : base(ctx) { }
+    public InterfaceSettingsWidget(Plugin plugin)
+    {
+        _plugin = plugin;
+    }
 
     public override void Draw()
     {
-        var cfg = Context.Plugin.Config;
+        var cfg = _plugin.Config;
 
         // Main window info
         if (ImGui.Checkbox(Language.setting_interface_show_now_playing, ref cfg.showNowPlayingInfo))
-            Context.Plugin.IpcProvider.SyncAllSettings();
+            _plugin.IpcProvider.SyncAllSettings();
         ImGuiUtil.ToolTip(Language.setting_interface_show_now_playing);
 
         if (ImGui.Checkbox(Language.setting_interface_hide_player_info, ref cfg.hidePlayerInformationFromUi))
-            Context.Plugin.IpcProvider.SyncAllSettings();
+            _plugin.IpcProvider.SyncAllSettings();
         ImGuiUtil.ToolTip(Language.setting_interface_hide_player_info);
 
         if (ImGui.Checkbox(Language.setting_general_show_server_bar_icon, ref cfg.ShowServerBarIcon))
         {
-            Context.Plugin.IpcProvider.SyncAllSettings();
-            Context.Plugin.ServerBarProvider.Update();
+            _plugin.IpcProvider.SyncAllSettings();
+            _plugin.ServerBarProvider.Update();
         }
 
         ImGui.Spacing();
@@ -45,31 +47,31 @@ public sealed class InterfaceSettingsWidget : Widget
         ImGui.Spacing();
 
         if (ImGui.Checkbox(Language.setting_perf_track_selection, ref cfg.ShowTrackSelection))
-            Context.Plugin.IpcProvider.SyncAllSettings();
+            _plugin.IpcProvider.SyncAllSettings();
 
         if (ImGui.Checkbox(Language.setting_perf_auto_align_midi, ref cfg.UiShowAutoAlignMidi))
-            Context.Plugin.IpcProvider.SyncAllSettings();
+            _plugin.IpcProvider.SyncAllSettings();
 
         if (ImGui.Checkbox(Language.setting_perf_auto_adapt_notes, ref cfg.UiShowAdaptNotesOOR))
-            Context.Plugin.IpcProvider.SyncAllSettings();
+            _plugin.IpcProvider.SyncAllSettings();
 
         if (ImGui.Checkbox(Language.setting_perf_tone_mode, ref cfg.UiShowGuitarToneMode))
-            Context.Plugin.IpcProvider.SyncAllSettings();
+            _plugin.IpcProvider.SyncAllSettings();
 
         if (ImGui.Checkbox(Language.setting_perf_play_speed, ref cfg.UiShowPlaySpeed))
-            Context.Plugin.IpcProvider.SyncAllSettings();
+            _plugin.IpcProvider.SyncAllSettings();
 
         if (ImGui.Checkbox(Language.setting_perf_global_transpose, ref cfg.UiShowTransposeGlobal))
-            Context.Plugin.IpcProvider.SyncAllSettings();
+            _plugin.IpcProvider.SyncAllSettings();
 
         if (ImGui.Checkbox(Language.setting_perf_ads_links, ref cfg.UiShowAdsLinks))
-            Context.Plugin.IpcProvider.SyncAllSettings();
+            _plugin.IpcProvider.SyncAllSettings();
 
         if (ImGui.Checkbox(Language.setting_perf_ensemble_panel, ref cfg.UiShowEnsemblePanel))
-            Context.Plugin.IpcProvider.SyncAllSettings();
+            _plugin.IpcProvider.SyncAllSettings();
 
         if (ImGui.Checkbox(Language.setting_perf_ensemble_start_mode, ref cfg.PlayButtonShowEnsembleStart))
-            Context.Plugin.IpcProvider.SyncAllSettings();
+            _plugin.IpcProvider.SyncAllSettings();
 
         ImGui.Spacing();
         ImGui.Separator();
@@ -115,7 +117,7 @@ public sealed class InterfaceSettingsWidget : Widget
             ImGui.Separator();
             ImGui.Spacing();
 
-            var cfg = Context.Plugin.Config;
+            var cfg = _plugin.Config;
 
             if (ImGui.BeginTable("##PinnedFoldersTable", 3,
                     ImGuiTableFlags.RowBg | ImGuiTableFlags.PadOuterX |
@@ -161,8 +163,8 @@ public sealed class InterfaceSettingsWidget : Widget
                                 if (offset != 0 && originalIndex + offset >= 0)
                                 {
                                     cfg.PinnedImportFolders.MoveItemToIndex(originalIndex, originalIndex + offset);
-                                    Context.Plugin.IpcProvider.SyncAllSettings();
-                                    Context.Plugin.Ui.FileDialogService.OverwriteCustomPinnedFolders(cfg.PinnedImportFolders);
+                                    _plugin.IpcProvider.SyncAllSettings();
+                                    _plugin.Ui.FileDialogService.OverwriteCustomPinnedFolders(cfg.PinnedImportFolders);
                                 }
                             }
                             ImGui.EndDragDropTarget();
@@ -179,7 +181,7 @@ public sealed class InterfaceSettingsWidget : Widget
                         if (ImGui.GetIO().KeyCtrl)
                         {
                             cfg.PinnedImportFolders.SafeRemoveAt(i);
-                            Context.Plugin.Ui.FileDialogService.OverwriteCustomPinnedFolders(cfg.PinnedImportFolders);
+                            _plugin.Ui.FileDialogService.OverwriteCustomPinnedFolders(cfg.PinnedImportFolders);
                         }
                     }
 
@@ -192,15 +194,15 @@ public sealed class InterfaceSettingsWidget : Widget
 
     private void AddPinnedFolderDialog()
     {
-        var cfg = Context.Plugin.Config;
-        Context.Plugin.Ui.FileDialogService.FileDialogManager.OpenFolderDialog(
+        var cfg = _plugin.Config;
+        _plugin.Ui.FileDialogService.FileDialogManager.OpenFolderDialog(
             "Select pinned folder",
             (result, filePath) =>
             {
                 if (!result) return;
                 cfg.PinnedImportFolders.Add(filePath);
-                Context.Plugin.IpcProvider.SyncAllSettings();
-                Context.Plugin.Ui.FileDialogService.OverwriteCustomPinnedFolders(cfg.PinnedImportFolders);
+                _plugin.IpcProvider.SyncAllSettings();
+                _plugin.Ui.FileDialogService.OverwriteCustomPinnedFolders(cfg.PinnedImportFolders);
             },
             cfg.lastOpenedFolderPath);
     }

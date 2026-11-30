@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 
 using Dalamud.Bindings.ImGui;
-using Dalamud.Interface;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
@@ -15,9 +14,6 @@ namespace MidiBard;
 
 public sealed class MidiMapsSettingsWidget : Widget
 {
-    public override string Title => "MIDI Editor Maps";
-    public override FontAwesomeIcon Icon => FontAwesomeIcon.Map;
-
     private const string MapsOverviewHelp =
         "These settings tell MIDI editor operations how to recognize instruments and drum notes. Changing a map does not edit the current MIDI by itself. The maps are used by Map Instruments, Prepare for Playback, and drumkit split/transpose operations.";
 
@@ -69,11 +65,16 @@ public sealed class MidiMapsSettingsWidget : Widget
     private readonly Dictionary<uint, string> instrumentAliasBuffers = new();
     private int transposePresetIndex;
 
-    public MidiMapsSettingsWidget(WidgetContext ctx) : base(ctx) { }
+    private readonly Plugin _plugin;
+
+    public MidiMapsSettingsWidget(Plugin plugin)
+    {
+        _plugin = plugin;
+    }
 
     public override void Draw()
     {
-        var maps = Context.Plugin.Config.MidiForgeMaps;
+        var maps = _plugin.Config.MidiForgeMaps;
         MidiForgeMapDefaults.Normalize(maps);
 
         DrawActions(maps);
@@ -111,9 +112,9 @@ public sealed class MidiMapsSettingsWidget : Widget
         ImGui.SameLine();
         if (ImGuiUtil.DangerButton("Reset All MIDI Maps"))
         {
-            Context.Plugin.Config.MidiForgeMaps = MidiForgeMapDefaults.CreateDefaultSettings();
+            _plugin.Config.MidiForgeMaps = MidiForgeMapDefaults.CreateDefaultSettings();
             ClearBuffers();
-            SaveMaps(Context.Plugin.Config.MidiForgeMaps);
+            SaveMaps(_plugin.Config.MidiForgeMaps);
         }
 
         ImGui.TextWrapped(MapsOverviewHelp);
@@ -648,7 +649,7 @@ public sealed class MidiMapsSettingsWidget : Widget
     private void SaveMaps(MidiForgeMapSettings maps)
     {
         MidiForgeMapDefaults.Normalize(maps);
-        Context.Plugin.IpcProvider.SyncAllSettings();
+        _plugin.IpcProvider.SyncAllSettings();
     }
 
     private void ClearBuffers()

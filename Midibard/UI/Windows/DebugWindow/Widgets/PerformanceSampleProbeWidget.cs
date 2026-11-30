@@ -13,16 +13,18 @@ namespace MidiBard;
 
 public sealed class PerformanceSampleProbeWidget : Widget
 {
-    public override string Title => "Performance Samples";
-    public override FontAwesomeIcon Icon => FontAwesomeIcon.VolumeUp;
-
     private bool autoScroll = true;
 
-    public PerformanceSampleProbeWidget(WidgetContext ctx) : base(ctx) { }
+    private readonly Plugin _plugin;
+
+    public PerformanceSampleProbeWidget(Plugin plugin)
+    {
+        _plugin = plugin;
+    }
 
     public override void Draw()
     {
-        var probe = Context.Plugin.PerformanceSampleProbe;
+        var probe = _plugin.PerformanceSampleProbe;
         var entries = probe.Entries;
 
         var toggleLabel = probe.IsEnabled ? "Disable Probe##PerfSampleProbeToggle" : "Enable Probe##PerfSampleProbeToggle";

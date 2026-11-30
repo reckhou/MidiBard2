@@ -17,8 +17,6 @@ namespace MidiBard;
 
 public sealed class NetworkDebugWidget : Widget
 {
-    public override string Title => "Network";
-
     private bool _autoScroll = true;
     private int _selectedPacket = -1;
 
@@ -26,11 +24,16 @@ public sealed class NetworkDebugWidget : Widget
     private string? _lastExportedPath;
     private string? _exportError;
 
-    public NetworkDebugWidget(WidgetContext ctx) : base(ctx) { }
+    private readonly Plugin _plugin;
+
+    public NetworkDebugWidget(Plugin plugin)
+    {
+        _plugin = plugin;
+    }
 
     public override void Draw()
     {
-        var em = Context.Plugin.EnsembleManager;
+        var em = _plugin.EnsembleManager;
 
         // Controls row - monitor checkbox
         ImGui.Checkbox("Monitor Performance Packets##NetDbgEnable", ref em.NetworkDebugEnabled);
@@ -381,7 +384,7 @@ public sealed class NetworkDebugWidget : Widget
         var partyMember = DalamudApi.PartyList.FirstOrDefault(p => p.EntityId == entityId);
         if (partyMember != null)
         {
-            var configs = Context.Plugin.Config.EnsembleMemberConfigs;
+            var configs = _plugin.Config.EnsembleMemberConfigs;
             var cfgMatch = configs.FirstOrDefault(c => c.Cid == partyMember.ContentId);
             if (cfgMatch?.Name is { Length: > 0 } cfgName)
                 return cfgName;

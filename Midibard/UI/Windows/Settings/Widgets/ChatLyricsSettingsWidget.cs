@@ -13,10 +13,12 @@ namespace MidiBard;
 
 public sealed class ChatLyricsSettingsWidget : Widget
 {
-    public override string Title => Language.setting_chat_lyrics_title;
-    public override FontAwesomeIcon Icon => FontAwesomeIcon.CommentDots;
+    private readonly Plugin _plugin;
 
-    public ChatLyricsSettingsWidget(WidgetContext ctx) : base(ctx) { }
+    public ChatLyricsSettingsWidget(Plugin plugin)
+    {
+        _plugin = plugin;
+    }
 
     public override void Draw()
     {
@@ -32,30 +34,30 @@ public sealed class ChatLyricsSettingsWidget : Widget
             ImGui.Spacing();
             ImGui.Indent();
 
-            if (ImGui.Checkbox(Language.setting_chat_auto_send_song_name, ref Context.Plugin.Config.PostSong.Enabled))
-                Context.Plugin.IpcProvider.SyncAllSettings();
+            if (ImGui.Checkbox(Language.setting_chat_auto_send_song_name, ref _plugin.Config.PostSong.Enabled))
+                _plugin.IpcProvider.SyncAllSettings();
             ImGuiUtil.ToolTip("Check this if you want to auto send song name to chat on play");
 
             ImGui.Spacing();
 
             ImGui.Text(Language.setting_perf_post_song_delay);
-            if (ImGui.InputFloat("##PostSongDelayBeforeSend", ref Context.Plugin.Config.PostSong.DelayBeforeSend, 1.0f, 1.0f,
-                    $" {Context.Plugin.Config.PostSong.DelayBeforeSend:f2}s", ImGuiInputTextFlags.AutoSelectAll))
+            if (ImGui.InputFloat("##PostSongDelayBeforeSend", ref _plugin.Config.PostSong.DelayBeforeSend, 1.0f, 1.0f,
+                    $" {_plugin.Config.PostSong.DelayBeforeSend:f2}s", ImGuiInputTextFlags.AutoSelectAll))
             {
-                Context.Plugin.Config.PostSong.DelayBeforeSend = Math.Clamp(Context.Plugin.Config.PostSong.DelayBeforeSend, 0f, 30f);
-                Context.Plugin.IpcProvider.SyncAllSettings();
+                _plugin.Config.PostSong.DelayBeforeSend = Math.Clamp(_plugin.Config.PostSong.DelayBeforeSend, 0f, 30f);
+                _plugin.IpcProvider.SyncAllSettings();
             }
             if (ImGui.IsItemClicked(ImGuiMouseButton.Right))
             {
-                Context.Plugin.Config.PostSong.DelayBeforeSend = 0;
-                Context.Plugin.IpcProvider.SyncAllSettings();
+                _plugin.Config.PostSong.DelayBeforeSend = 0;
+                _plugin.IpcProvider.SyncAllSettings();
             }
 
             ImGui.Spacing();
 
             ImGui.Text(Language.setting_chat_song_name_chat_target);
-            if (OutputChannelCombo.Draw("##PostSongChatTarget", ref Context.Plugin.Config.PostSong.ChatTarget))
-                Context.Plugin.IpcProvider.SyncAllSettings();
+            if (OutputChannelCombo.Draw("##PostSongChatTarget", ref _plugin.Config.PostSong.ChatTarget))
+                _plugin.IpcProvider.SyncAllSettings();
 
             ImGui.Spacing();
             ImGui.Separator();
@@ -64,11 +66,11 @@ public sealed class ChatLyricsSettingsWidget : Widget
             ImGui.Text(Language.setting_perf_post_song_mode);
             ImGui.SameLine();
 
-            int modeInt = (int)Context.Plugin.Config.PostSong.Mode;
+            int modeInt = (int)_plugin.Config.PostSong.Mode;
             if (ImGui.RadioButton($"{Language.setting_perf_post_song_mode_db_template}##PostSongMode0", ref modeInt, 0))
             {
-                Context.Plugin.Config.PostSong.Mode = PostSongMode.DatabaseTemplate;
-                Context.Plugin.IpcProvider.SyncAllSettings();
+                _plugin.Config.PostSong.Mode = PostSongMode.DatabaseTemplate;
+                _plugin.IpcProvider.SyncAllSettings();
             }
             ImGuiUtil.ToolTip(Language.setting_perf_post_song_mode_db_template_tooltip);
 
@@ -76,8 +78,8 @@ public sealed class ChatLyricsSettingsWidget : Widget
 
             if (ImGui.RadioButton($"{Language.setting_perf_post_song_mode_file_name}##PostSongMode1", ref modeInt, 1))
             {
-                Context.Plugin.Config.PostSong.Mode = PostSongMode.FilepathRegex;
-                Context.Plugin.IpcProvider.SyncAllSettings();
+                _plugin.Config.PostSong.Mode = PostSongMode.FilepathRegex;
+                _plugin.IpcProvider.SyncAllSettings();
             }
             ImGuiUtil.ToolTip(Language.setting_perf_post_song_mode_file_name_tooltip);
 
@@ -85,7 +87,7 @@ public sealed class ChatLyricsSettingsWidget : Widget
             ImGui.Separator();
             ImGui.Spacing();
 
-            if (Context.Plugin.Config.PostSong.Mode == PostSongMode.DatabaseTemplate)
+            if (_plugin.Config.PostSong.Mode == PostSongMode.DatabaseTemplate)
                 DrawPostSongTemplateMode();
             else
                 DrawPostSongRegexMode();
@@ -97,8 +99,8 @@ public sealed class ChatLyricsSettingsWidget : Widget
 
             ImGui.Text(Language.common_label_find);
             ImGui.SetNextItemWidth(250 * ImGuiHelpers.GlobalScale);
-            if (ImGui.InputTextWithHint("##chatLyricsPostSongFindRegex", "", ref Context.Plugin.Config.PostSong.FindRegex, 1000))
-                Context.Plugin.IpcProvider.SyncAllSettings();
+            if (ImGui.InputTextWithHint("##chatLyricsPostSongFindRegex", "", ref _plugin.Config.PostSong.FindRegex, 1000))
+                _plugin.IpcProvider.SyncAllSettings();
             ImGuiUtil.HelpMarker("""
             Enter expression to replace unwanted characters
 
@@ -111,8 +113,8 @@ public sealed class ChatLyricsSettingsWidget : Widget
 
             ImGui.Text(Language.common_label_replace_by);
             ImGui.SetNextItemWidth(250 * ImGuiHelpers.GlobalScale);
-            if (ImGui.InputTextWithHint("##chatLyricsPostSongReplacement", "", ref Context.Plugin.Config.PostSong.Replacement, 1000))
-                Context.Plugin.IpcProvider.SyncAllSettings();
+            if (ImGui.InputTextWithHint("##chatLyricsPostSongReplacement", "", ref _plugin.Config.PostSong.Replacement, 1000))
+                _plugin.IpcProvider.SyncAllSettings();
             ImGuiUtil.HelpMarker("""
             Example:
                 Replace all found characters by another one like blank space
@@ -130,8 +132,8 @@ public sealed class ChatLyricsSettingsWidget : Widget
     {
         ImGui.Text(Language.common_template_label);
         ImGui.SetNextItemWidth(520 * ImGuiHelpers.GlobalScale);
-        if (ImGui.InputTextWithHint("##chatLyricsPostSongTemplate", "{SongName}", ref Context.Plugin.Config.PostSong.Template, 1000))
-            Context.Plugin.IpcProvider.SyncAllSettings();
+        if (ImGui.InputTextWithHint("##chatLyricsPostSongTemplate", "{SongName}", ref _plugin.Config.PostSong.Template, 1000))
+            _plugin.IpcProvider.SyncAllSettings();
         ImGuiUtil.HelpMarker("""
         Build the chat message from a template using {Token} placeholders filled
         from the song's database fields.
@@ -162,8 +164,8 @@ public sealed class ChatLyricsSettingsWidget : Widget
         ImGui.BeginGroup();
         ImGui.Text(Language.setting_chat_capture_regex);
         ImGui.SetNextItemWidth(250 * ImGuiHelpers.GlobalScale);
-        if (ImGui.InputTextWithHint("##chatLyricsPostSongCaptureRegex", "", ref Context.Plugin.Config.PostSong.CaptureRegex, 1000))
-            Context.Plugin.IpcProvider.SyncAllSettings();
+        if (ImGui.InputTextWithHint("##chatLyricsPostSongCaptureRegex", "", ref _plugin.Config.PostSong.CaptureRegex, 1000))
+            _plugin.IpcProvider.SyncAllSettings();
         ImGuiUtil.HelpMarker("""
         Use this to capture information from file name to post into chat
 
@@ -197,8 +199,8 @@ public sealed class ChatLyricsSettingsWidget : Widget
         ImGui.BeginGroup();
         ImGui.Text(Language.setting_chat_output_format);
         ImGui.SetNextItemWidth(250 * ImGuiHelpers.GlobalScale);
-        if (ImGui.InputTextWithHint("##chatLyricsPostSongOutputFormat", "♪ Artist: $1 - Song: $2 ♪", ref Context.Plugin.Config.PostSong.OutputFormat, 1000))
-            Context.Plugin.IpcProvider.SyncAllSettings();
+        if (ImGui.InputTextWithHint("##chatLyricsPostSongOutputFormat", "♪ Artist: $1 - Song: $2 ♪", ref _plugin.Config.PostSong.OutputFormat, 1000))
+            _plugin.IpcProvider.SyncAllSettings();
         ImGuiUtil.HelpMarker("""
         Define the output format for the captured information from the file name.
         Captured parts are represented by $1 $2 $3 etc and this is where song info will be placed and you may insert any text between it
@@ -261,15 +263,15 @@ public sealed class ChatLyricsSettingsWidget : Widget
             ImGui.Spacing();
             ImGui.Indent();
 
-            if (ImGui.Checkbox(Language.setting_chat_play_lyrics, ref Context.Plugin.Config.playLyrics))
-                Context.Plugin.IpcProvider.SyncAllSettings();
+            if (ImGui.Checkbox(Language.setting_chat_play_lyrics, ref _plugin.Config.playLyrics))
+                _plugin.IpcProvider.SyncAllSettings();
             ImGuiUtil.HelpMarker(Language.setting_chat_lyrics_display_tooltip);
 
             ImGui.SameLine();
             if (ImGui.Button(Language.setting_chat_export_lrc_template))
             {
-                Lyrics.ExportLrcTemplate(Context.Plugin.Config.defaultPerformerFolder + $@"\LyricsTemplateExample.lrc");
-                WindowsApi.OpenFolder(Context.Plugin.Config.defaultPerformerFolder);
+                Lyrics.ExportLrcTemplate(_plugin.Config.defaultPerformerFolder + $@"\LyricsTemplateExample.lrc");
+                WindowsApi.OpenFolder(_plugin.Config.defaultPerformerFolder);
                 ImGuiUtil.AddNotification(NotificationType.Success, "Lrc template exported");
             }
 
@@ -277,8 +279,8 @@ public sealed class ChatLyricsSettingsWidget : Widget
             ImGui.Spacing();
 
             ImGui.Text(Language.setting_chat_lyrics_chat_target);
-            if (OutputChannelCombo.Draw("##chatLyricsLyricsChatTarget", ref Context.Plugin.Config.LyricsChatTarget))
-                Context.Plugin.IpcProvider.SyncAllSettings();
+            if (OutputChannelCombo.Draw("##chatLyricsLyricsChatTarget", ref _plugin.Config.LyricsChatTarget))
+                _plugin.IpcProvider.SyncAllSettings();
 
             ImGui.Unindent();
         }

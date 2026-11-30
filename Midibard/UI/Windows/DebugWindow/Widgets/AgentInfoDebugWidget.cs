@@ -16,9 +16,7 @@ namespace MidiBard;
 
 public sealed unsafe class AgentInfoDebugWidget : Widget
 {
-    public override string Title => "Agents & Offsets";
-
-    public AgentInfoDebugWidget(WidgetContext ctx) : base(ctx)
+    public AgentInfoDebugWidget()
     {
     }
 

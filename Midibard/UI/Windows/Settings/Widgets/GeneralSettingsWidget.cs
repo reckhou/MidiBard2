@@ -1,7 +1,6 @@
 ﻿using System.Linq;
 
 using Dalamud.Bindings.ImGui;
-using Dalamud.Interface;
 
 using MidiBard.Resources;
 using MidiBard.Util;
@@ -10,9 +9,6 @@ namespace MidiBard;
 
 public sealed class GeneralSettingsWidget : Widget
 {
-    public override string Title => Language.setting_general_title;
-    public override FontAwesomeIcon Icon => FontAwesomeIcon.Cog;
-
     private static readonly (string Label, string Code)[] UiLanguages =
     [
         ("English",  "en"),
@@ -31,26 +27,31 @@ public sealed class GeneralSettingsWidget : Widget
         return 0;
     }
 
-    public GeneralSettingsWidget(WidgetContext ctx) : base(ctx) { }
+    private readonly Plugin _plugin;
+
+    public GeneralSettingsWidget(Plugin plugin)
+    {
+        _plugin = plugin;
+    }
 
     public override void Draw()
     {
-        var cfg = Context.Plugin.Config;
+        var cfg = _plugin.Config;
 
         if (ImGui.Checkbox(Language.setting_general_auto_open_startup, ref cfg.OpenOnStartup))
-            Context.Plugin.IpcProvider.SyncAllSettings();
+            _plugin.IpcProvider.SyncAllSettings();
 
         if (ImGui.Checkbox(Language.setting_general_auto_open_performing, ref cfg.AutoOpenPlayerWhenPerforming))
-            Context.Plugin.IpcProvider.SyncAllSettings();
+            _plugin.IpcProvider.SyncAllSettings();
 
         if (ImGui.Checkbox(Language.setting_general_auto_close_performing, ref cfg.AutoClosePlayerWhenPerforming))
-            Context.Plugin.IpcProvider.SyncAllSettings();
+            _plugin.IpcProvider.SyncAllSettings();
 
         if (ImGui.Checkbox(Language.setting_general_w32_file_dialog, ref cfg.useLegacyFileDialog))
-            Context.Plugin.IpcProvider.SyncAllSettings();
+            _plugin.IpcProvider.SyncAllSettings();
 
         if (ImGui.Checkbox(Language.setting_general_save_config_after_sync, ref cfg.SaveConfigAfterSync))
-            Context.Plugin.IpcProvider.SyncAllSettings();
+            _plugin.IpcProvider.SyncAllSettings();
         ImGuiUtil.HelpMarker(Language.setting_general_save_config_after_sync_tooltip);
 
         ImGui.Spacing();

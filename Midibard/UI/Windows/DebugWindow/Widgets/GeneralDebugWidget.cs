@@ -1,14 +1,9 @@
 using System;
-using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Numerics;
-using System.Text;
 
 using Dalamud.Bindings.ImGui;
-using Dalamud.Interface;
 using Dalamud.Interface.ImGuiNotification;
-using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
 using MidiBard.Extensions.Dalamud.Party;
@@ -18,9 +13,7 @@ namespace MidiBard;
 
 public sealed class GeneralDebugWidget : Widget
 {
-    public override string Title => "General";
-
-    public GeneralDebugWidget(WidgetContext ctx) : base(ctx)
+    public GeneralDebugWidget()
     {
     }
 
@@ -81,7 +74,7 @@ public sealed class GeneralDebugWidget : Widget
         }
         else
         {
-            using var table = ImRaii.Table("##PartyMembersDebugTable", 7, 
+            using var table = ImRaii.Table("##PartyMembersDebugTable", 7,
                 ImGuiTableFlags.Borders | ImGuiTableFlags.RowBg | ImGuiTableFlags.SizingFixedFit);
 
             if (table)

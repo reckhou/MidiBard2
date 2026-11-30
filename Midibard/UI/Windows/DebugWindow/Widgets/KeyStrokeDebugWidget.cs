@@ -7,10 +7,9 @@ namespace MidiBard;
 
 public sealed class KeyStrokeDebugWidget : Widget
 {
-    public override string Title => "Key Stroke";
     public string _inputText = string.Empty;
 
-    public KeyStrokeDebugWidget(WidgetContext ctx) : base(ctx)
+    public KeyStrokeDebugWidget()
     {
     }
 
@@ -151,7 +150,6 @@ public sealed class KeyStrokeDebugWidget : Widget
         // if (midiChannels && Begin(nameof(MidiBard) + "midiChannels"))
         // {
         //     Text($"current channel: {BardPlayDevice.chan}");
-
 
         //     Spacing();
         //     for (var i = 0; i < CurrentOutputDevice.Channels.Length; i++)

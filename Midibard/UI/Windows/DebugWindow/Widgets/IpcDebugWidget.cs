@@ -4,17 +4,18 @@ namespace MidiBard;
 
 public sealed class IpcDebugWidget : Widget
 {
-    public override string Title => "IPC";
+    private readonly Plugin _plugin;
 
-    public IpcDebugWidget(WidgetContext ctx) : base(ctx)
+    public IpcDebugWidget(Plugin plugin)
     {
+        _plugin = plugin;
     }
 
     public override void Draw()
     {
         if (ImGui.Button("SyncAllSettings"))
         {
-            Context.Plugin.IpcProvider.SyncAllSettings();
+            _plugin.IpcProvider.SyncAllSettings();
             DalamudApi.PluginLog.Warning($"IpcProvider.SyncAllSettings");
         }
     }

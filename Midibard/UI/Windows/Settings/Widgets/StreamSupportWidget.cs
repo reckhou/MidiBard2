@@ -13,18 +13,20 @@ namespace MidiBard;
 
 public sealed class StreamSupportWidget : Widget
 {
-    public override string Title => Language.setting_stream_title;
-    public override FontAwesomeIcon Icon => FontAwesomeIcon.Stream;
+    private readonly Plugin _plugin;
 
-    public StreamSupportWidget(WidgetContext ctx) : base(ctx) { }
+    public StreamSupportWidget(Plugin plugin)
+    {
+        _plugin = plugin;
+    }
 
     public override void Draw()
     {
-        var cfg = Context.Plugin.Config;
+        var cfg = _plugin.Config;
 
         // Now Playing
         if (ImGui.Checkbox(Language.setting_pref_stream_wite_song_name_to_file, ref cfg.EnableNowPlayingFileOutput))
-            Context.Plugin.IpcProvider.SyncAllSettings();
+            _plugin.IpcProvider.SyncAllSettings();
 
         ImGui.Text(Language.common_output_folder_label);
         var folder = Path.GetDirectoryName(cfg.NowPlayingFilePath) ?? "";
@@ -50,7 +52,7 @@ public sealed class StreamSupportWidget : Widget
                     ? fileName.TrimEnd('.') + ".txt"
                     : fileName;
             cfg.NowPlayingFilePath = Path.Combine(folder, valid);
-            Context.Plugin.IpcProvider.SyncAllSettings();
+            _plugin.IpcProvider.SyncAllSettings();
         }
 
         ImGui.SameLine();
@@ -61,9 +63,9 @@ public sealed class StreamSupportWidget : Widget
     private async Task PickFolderAsync()
     {
         var tcs = new TaskCompletionSource<string?>();
-        var currentFolder = Path.GetDirectoryName(Context.Plugin.Config.NowPlayingFilePath) ?? "";
+        var currentFolder = Path.GetDirectoryName(_plugin.Config.NowPlayingFilePath) ?? "";
 
-        Context.Plugin.Ui.FileDialogService.FileDialogManager.OpenFolderDialog(
+        _plugin.Ui.FileDialogService.FileDialogManager.OpenFolderDialog(
             "Select Now Playing Output Folder",
             (result, path) => tcs.TrySetResult(result && Directory.Exists(path) ? path : null),
             currentFolder);
@@ -71,8 +73,8 @@ public sealed class StreamSupportWidget : Widget
         var selected = await tcs.Task;
         if (selected == null) return;
 
-        var currentFileName = Path.GetFileName(Context.Plugin.Config.NowPlayingFilePath);
-        Context.Plugin.Config.NowPlayingFilePath = Path.Combine(selected, currentFileName);
-        Context.Plugin.IpcProvider.SyncAllSettings();
+        var currentFileName = Path.GetFileName(_plugin.Config.NowPlayingFilePath);
+        _plugin.Config.NowPlayingFilePath = Path.Combine(selected, currentFileName);
+        _plugin.IpcProvider.SyncAllSettings();
     }
 }

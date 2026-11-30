@@ -11,7 +11,7 @@ public sealed partial class RemoteControlSettingsWidget
     // Tunnel on/off lives in the Server section, next to the server toggle it depends on.
     private void DrawTunnelToggle(Configuration cfg)
     {
-        var plugin = Context.Plugin;
+        var plugin = _plugin;
 
         using (ImRaii.Disabled(!cfg.RemoteControlEnabled))
         {
@@ -73,8 +73,8 @@ public sealed partial class RemoteControlSettingsWidget
 
     private void ApplyTunnelCommand(Configuration cfg)
     {
-        Context.Plugin.IpcProvider.SyncAllSettings();
+        _plugin.IpcProvider.SyncAllSettings();
         if (cfg.TunnelEnabled && cfg.RemoteControlEnabled)
-            Context.Plugin.RefreshTunnelService();
+            _plugin.RefreshTunnelService();
     }
 }

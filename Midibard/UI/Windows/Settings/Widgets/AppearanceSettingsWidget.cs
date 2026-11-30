@@ -14,9 +14,6 @@ namespace MidiBard;
 
 public sealed class AppearanceSettingsWidget : Widget
 {
-    public override string Title => Language.setting_appearance_title;
-    public override FontAwesomeIcon Icon => FontAwesomeIcon.PaintBrush;
-
     // Label cache
     private static CultureInfo? _labelsCulture;
     private static string[]? _builtInLabels;
@@ -25,13 +22,18 @@ public sealed class AppearanceSettingsWidget : Widget
     private string _editingName = string.Empty;
     private string? _lastEditedId = null;
 
-    public AppearanceSettingsWidget(WidgetContext ctx) : base(ctx) { }
+    private readonly Plugin _plugin;
+
+    public AppearanceSettingsWidget(Plugin plugin)
+    {
+        _plugin = plugin;
+    }
 
     // Entry point
     public override void Draw()
     {
         EnsureLabelsValid();
-        var cfg = Context.Plugin.Config;
+        var cfg = _plugin.Config;
 
         DrawAccentColors(cfg);
 
@@ -53,7 +55,7 @@ public sealed class AppearanceSettingsWidget : Widget
         if (ImGuiUtil.IconButton(FontAwesomeIcon.Undo, "##BtnResetUIColor", Language.common_action_reset))
         {
             cfg.themeColor = Style.Colors.Lavender;
-            Context.Plugin.IpcProvider.SyncAllSettings();
+            _plugin.IpcProvider.SyncAllSettings();
         }
 
         ImGui.Spacing();
@@ -65,7 +67,7 @@ public sealed class AppearanceSettingsWidget : Widget
         if (ImGuiUtil.IconButton(FontAwesomeIcon.Undo, "##BtnResetHighlightColor", Language.common_action_reset))
         {
             cfg.playedSongColor = Style.Colors.Cyan;
-            Context.Plugin.IpcProvider.SyncAllSettings();
+            _plugin.IpcProvider.SyncAllSettings();
         }
     }
 
@@ -101,7 +103,7 @@ public sealed class AppearanceSettingsWidget : Widget
                 _editingName = copy.Name;
                 _lastEditedId = copy.Id;
                 ThemeManager.SetTheme(copy);
-                Context.Plugin.Config.Save();
+                _plugin.Config.Save();
             }
 
             ImGui.SameLine();
@@ -128,14 +130,14 @@ public sealed class AppearanceSettingsWidget : Widget
         if (ImGui.Checkbox(Language.setting_appearance_window_movement, ref allowMovement))
         {
             cfg.AllowMovement = allowMovement;
-            Context.Plugin.Ui.MainWindow.UpdateWindowConfig();
+            _plugin.Ui.MainWindow.UpdateWindowConfig();
         }
 
         bool allowResize = cfg.AllowResize;
         if (ImGui.Checkbox(Language.setting_appearance_window_resize, ref allowResize))
         {
             cfg.AllowResize = allowResize;
-            Context.Plugin.Ui.MainWindow.UpdateWindowConfig();
+            _plugin.Ui.MainWindow.UpdateWindowConfig();
         }
     }
 
@@ -161,7 +163,7 @@ public sealed class AppearanceSettingsWidget : Widget
                 cfg.SelectedCustomThemeId = null;
                 cfg.CurrentTheme = variant;
                 ThemeManager.SetTheme(variant);
-                Context.Plugin.IpcProvider.SyncAllSettings();
+                _plugin.IpcProvider.SyncAllSettings();
             }
             if (sel) ImGui.SetItemDefaultFocus();
         }
@@ -178,7 +180,7 @@ public sealed class AppearanceSettingsWidget : Widget
                 {
                     cfg.SelectedCustomThemeId = t.Id;
                     ThemeManager.SetTheme(t);
-                    Context.Plugin.Config.Save();
+                    _plugin.Config.Save();
                 }
                 if (selC) ImGui.SetItemDefaultFocus();
             }
@@ -210,7 +212,7 @@ public sealed class AppearanceSettingsWidget : Widget
             _editingName = copy.Name;
             _lastEditedId = copy.Id;
             ThemeManager.SetTheme(copy);
-            Context.Plugin.Config.Save();
+            _plugin.Config.Save();
             return;
         }
 
@@ -238,7 +240,7 @@ public sealed class AppearanceSettingsWidget : Widget
                 cfg.CustomThemes.Remove(theme);
                 cfg.SelectedCustomThemeId = null;
                 ThemeManager.SetTheme(cfg.CurrentTheme);
-                Context.Plugin.Config.Save();
+                _plugin.Config.Save();
                 return;
             }
         }
@@ -259,7 +261,7 @@ public sealed class AppearanceSettingsWidget : Widget
         if (changed)
         {
             ThemeManager.SetTheme(theme);
-            Context.Plugin.Config.Save();
+            _plugin.Config.Save();
         }
     }
 
@@ -514,7 +516,7 @@ public sealed class AppearanceSettingsWidget : Widget
             _editingName = imported.Name;
             _lastEditedId = imported.Id;
             ThemeManager.SetTheme(imported);
-            Context.Plugin.Config.Save();
+            _plugin.Config.Save();
             ImGuiUtil.AddNotification(NotificationType.Success, $"Theme '{imported.Name}' imported");
         }
         catch (Exception ex)

@@ -15,7 +15,7 @@ public sealed partial class RemoteControlSettingsWidget
     // and limits / cooldowns live on the admin page (Manage).
     private void DrawSongRequestsSection(Configuration cfg)
     {
-        var plugin = Context.Plugin;
+        var plugin = _plugin;
         var options = cfg.SongRequests ??= new SongRequestOptions();
         var pending = plugin.SongRequests.Queue.Count;
 
@@ -101,7 +101,7 @@ public sealed partial class RemoteControlSettingsWidget
         const string label = "Manage requests";
         var buttonWidth = ImGui.CalcTextSize(label).X + ImGui.GetStyle().FramePadding.X * 2;
         ImGui.SameLine(ImGui.GetContentRegionMax().X - buttonWidth);
-        using (ImRaii.Disabled(Context.Plugin.RemoteControlServer?.IsListening != true))
+        using (ImRaii.Disabled(_plugin.RemoteControlServer?.IsListening != true))
         {
             if (ImGui.Button(label + "##SongRequestsManage"))
                 WindowsApi.OpenUrl(manageAccessUrl ?? manageUrl);
@@ -125,7 +125,7 @@ public sealed partial class RemoteControlSettingsWidget
         if (ImGui.InputTextWithHint("##SongRequestEmbedOrigins", "https://example.com", ref origins, 1024))
             cfg.SongRequestEmbedOrigins = origins;
         if (ImGui.IsItemDeactivatedAfterEdit())
-            Context.Plugin.SaveConfig();
+            _plugin.SaveConfig();
 
         if (string.IsNullOrWhiteSpace(cfg.SongRequestEmbedOrigins))
             return;
@@ -143,8 +143,8 @@ public sealed partial class RemoteControlSettingsWidget
         var options = (cfg.SongRequests ?? new SongRequestOptions()).Normalized();
         change(options);
         cfg.SongRequests = options;
-        Context.Plugin.SaveConfig();
-        Context.Plugin.SongRequests.Queue.NotifyChanged();
-        Context.Plugin.SongRequests.TryAutoStart();
+        _plugin.SaveConfig();
+        _plugin.SongRequests.Queue.NotifyChanged();
+        _plugin.SongRequests.TryAutoStart();
     }
 }

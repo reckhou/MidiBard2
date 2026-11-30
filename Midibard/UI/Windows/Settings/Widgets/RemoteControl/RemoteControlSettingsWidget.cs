@@ -18,18 +18,29 @@ public sealed partial class RemoteControlSettingsWidget : Widget
 {
     private const string EnableServerFirstHint = "(enable Remote Control first)";
 
-    public override string Title => Language.setting_remote_title;
-    public override FontAwesomeIcon Icon => FontAwesomeIcon.Wifi;
-
     // Cached snapshot of active sessions
     private List<RemoteControlServer.ActiveSession> _cachedSessions = [];
     private RemoteControlServer? _subscribedServer;
 
-    public RemoteControlSettingsWidget(WidgetContext ctx) : base(ctx) { }
+    private readonly Plugin _plugin;
+
+    public RemoteControlSettingsWidget(Plugin plugin)
+    {
+        _plugin = plugin;
+    }
+
+    // Subscribed only while the page is visible: Draw (re)subscribes, OnHide drops it.
+    public override void OnHide()
+    {
+        if (_subscribedServer != null)
+            _subscribedServer.SessionsChanged -= OnSessionsChanged;
+        _subscribedServer = null;
+        _cachedSessions = [];
+    }
 
     public override void Draw()
     {
-        var cfg = Context.Plugin.Config;
+        var cfg = _plugin.Config;
         SyncServerSubscription();
 
         DrawServerSection(cfg);
@@ -44,7 +55,7 @@ public sealed partial class RemoteControlSettingsWidget : Widget
         if (!ImGui.CollapsingHeader("Server##RemoteServerHeader", ImGuiTreeNodeFlags.DefaultOpen))
             return;
 
-        var plugin = Context.Plugin;
+        var plugin = _plugin;
 
         var remoteEnabled = cfg.RemoteControlEnabled;
         if (ImGui.Checkbox(Language.setting_remote_enable_on_client + "##RemoteControlEnabled", ref remoteEnabled))
@@ -162,7 +173,7 @@ public sealed partial class RemoteControlSettingsWidget : Widget
     // Keep the SessionsChanged subscription in sync with the current server instance.
     private void SyncServerSubscription()
     {
-        var current = Context.Plugin.RemoteControlServer;
+        var current = _plugin.RemoteControlServer;
         if (current == _subscribedServer) return;
 
         if (_subscribedServer != null)
