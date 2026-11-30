@@ -370,9 +370,13 @@ class RequestPage extends Component {
                         h("span", { class: "queue-position" }, item.position),
                         h("div", { class: "queue-text" },
                             h("strong", { title: item.name }, item.name),
-                            h("small", null,
-                                (item.artist ? item.artist + " · " : "") +
-                                (item.mine ? "you" : item.requestedBy))),
+                            item.artist ? h("small", { title: item.artist }, item.artist) : null,
+                            h("span", {
+                                class: "queue-requester",
+                                title: "Requested by " + (item.mine ? "you" : item.requestedBy)
+                            },
+                                "Requested by ",
+                                h("b", null, item.mine ? "you" : item.requestedBy))),
                         h("div", { class: "queue-meta" },
                             h("span", { class: "queue-eta" }, formatStartsIn(item.startsInMs)),
                             item.mine && limits.allowCancelOwnRequests

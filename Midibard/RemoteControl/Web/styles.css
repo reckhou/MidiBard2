@@ -1567,7 +1567,8 @@ select {
 }
 
 .queue-text strong,
-.queue-text small {
+.queue-text small,
+.queue-requester {
     display: block;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -1582,6 +1583,21 @@ select {
     color: #8893a5;
     font-size: .72rem;
     margin-top: .1rem;
+}
+
+.queue-requester {
+    color: #8893a5;
+    font-size: .72rem;
+    margin-top: .15rem;
+}
+
+.queue-requester b {
+    color: #9eb8ff;
+    font-weight: 700;
+}
+
+.queue-item.mine .queue-requester b {
+    color: #8ee0b0;
 }
 
 .queue-meta {
