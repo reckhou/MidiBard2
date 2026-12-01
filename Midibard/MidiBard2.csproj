@@ -58,21 +58,21 @@ Supported by FFXIV Bards & Bands Community: ffbard.com
     <DalamudLibPath>$(HOME)/dalamud</DalamudLibPath>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">
-    <Version>1.15.0.173</Version>
+    <Version>1.15.0.174</Version>
     <DefineConstants>DEBUG</DefineConstants>
     <AssemblyName>ZuneBard</AssemblyName>
     <IconUrl>https://i.imgur.com/rjtwhnY.png</IconUrl>
     <Optimize>true</Optimize>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Beta|AnyCPU'">
-    <Version>1.15.0.173</Version>
+    <Version>1.15.0.174</Version>
     <Name>MidiBard 2 (BETA)</Name>
     <AssemblyName>ZuneBard</AssemblyName>
     <IconUrl>https://i.imgur.com/rjtwhnY.png</IconUrl>
     <Optimize>true</Optimize>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Alpha|AnyCPU'">
-    <Version>1.15.0.173</Version>
+    <Version>1.15.0.174</Version>
     <Name>MidiBard 2 (ALPHA)</Name>
     <AssemblyName>ZuneBardAlpha</AssemblyName>
     <IconUrl>https://i.imgur.com/Am5a7yS.png</IconUrl>
