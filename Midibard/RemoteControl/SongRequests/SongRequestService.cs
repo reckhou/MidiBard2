@@ -424,7 +424,9 @@ internal sealed class SongRequestService : ISongRequestPublicApi
                 options.SongCooldownMinutes,
                 options.MaxSongDurationSeconds,
                 options.AllowCancelOwnRequests),
-            you);
+            you,
+            // Only sent when the performer chose to show it; otherwise it never leaves this machine.
+            options.Enabled && options.ShowLocationOnPage ? options.PerformanceLocation : null);
     }
 
     private SongRequestAdminStateResponse BuildAdminState()

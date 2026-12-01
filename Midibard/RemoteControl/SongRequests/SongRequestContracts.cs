@@ -29,7 +29,8 @@ internal sealed record SongRequestPublicStateResponse(
     IReadOnlyList<SongRequestQueueItemResponse> Queue,
     IReadOnlyList<SongRequestCooldownResponse> SongCooldowns,
     SongRequestLimitsResponse Limits,
-    SongRequestRequesterResponse You);
+    SongRequestRequesterResponse You,
+    string? Location = null);
 
 internal sealed record SongRequestNowPlayingResponse(
     int? SongId,

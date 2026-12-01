@@ -9,6 +9,8 @@ namespace MidiBard.RemoteControl;
 public sealed class SongRequestOptions
 {
     public const int MaxNameLength = 24;
+    public const int MaxLocationLength = 120;
+    public const int MaxLocationTemplateLength = 200;
 
     /// <summary>Serve the public /request page and its API (no token required).</summary>
     public bool Enabled { get; set; }
@@ -49,6 +51,15 @@ public sealed class SongRequestOptions
     /// </summary>
     public bool AutoPlayRequests { get; set; }
 
+    /// <summary>Where the performance takes place, shown on the public page. Free text.</summary>
+    public string? PerformanceLocation { get; set; }
+
+    /// <summary>Show <see cref="PerformanceLocation"/> on the public page (kept but hidden when false).</summary>
+    public bool ShowLocationOnPage { get; set; } = true;
+
+    /// <summary>{Token} template used to fill <see cref="PerformanceLocation"/> from the game (see GameLocation.Tokens).</summary>
+    public string LocationTemplate { get; set; } = Util.GameLocation.DefaultTemplate;
+
     public SongRequestOptions Normalized()
     {
         return new SongRequestOptions
@@ -64,6 +75,19 @@ public sealed class SongRequestOptions
             AllowCancelOwnRequests = AllowCancelOwnRequests,
             RequestsOnly = RequestsOnly,
             AutoPlayRequests = AutoPlayRequests,
+            PerformanceLocation = Clip(PerformanceLocation, MaxLocationLength),
+            ShowLocationOnPage = ShowLocationOnPage,
+            LocationTemplate = string.IsNullOrWhiteSpace(LocationTemplate)
+                ? Util.GameLocation.DefaultTemplate
+                : Clip(LocationTemplate, MaxLocationTemplateLength)!,
         };
+    }
+
+    private static string? Clip(string? value, int maxLength)
+    {
+        var trimmed = value?.Trim();
+        if (string.IsNullOrEmpty(trimmed))
+            return null;
+        return trimmed.Length <= maxLength ? trimmed : trimmed[..maxLength].TrimEnd();
     }
 }

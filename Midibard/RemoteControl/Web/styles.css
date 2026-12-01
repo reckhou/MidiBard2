@@ -690,6 +690,26 @@ code {
     color: #f0dda1;
 }
 
+.location-banner {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .45rem;
+    align-items: baseline;
+    margin-bottom: 16px;
+    padding: .7rem .9rem;
+    border: 1px solid #2d3441;
+    border-radius: 8px;
+    background: rgba(24, 29, 39, .94);
+}
+
+.location-label {
+    color: #8f98aa;
+}
+
+.location-text {
+    overflow-wrap: anywhere;
+}
+
 .status-meta {
     display: flex;
     flex-wrap: wrap;

@@ -5,14 +5,13 @@ using Dalamud.Interface;
 using Dalamud.Interface.Utility.Raii;
 
 using MidiBard.RemoteControl;
-using MidiBard.Util;
 
 namespace MidiBard;
 
 public sealed partial class RemoteControlSettingsWidget
 {
     // Public song requests (/request) - behaviour and queue only; the URLs are in the endpoints table
-    // and limits / cooldowns live on the admin page (Manage).
+    // and limits / cooldowns live on the admin page ("Manage requests" row).
     private void DrawSongRequestsSection(Configuration cfg)
     {
         var plugin = _plugin;
@@ -79,6 +78,8 @@ public sealed partial class RemoteControlSettingsWidget
         }
 
         ImGui.Spacing();
+        DrawPerformanceLocation(cfg);
+        ImGui.Spacing();
 
         if (ImGui.TreeNode("Embed on other sites##SongRequestEmbedNode"))
         {
@@ -89,24 +90,13 @@ public sealed partial class RemoteControlSettingsWidget
         ImGui.Spacing();
     }
 
-    // Status icon + text, and a shortcut to the admin page where limits, cooldowns and the queue are managed.
+    // Status icon + text. The admin page (limits, cooldowns) is the "Manage requests" row of the endpoints table.
     private void DrawSongRequestStatusLine(Configuration cfg)
     {
-        var state = GetSongRequestState(cfg);
-        DrawStatusIcon(state.Tooltip, state.Open, state.Paused);
+        var (tooltip, state) = GetSongRequestState(cfg);
+        DrawStatusIcon(tooltip, state);
         ImGui.SameLine();
-        ImGui.TextUnformatted(state.Tooltip);
-
-        var (manageUrl, manageAccessUrl) = GetManageUrls(cfg);
-        const string label = "Manage requests";
-        var buttonWidth = ImGui.CalcTextSize(label).X + ImGui.GetStyle().FramePadding.X * 2;
-        ImGui.SameLine(ImGui.GetContentRegionMax().X - buttonWidth);
-        using (ImRaii.Disabled(_plugin.RemoteControlServer?.IsListening != true))
-        {
-            if (ImGui.Button(label + "##SongRequestsManage"))
-                WindowsApi.OpenUrl(manageAccessUrl ?? manageUrl);
-        }
-        ImGuiUtil.ToolTip("Open the admin page: limits, cooldowns and the request queue.");
+        ImGui.TextUnformatted(tooltip);
     }
 
     // Sites allowed to show the public /request page inside an iframe (CSP frame-ancestors).

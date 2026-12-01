@@ -1,7 +1,6 @@
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility.Raii;
 
-using MidiBard.RemoteControl;
 using MidiBard.Resources;
 
 namespace MidiBard;
@@ -32,9 +31,7 @@ public sealed partial class RemoteControlSettingsWidget
         else if (cfg.TunnelEnabled)
         {
             ImGui.SameLine();
-            DrawStatusIcon(plugin.TunnelStatus,
-                plugin.TunnelService?.Status == TunnelStatus.Running,
-                plugin.TunnelService?.Status == TunnelStatus.Starting);
+            DrawStatusIcon(plugin.TunnelStatus, TunnelState);
             ImGui.SameLine();
             ImGui.TextDisabled(plugin.TunnelStatus);
         }

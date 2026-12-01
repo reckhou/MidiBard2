@@ -449,6 +449,13 @@ class RequestPage extends Component {
                     ? h("div", { class: "info-banner" }, h("strong", null, "Requests are paused."), h("span", null, " You can still browse; requests reopen soon."))
                     : null,
 
+                state.location
+                    ? h("div", { class: "location-banner" },
+                        h("span", { class: "location-icon", "aria-hidden": "true" }, "📍"),
+                        h("span", { class: "location-label" }, "Live at"),
+                        h("strong", { class: "location-text" }, state.location))
+                    : null,
+
                 h(NowPlayingPanel, {
                     nowPlaying: state.nowPlaying,
                     receivedAt: this.state.stateReceivedAt,

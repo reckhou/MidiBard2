@@ -71,7 +71,7 @@ public sealed partial class RemoteControlSettingsWidget : Widget
         if (cfg.RemoteControlEnabled)
         {
             ImGui.SameLine();
-            DrawStatusIcon(plugin.RemoteControlStatus, plugin.RemoteControlServer?.IsListening == true, false);
+            DrawStatusIcon(plugin.RemoteControlStatus, ServerState);
         }
 
         ImGui.AlignTextToFramePadding();
@@ -199,13 +199,38 @@ public sealed partial class RemoteControlSettingsWidget : Widget
         _cachedSessions = _subscribedServer?.SnapshotActiveSessions() ?? [];
     }
 
-    private static void DrawStatusIcon(string tooltip, bool green, bool yellow)
+    /// <summary>Status icon of a service or page.</summary>
+    private enum ServiceState
     {
-        var (icon, color) = green
-            ? (FontAwesomeIcon.Check, Style.Colors.Green)
-            : yellow
-                ? (FontAwesomeIcon.Sync, Style.Colors.Yellow)
-                : (FontAwesomeIcon.Times, Style.Colors.Red);
+        /// <summary>Running / open - green check.</summary>
+        Ok,
+        /// <summary>Running but deliberately paused - yellow pause.</summary>
+        Paused,
+        /// <summary>Starting / connecting - yellow sync.</summary>
+        Busy,
+        /// <summary>Off, stopped or failed - red cross.</summary>
+        Off,
+    }
+
+    private ServiceState ServerState =>
+        _plugin.RemoteControlServer?.IsListening == true ? ServiceState.Ok : ServiceState.Off;
+
+    private ServiceState TunnelState => _plugin.TunnelService?.Status switch
+    {
+        TunnelStatus.Running => ServiceState.Ok,
+        TunnelStatus.Starting => ServiceState.Busy,
+        _ => ServiceState.Off,
+    };
+
+    private static void DrawStatusIcon(string tooltip, ServiceState state)
+    {
+        var (icon, color) = state switch
+        {
+            ServiceState.Ok => (FontAwesomeIcon.Check, Style.Colors.Green),
+            ServiceState.Paused => (FontAwesomeIcon.Pause, Style.Colors.Yellow),
+            ServiceState.Busy => (FontAwesomeIcon.Sync, Style.Colors.Yellow),
+            _ => (FontAwesomeIcon.Times, Style.Colors.Red),
+        };
 
         using (ImRaii.PushColor(ImGuiCol.Text, color))
         using (ImRaii.PushFont(UiBuilder.IconFont))

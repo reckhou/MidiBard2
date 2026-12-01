@@ -25,8 +25,7 @@ public sealed partial class RemoteControlSettingsWidget
         string? OpenUrl,
         string? AccessUrl,
         string StatusTooltip,
-        bool Green,
-        bool Yellow,
+        ServiceState State,
         bool Dimmed = false);
 
     // Every page of the server in one table: controller, API docs and song request pages.
@@ -51,7 +50,7 @@ public sealed partial class RemoteControlSettingsWidget
             ImGui.TableNextRow();
 
             ImGui.TableNextColumn();
-            DrawStatusIcon(e.StatusTooltip, e.Green, e.Yellow);
+            DrawStatusIcon(e.StatusTooltip, e.State);
 
             using (ImRaii.PushColor(ImGuiCol.Text, ImGui.GetColorU32(ImGuiCol.TextDisabled), e.Dimmed))
             {
@@ -83,7 +82,7 @@ public sealed partial class RemoteControlSettingsWidget
 
         // Server
         var serverStatus = plugin.RemoteControlStatus;
-        var serverOk = plugin.RemoteControlServer?.IsListening == true;
+        var serverState = ServerState;
         var localBase = $"http://localhost:{cfg.RemoteControlPort}";
         var controllerUrl = localBase + "/";
         var controllerAccessUrl = hasToken ? controllerUrl + "#token=" + encodedToken : null;
@@ -93,8 +92,7 @@ public sealed partial class RemoteControlSettingsWidget
         var tunnelUrl = plugin.TunnelService?.PublicUrl;
         var tunnelBase = tunnelUrl?.TrimEnd('/');
         var tunnelAccessUrl = hasToken && tunnelUrl != null ? tunnelUrl + "?token=" + encodedToken : null;
-        var tunnelRunning = plugin.TunnelService?.Status == TunnelStatus.Running;
-        var tunnelStarting = plugin.TunnelService?.Status == TunnelStatus.Starting;
+        var tunnelState = TunnelState;
 
         var requests = GetSongRequestState(cfg);
         var requestsOff = !options.Enabled;
@@ -106,34 +104,34 @@ public sealed partial class RemoteControlSettingsWidget
         var endpoints = new List<Endpoint>
         {
             new("Controller", false, controllerUrl, controllerAccessUrl ?? controllerUrl, controllerAccessUrl,
-                serverStatus, serverOk, false),
+                serverStatus, serverState),
         };
 
         if (tunnelEnabled)
             endpoints.Add(new("Controller", true, tunnelUrl, tunnelAccessUrl ?? tunnelUrl, tunnelAccessUrl,
-                plugin.TunnelStatus, tunnelRunning, tunnelStarting));
+                plugin.TunnelStatus, tunnelState));
 
         endpoints.Add(new(Language.setting_remote_api_docs_label, false, localBase + "/docs/", localBase + "/docs/", null,
-            serverStatus, serverOk, false));
+            serverStatus, serverState));
 
         endpoints.Add(new("Request page", false, requestLocalUrl, requestLocalUrl, null,
-            requests.Tooltip, requests.Open, requests.Paused, requestsOff));
+            requests.Tooltip, requests.State, requestsOff));
 
         if (tunnelEnabled)
             endpoints.Add(new("Request page", true, requestTunnelUrl, requestTunnelUrl, null,
-                tunnelRunning ? requests.Tooltip : plugin.TunnelStatus,
-                tunnelRunning && requests.Open,
-                tunnelRunning ? requests.Paused : tunnelStarting,
+                // Through the tunnel the page is only as available as the tunnel itself.
+                tunnelState == ServiceState.Ok ? requests.Tooltip : plugin.TunnelStatus,
+                tunnelState == ServiceState.Ok ? requests.State : tunnelState,
                 requestsOff));
 
         endpoints.Add(new("Manage requests", false, manageUrl, manageAccessUrl ?? manageUrl, manageAccessUrl,
-            serverStatus, serverOk, false, requestsOff));
+            serverStatus, serverState, requestsOff));
 
         return endpoints;
     }
 
-    /// <summary>Song request page state: green = open, yellow = paused, red = off / server down.</summary>
-    private readonly record struct SongRequestState(string Tooltip, bool Open, bool Paused);
+    /// <summary>Song request page state: open = Ok, paused = Paused, off / server down = Off.</summary>
+    private readonly record struct SongRequestState(string Tooltip, ServiceState State);
 
     private SongRequestState GetSongRequestState(Configuration cfg)
     {
@@ -147,10 +145,11 @@ public sealed partial class RemoteControlSettingsWidget
                 ? "Requests are off"
                 : options.AcceptingRequests ? "Accepting requests" : "Requests paused";
 
-        return new SongRequestState(
-            tooltip,
-            serverOk && options.Enabled && options.AcceptingRequests,
-            serverOk && options.Enabled && !options.AcceptingRequests);
+        var state = !serverOk || !options.Enabled
+            ? ServiceState.Off
+            : options.AcceptingRequests ? ServiceState.Ok : ServiceState.Paused;
+
+        return new SongRequestState(tooltip, state);
     }
 
     /// <summary>Request management lives in the controller's "Song requests" tab; access URL carries the token.</summary>
