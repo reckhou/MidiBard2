@@ -219,7 +219,7 @@ public partial class MidiEditorWindow
         if (_file == null || !File.Exists(path)) return;
         try
         {
-            var imported = ServiceContainer.MidiFileService.LoadMidiFile(path);
+            var imported = _database.MidiFileService.LoadMidiFile(path);
             if (imported == null) return;
 
             var mergeSongState = GetMergeSongPopupState();

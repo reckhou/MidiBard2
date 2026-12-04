@@ -18,8 +18,11 @@ public sealed class DatabaseDebugWidget : Widget
 
     private readonly Plugin _plugin;
 
-    public DatabaseDebugWidget(Plugin plugin)
+    private readonly DatabaseAccessor _database;
+
+    public DatabaseDebugWidget(Plugin plugin, DatabaseAccessor database)
     {
+        _database = database;
         _plugin = plugin;
     }
 
@@ -132,9 +135,9 @@ public sealed class DatabaseDebugWidget : Widget
     {
         _statusMessage = "Creating...";
 
-        var songRepo = ServiceContainer.SongRepository;
-        var playlistRepo = ServiceContainer.PlaylistRepository;
-        var playlistService = ServiceContainer.PlaylistService;
+        var songRepo = _database.SongRepository;
+        var playlistRepo = _database.PlaylistRepository;
+        var playlistService = _database.PlaylistService;
 
         await Task.Run(async () =>
         {
@@ -170,8 +173,8 @@ public sealed class DatabaseDebugWidget : Widget
     {
         _statusMessage = "Resetting...";
 
-        var songRepo = ServiceContainer.SongRepository;
-        var playlistService = ServiceContainer.PlaylistService;
+        var songRepo = _database.SongRepository;
+        var playlistService = _database.PlaylistService;
 
         await Task.Run(async () =>
         {
@@ -189,14 +192,14 @@ public sealed class DatabaseDebugWidget : Widget
     private async Task ResetTableAsync(string collectionName)
     {
         _statusMessage = $"Clearing '{collectionName}'...";
-        await Task.Run(() => ServiceContainer.DbContext?.ResetCollection(collectionName));
+        await Task.Run(() => _database.Current?.ResetCollection(collectionName));
         _statusMessage = $"Table '{collectionName}' cleared.";
         RefreshWindows();
     }
 
     private void ResetSequence(string collectionName)
     {
-        ServiceContainer.DbContext?.ResetSequence(collectionName);
+        _database.Current?.ResetSequence(collectionName);
         _statusMessage = $"Auto-increment for '{collectionName}' reset.";
     }
 

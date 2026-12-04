@@ -75,8 +75,11 @@ internal class PlaylistManager
         return _currentSongController.GetCurrentSongIndex(_currentPlaylist);
     }
 
-    public PlaylistManager(Plugin plugin)
+    private readonly DatabaseAccessor _database;
+
+    public PlaylistManager(Plugin plugin, DatabaseAccessor database)
     {
+        _database = database;
         Plugin = plugin;
 
         // Initialize helpers (composition pattern)
@@ -84,19 +87,23 @@ internal class PlaylistManager
 
         _crudHelper = new PlaylistCrudHelper(
             _currentSongController,
+            _database,
             OnPlaylistLoaded);
 
         _stateManager = new PlaylistSongStateManager(
             _currentSongController,
+            _database,
             Plugin,
             BroadcastToIpc);
 
         _fileHelper = new SongFileOperationHelper(
             _currentSongController,
+            _database,
             RemoveSongAsync);
 
         _uiHelper = new PlaylistUiHelper(
             _currentSongController,
+            _database,
             Plugin,
             async (index) => await LoadPlaybackPrivate());
 
@@ -197,7 +204,7 @@ internal class PlaylistManager
         {
             var filePath = newPaths[i];
             var duration = await Task.Run(() =>
-                ServiceContainer.MidiFileService.LoadMidiFile(filePath)?.GetDurationTimeSpan() ?? TimeSpan.Zero);
+                _database.MidiFileService.LoadMidiFile(filePath)?.GetDurationTimeSpan() ?? TimeSpan.Zero);
 
             newSongs.Add(new PlaylistSong
             {
@@ -240,7 +247,7 @@ internal class PlaylistManager
     /// </summary>
     public async Task<List<Playlist.Playlist>> GetAllPlaylistsAsync()
     {
-        return await ServiceContainer.PlaylistService.GetAllAsync();
+        return await _database.PlaylistService.GetAllAsync();
     }
 
     /// <summary>
@@ -249,7 +256,7 @@ internal class PlaylistManager
     /// </summary>
     public async Task<List<Playlist.Playlist>> GetAllPlaylistsWithSongsAsync()
     {
-        return await ServiceContainer.PlaylistService.GetAllWithSongsAsync();
+        return await _database.PlaylistService.GetAllWithSongsAsync();
     }
 
     /// <summary>
@@ -265,7 +272,7 @@ internal class PlaylistManager
     /// </summary>
     public async Task<Playlist.Playlist?> CreatePlaylistAsync(string name)
     {
-        return await ServiceContainer.PlaylistService.CreateAsync(name);
+        return await _database.PlaylistService.CreateAsync(name);
     }
 
     /// <summary>
@@ -273,7 +280,7 @@ internal class PlaylistManager
     /// </summary>
     public async Task DeletePlaylistAsync(int playlistId)
     {
-        await ServiceContainer.PlaylistService.DeleteAsync(playlistId);
+        await _database.PlaylistService.DeleteAsync(playlistId);
     }
 
     /// <summary>
@@ -281,7 +288,7 @@ internal class PlaylistManager
     /// </summary>
     public async Task<bool> UpdatePlaylistAsync(Playlist.Playlist playlist)
     {
-        return await ServiceContainer.PlaylistService.UpdateAsync(playlist);
+        return await _database.PlaylistService.UpdateAsync(playlist);
     }
 
     /// <summary>
@@ -289,7 +296,7 @@ internal class PlaylistManager
     /// </summary>
     public async Task RemoveSongFromPlaylistAsync(int playlistId, int songId)
     {
-        await ServiceContainer.PlaylistSongService.RemoveSongAsync(playlistId, songId);
+        await _database.PlaylistSongService.RemoveSongAsync(playlistId, songId);
     }
 
     /// <summary>
@@ -369,7 +376,7 @@ internal class PlaylistManager
     {
         try
         {
-            await ServiceContainer.PlaylistService.ClearAsync(playlistId);
+            await _database.PlaylistService.ClearAsync(playlistId);
 
             // If this is the current playlist, reload it
             if (_currentPlaylist?.Id == playlistId)

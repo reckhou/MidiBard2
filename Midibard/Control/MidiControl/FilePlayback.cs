@@ -67,8 +67,11 @@ public class FilePlayback
     internal bool EnsembleAutoAdvanceEnabled =>
         Plugin.Config.EnableEnsemblePlayMode || Plugin.SongRequests.IsEnabled;
 
-    public FilePlayback(Plugin plugin)
+    private readonly DatabaseAccessor _database;
+
+    public FilePlayback(Plugin plugin, DatabaseAccessor database)
     {
+        _database = database;
         Plugin = plugin;
     }
 
@@ -226,7 +229,7 @@ public class FilePlayback
             return false;
         }
 
-        var midiFileService = ServiceContainer.MidiFileService;
+        var midiFileService = _database.MidiFileService;
         MidiFile midiFile = await Task.Run(() => midiFileService.LoadMidiFile(filePath));
 
         if (midiFile == null)
@@ -277,7 +280,7 @@ public class FilePlayback
             return false;
         }
 
-        var midiFileService = ServiceContainer.MidiFileService;
+        var midiFileService = _database.MidiFileService;
         MidiFile midiFile = await Task.Run(() => midiFileService.LoadMidiFile(filePath));
 
         if (midiFile == null)

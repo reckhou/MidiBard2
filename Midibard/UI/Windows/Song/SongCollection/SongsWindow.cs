@@ -73,10 +73,13 @@ public partial class SongsWindow : ThemedWindow
     private bool _syncFieldTags = false;
     private bool _syncForSelectedOnly = false;
 
-    public SongsWindow(Plugin plugin) : base($"{Plugin.Name} {Language.window_songs} Collection###SongsWindow")
+    private readonly DatabaseAccessor _database;
+
+    public SongsWindow(Plugin plugin, DatabaseAccessor database) : base($"{Plugin.Name} {Language.window_songs} Collection###SongsWindow")
     {
+        _database = database;
         Plugin = plugin;
-        _importHelper = new SongImportHelper(plugin);
+        _importHelper = new SongImportHelper(plugin, database);
         _importHelper.OnImportCompleted = OnImportCompleted;
         _importHelper.OnSyncCompleted = OnSyncCompleted;
 
@@ -124,7 +127,7 @@ public partial class SongsWindow : ThemedWindow
         _isLoading = true;
         try
         {
-            _songs = await ServiceContainer.SongRepository.GetAllSongsWithTagsAsync();
+            _songs = await _database.SongRepository.GetAllSongsWithTagsAsync();
             _availableTagNames = _songs
                 .SelectMany(s => s.Tags)
                 .Select(t => t.Name ?? "")

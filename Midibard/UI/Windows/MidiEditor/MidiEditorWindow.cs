@@ -214,8 +214,11 @@ public partial class MidiEditorWindow : ThemedWindow, IDisposable
             .FirstOrDefault(instrument => instrument.IsGuitar)?.IconId
            ?? MidiEditorTrackNameOptions.DefaultIconId;
 
-    public MidiEditorWindow(Plugin plugin) : base("MIDI Editor###MidiEditorWindow")
+    private readonly DatabaseAccessor _database;
+
+    public MidiEditorWindow(Plugin plugin, DatabaseAccessor database) : base("MIDI Editor###MidiEditorWindow")
     {
+        _database = database;
         _plugin = plugin;
         _editorCommandSession = new MidiEditorSessionState(_history);
         _playbackPreview = new MidiEditorPlaybackPreview(plugin, IsPreviewTrackVisible);
@@ -365,7 +368,7 @@ public partial class MidiEditorWindow : ThemedWindow, IDisposable
 
         try
         {
-            var midi = ServiceContainer.MidiFileService.LoadMidiFile(path);
+            var midi = _database.MidiFileService.LoadMidiFile(path);
             if (midi == null)
             {
                 DalamudApi.PluginLog.Error($"[MidiEditorWindow] Failed to load MIDI file: {path}");

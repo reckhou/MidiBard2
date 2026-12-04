@@ -41,8 +41,11 @@ public class BackupWindow : ThemedWindow
     private bool _pendingRestoreIsExternal;
     private volatile bool _openRestorePopup;
 
-    public BackupWindow(Plugin plugin) : base($"{Plugin.Name} Backup###BackupWindow")
+    private readonly DatabaseAccessor _database;
+
+    public BackupWindow(Plugin plugin, DatabaseAccessor database) : base($"{Plugin.Name} Backup###BackupWindow")
     {
+        _database = database;
         Plugin = plugin;
         Size = ImGuiHelpers.ScaledVector2(560, 520);
         SizeCondition = ImGuiCond.FirstUseEver;
@@ -535,7 +538,7 @@ public class BackupWindow : ThemedWindow
     {
         _ = Task.Run(() =>
         {
-            try { _currentSummary = ServiceContainer.DbContext?.ReadSummary(); }
+            try { _currentSummary = _database.Current?.ReadSummary(); }
             catch (Exception ex)
             {
                 DalamudApi.PluginLog.Debug($"[Backup] Could not read current database summary: {ex.Message}");

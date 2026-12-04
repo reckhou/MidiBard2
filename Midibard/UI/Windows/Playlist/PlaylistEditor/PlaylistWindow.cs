@@ -71,10 +71,13 @@ public partial class PlaylistWindow : ThemedWindow
     private SongSortColumn? _sortCol = null;
     private bool _sortAsc = true;
 
-    public PlaylistWindow(Plugin plugin) : base($"{Plugin.Name} {Language.window_playlist_tab} Editor###PlaylistWindow")
+    private readonly DatabaseAccessor _database;
+
+    public PlaylistWindow(Plugin plugin, DatabaseAccessor database) : base($"{Plugin.Name} {Language.window_playlist_tab} Editor###PlaylistWindow")
     {
+        _database = database;
         Plugin = plugin;
-        _importHelper = new SongImportHelper(plugin);
+        _importHelper = new SongImportHelper(plugin, database);
 
         Flags = ImGuiWindowFlags.MenuBar;
         Size = ImGuiHelpers.ScaledVector2(800, 600);

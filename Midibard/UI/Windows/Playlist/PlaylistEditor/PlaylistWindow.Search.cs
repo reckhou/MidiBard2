@@ -150,7 +150,7 @@ public partial class PlaylistWindow
             {
                 try
                 {
-                    await ServiceContainer.PlaylistService.UpdateAsync(playlist);
+                    await _database.PlaylistService.UpdateAsync(playlist);
 
                     // Reload local CurrentPlaylist so the player's in-memory order matches DB
                     if (isCurrentPlaylist)

@@ -247,7 +247,7 @@ public partial class MidiEditorWindow
 
         try
         {
-            var midi = ServiceContainer.MidiFileService.LoadMidiFile(path);
+            var midi = _database.MidiFileService.LoadMidiFile(path);
             if (midi == null)
             {
                 DalamudApi.PluginLog.Error($"[MidiEditorWindow] Failed to load MIDI file: {path}");
@@ -300,7 +300,7 @@ public partial class MidiEditorWindow
             {
                 using var httpClient = MidiForgeSourceImporter.CreateDefaultHttpClient();
                 var importer = new MidiForgeSourceImporter(
-                    ServiceContainer.MidiFileService,
+                    _database.MidiFileService,
                     httpClient,
                     midiMapProvider: CreateEditorMidiMapProvider());
                 var result = await importer.ImportAsync(request, token);

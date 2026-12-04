@@ -221,8 +221,8 @@ public partial class PlaylistWindow
         // - Slow path: new song → extract metadata, create new, apply SyncId if needed
         _importHelper.StartImport(files, async (filePath, _) =>
         {
-            var songRepo = ServiceContainer.SongRepository;
-            var playlistRepo = ServiceContainer.PlaylistRepository;
+            var songRepo = _database.SongRepository;
+            var playlistRepo = _database.PlaylistRepository;
 
             var song = await songRepo.GetByFilePathAsync(filePath);
             if (song == null)

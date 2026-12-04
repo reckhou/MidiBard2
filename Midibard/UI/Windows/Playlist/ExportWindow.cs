@@ -29,8 +29,11 @@ public class ExportWindow : ThemedWindow
     // Feedback
     private readonly MessageBanner _messageDisplay = new();
 
-    public ExportWindow(Plugin plugin) : base($"{Plugin.Name} Export###ExportWindow")
+    private readonly DatabaseAccessor _database;
+
+    public ExportWindow(Plugin plugin, DatabaseAccessor database) : base($"{Plugin.Name} Export###ExportWindow")
     {
+        _database = database;
         Plugin = plugin;
         Size = ImGuiHelpers.ScaledVector2(400, 370);
         SizeCondition = ImGuiCond.FirstUseEver;
@@ -145,14 +148,14 @@ public class ExportWindow : ThemedWindow
                 if (_isPlaylistMode)
                 {
                     success = isJson
-                        ? await ServiceContainer.PlaylistExportService.ExportPlaylistSongsToJsonAsync(_playlistName, _songs, _songLookup, path, _options)
-                        : await ServiceContainer.PlaylistExportService.ExportPlaylistSongsToCsvAsync(_playlistName, _songs, _songLookup, path, _options);
+                        ? await _database.PlaylistExportService.ExportPlaylistSongsToJsonAsync(_playlistName, _songs, _songLookup, path, _options)
+                        : await _database.PlaylistExportService.ExportPlaylistSongsToCsvAsync(_playlistName, _songs, _songLookup, path, _options);
                 }
                 else
                 {
                     success = isJson
-                        ? await ServiceContainer.PlaylistExportService.ExportSongsToJsonAsync(_songs, path, _options)
-                        : await ServiceContainer.PlaylistExportService.ExportSongsToCsvAsync(_songs, path, _options);
+                        ? await _database.PlaylistExportService.ExportSongsToJsonAsync(_songs, path, _options)
+                        : await _database.PlaylistExportService.ExportSongsToCsvAsync(_songs, path, _options);
                 }
 
                 if (success)

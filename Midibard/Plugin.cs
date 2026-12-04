@@ -193,24 +193,24 @@ public sealed class Plugin : IAsyncDalamudPlugin
         Windows.Register(() => new SettingsWindow(this));
         Windows.Register(() => new PianoRollWindow(this));
         Windows.Register(() => new EnsembleWindow(this));
-        Windows.Register(() => new LyricsEditorWindow(this));
-        Windows.Register(() => new PlaylistWindow(this));
-        Windows.Register(() => new SongsWindow(this));
-        Windows.Register(() => new TagsWindow(this));
-        Windows.Register(() => new PlaylistSongEditWindow(this));
-        Windows.Register(() => new SongEditWindow(this));
+        Windows.Register(() => new LyricsEditorWindow(this, _database));
+        Windows.Register(() => new PlaylistWindow(this, _database));
+        Windows.Register(() => new SongsWindow(this, _database));
+        Windows.Register(() => new TagsWindow(this, _database));
+        Windows.Register(() => new PlaylistSongEditWindow(this, _database));
+        Windows.Register(() => new SongEditWindow(this, _database));
         Windows.Register(() => new ExtractionRulesWindow(this));
         Windows.Register(() => new TrackAssignmentRulesWindow(this));
         Windows.Register(() => new BardMusicLibraryWindow(this));
-        Windows.Register(() => new ExportWindow(this));
-        Windows.Register(() => new BackupWindow(this));
-        Windows.Register(() => new BulkReplaceWindow(this));
-        Windows.Register(() => new DebugWindow(this));
+        Windows.Register(() => new ExportWindow(this, _database));
+        Windows.Register(() => new BackupWindow(this, _database));
+        Windows.Register(() => new BulkReplaceWindow(this, _database));
+        Windows.Register(() => new DebugWindow(this, _database));
         Windows.Register(() => new InstrumentCompensationWindow(this));
-        Windows.Register(() => new MidiEditorWindow(this));
+        Windows.Register(() => new MidiEditorWindow(this, _database));
 
         // eager: the main window embeds the ensemble panel and is opened on startup
-        Windows.Register(() => new MainWindow(this), eager: true);
+        Windows.Register(() => new MainWindow(this, _database), eager: true);
     }
 
     private void DrawUi()

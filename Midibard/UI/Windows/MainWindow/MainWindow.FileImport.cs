@@ -98,13 +98,13 @@ public partial class MainWindow
 
         _importHelper.StartImport(files, async (filePath, _) =>
         {
-            var song = await ServiceContainer.SongRepository.GetByFilePathAsync(filePath);
+            var song = await _database.SongRepository.GetByFilePathAsync(filePath);
             if (song == null) return;
 
             if (!existingSongIds.Contains(song.Id))
             {
                 var order = baseOrder + _importHelper.CurrentCount;
-                await ServiceContainer.PlaylistRepository.AddSongToPlaylistAsync(playlistId, song.Id, order);
+                await _database.PlaylistRepository.AddSongToPlaylistAsync(playlistId, song.Id, order);
                 existingSongIds.Add(song.Id);
             }
         });

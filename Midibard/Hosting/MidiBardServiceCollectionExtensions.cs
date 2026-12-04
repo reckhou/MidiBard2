@@ -56,7 +56,7 @@ internal static class MidiBardServiceCollectionExtensions
         services.AddSingleton<PerformanceEvents>();
 
         // Playlist, playback and ensemble
-        services.AddSingleton(_ => new PlaylistManager(plugin));
+        services.AddSingleton(sp => new PlaylistManager(plugin, sp.GetRequiredService<DatabaseAccessor>()));
         services.AddSingleton<RemotePlaybackLifecycle>();
         services.AddSingleton(sp => new RemoteControlStatusMonitor(sp.GetRequiredService<RemotePlaybackLifecycle>().Events));
         services.AddSingleton(sp => new RemoteControlStatusTicker(plugin, sp.GetRequiredService<RemoteControlStatusMonitor>()));
@@ -65,7 +65,7 @@ internal static class MidiBardServiceCollectionExtensions
         services.AddSingleton(_ => new EnsembleManager(plugin));
         services.AddSingleton(_ => new BardPlayDevice(plugin));
         services.AddSingleton(_ => new MidiPlayerControl(plugin));
-        services.AddSingleton(_ => new FilePlayback(plugin));
+        services.AddSingleton(sp => new FilePlayback(plugin, sp.GetRequiredService<DatabaseAccessor>()));
         services.AddSingleton(_ => new LyricsPlayer(plugin));
         services.AddSingleton<MidiFileConfigManager>();
         services.AddSingleton(_ => new PlaybackUserActions(plugin));

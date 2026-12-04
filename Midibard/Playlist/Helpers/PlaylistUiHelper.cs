@@ -21,12 +21,16 @@ internal class PlaylistUiHelper
     // Callback for loading playback internally
     private readonly Func<int, Task<bool>> _onLoadPlaybackCallback;
 
+    private readonly DatabaseAccessor _database;
+
     public PlaylistUiHelper(
         CurrentSongController songController,
+        DatabaseAccessor database,
         Plugin plugin,
         Func<int, Task<bool>> onLoadPlaybackCallback)
     {
         _songController = songController;
+        _database = database;
         _plugin = plugin;
         _onLoadPlaybackCallback = onLoadPlaybackCallback;
     }
@@ -38,7 +42,7 @@ internal class PlaylistUiHelper
     {
         try
         {
-            var playlist = await ServiceContainer.PlaylistService.GetByIdAsync(playlistId);
+            var playlist = await _database.PlaylistService.GetByIdAsync(playlistId);
             if (playlist?.Songs == null)
                 return new();
 
@@ -62,7 +66,7 @@ internal class PlaylistUiHelper
     {
         try
         {
-            return await ServiceContainer.PlaylistService.GetByIdAsync(playlistId);
+            return await _database.PlaylistService.GetByIdAsync(playlistId);
         }
         catch (Exception ex)
         {

@@ -20,10 +20,13 @@ public partial class MainWindow : ThemedWindow
 
     private static readonly Version Version = typeof(MainWindow).Assembly.GetName().Version;
 
-    internal MainWindow(Plugin plugin) : base($"{Plugin.Name} {Version}###MainWindow")
+    private readonly DatabaseAccessor _database;
+
+    internal MainWindow(Plugin plugin, DatabaseAccessor database) : base($"{Plugin.Name} {Version}###MainWindow")
     {
+        _database = database;
         Plugin = plugin;
-        _importHelper = new SongImportHelper(plugin);
+        _importHelper = new SongImportHelper(plugin, database);
         Size = ImGuiHelpers.ScaledVector2(350, 630);
         SizeCondition = ImGuiCond.FirstUseEver;
         UpdateWindowConfig();

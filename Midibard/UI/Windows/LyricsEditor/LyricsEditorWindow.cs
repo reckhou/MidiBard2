@@ -35,8 +35,11 @@ public class LyricsEditorWindow : ThemedWindow
     private Regex LrcTimeFormat { get; } = new(@"(?<min>\d+):(?<sec>\d{1,2})\.(?<ff>\d+)", RegexOptions.Compiled);
     private List<LyricEntry> LrcLines => EditingLyrics.LrcLines;
 
-    public LyricsEditorWindow(Plugin plugin) : base($"{Plugin.Name} {Language.setting_chat_lyrics_header}###LyricsEditorWindow")
+    private readonly DatabaseAccessor _database;
+
+    public LyricsEditorWindow(Plugin plugin, DatabaseAccessor database) : base($"{Plugin.Name} {Language.setting_chat_lyrics_header}###LyricsEditorWindow")
     {
+        _database = database;
         Plugin = plugin;
         EditingLyrics = GetEmptyLyrics;
 
@@ -455,7 +458,7 @@ public class LyricsEditorWindow : ThemedWindow
         }
         DalamudApi.PluginLog.Information("file not exist, create new lrc");
 
-        var midiFileService = ServiceContainer.MidiFileService;
+        var midiFileService = _database.MidiFileService;
         newLrc.LrcMetadata["ti"] = playlistSong.GetFileName();
         newLrc.LrcMetadata["length"] = Lyrics.ToLrcTime(midiFileService?.LoadMidiFile(playlistSong.GetFilePath())?.GetDurationTimeSpan() ?? TimeSpan.Zero);
         newLrc.FilePath = Path.ChangeExtension(playlistSong.GetFilePath(), "lrc");

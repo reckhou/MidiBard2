@@ -13,11 +13,15 @@ internal class PlaylistCrudHelper
     private readonly CurrentSongController _songController;
     private readonly Action<int> _onPlaylistLoaded; // Callback for IPC broadcast
 
+    private readonly DatabaseAccessor _database;
+
     public PlaylistCrudHelper(
         CurrentSongController songController,
+        DatabaseAccessor database,
         Action<int> onPlaylistLoaded)
     {
         _songController = songController;
+        _database = database;
         _onPlaylistLoaded = onPlaylistLoaded;
     }
 
@@ -31,25 +35,25 @@ internal class PlaylistCrudHelper
             if (!IsDatabaseAvailable(nameof(LoadLastPlaylistAsync)))
                 return null;
 
-            var playlists = await ServiceContainer.PlaylistService.GetAllAsync();
+            var playlists = await _database.PlaylistService.GetAllAsync();
 
             if (playlists.Count == 0)
             {
-                var created = await ServiceContainer.PlaylistService.CreateAsync("Default");
+                var created = await _database.PlaylistService.CreateAsync("Default");
                 if (created != null) return created;
 
                 // CreateAsync failed (e.g. duplicate key - "Default" already exists
                 // but GetAllAsync returned empty due to a deserialization issue).
                 // Retry loading to return whatever is in the database.
-                playlists = await ServiceContainer.PlaylistService.GetAllAsync();
+                playlists = await _database.PlaylistService.GetAllAsync();
                 if (playlists.Count > 0)
-                    return await ServiceContainer.PlaylistService.GetByIdAsync(playlists[0].Id);
+                    return await _database.PlaylistService.GetByIdAsync(playlists[0].Id);
 
                 return null;
             }
 
             // Load first playlist
-            var playlist = await ServiceContainer.PlaylistService.GetByIdAsync(playlists[0].Id);
+            var playlist = await _database.PlaylistService.GetByIdAsync(playlists[0].Id);
             _songController.Clear();
             return playlist;
         }
@@ -71,7 +75,7 @@ internal class PlaylistCrudHelper
                 return null;
 
             DalamudApi.PluginLog.Warning($"LoadPlaylistByIdAsync({playlistId})");
-            var playlist = await ServiceContainer.PlaylistService.GetByIdAsync(playlistId);
+            var playlist = await _database.PlaylistService.GetByIdAsync(playlistId);
             _songController.Clear(); // Reset song reference when loading new playlist
             return playlist;
         }
@@ -113,7 +117,7 @@ internal class PlaylistCrudHelper
             if (!IsDatabaseAvailable(nameof(LoadPlaylistToCurrentAsync)))
                 return null;
 
-            var playlist = await ServiceContainer.PlaylistService.GetByIdAsync(playlistId);
+            var playlist = await _database.PlaylistService.GetByIdAsync(playlistId);
             if (playlist != null)
             {
                 _songController.Clear();
@@ -138,7 +142,7 @@ internal class PlaylistCrudHelper
             if (!IsDatabaseAvailable(nameof(GetAllPlaylistsAsync)))
                 return new List<Playlist>();
 
-            return await ServiceContainer.PlaylistService.GetAllAsync();
+            return await _database.PlaylistService.GetAllAsync();
         }
         catch (Exception ex)
         {
@@ -157,7 +161,7 @@ internal class PlaylistCrudHelper
             if (!IsDatabaseAvailable(nameof(CreatePlaylistAsync)))
                 return null;
 
-            return await ServiceContainer.PlaylistService.CreateAsync(name);
+            return await _database.PlaylistService.CreateAsync(name);
         }
         catch (Exception ex)
         {
@@ -176,7 +180,7 @@ internal class PlaylistCrudHelper
             if (!IsDatabaseAvailable(nameof(DeletePlaylistAsync)))
                 return false;
 
-            await ServiceContainer.PlaylistService.DeleteAsync(playlistId);
+            await _database.PlaylistService.DeleteAsync(playlistId);
             DalamudApi.PluginLog.Information($"Deleted playlist {playlistId}");
             return true;
         }
@@ -197,7 +201,7 @@ internal class PlaylistCrudHelper
             if (!IsDatabaseAvailable(nameof(ClearPlaylistAsync)))
                 return false;
 
-            await ServiceContainer.PlaylistService.ClearAsync(playlistId);
+            await _database.PlaylistService.ClearAsync(playlistId);
 
             // If this is the current playlist, reload it
             if (currentPlaylistId == playlistId)
@@ -215,9 +219,9 @@ internal class PlaylistCrudHelper
         }
     }
 
-    private static bool IsDatabaseAvailable(string operation)
+    private bool IsDatabaseAvailable(string operation)
     {
-        if (ServiceContainer.IsInitialized)
+        if (_database.IsAvailable)
             return true;
 
         DalamudApi.PluginLog.Warning($"[Playlist] Database services unavailable; skipping {operation}");

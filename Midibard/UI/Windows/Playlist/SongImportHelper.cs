@@ -33,8 +33,11 @@ public class SongImportHelper
 
     public Func<Task>? OnImportCompleted { get; set; }
 
-    public SongImportHelper(Plugin plugin)
+    private readonly DatabaseAccessor _database;
+
+    public SongImportHelper(Plugin plugin, DatabaseAccessor database)
     {
+        _database = database;
         _plugin = plugin;
     }
 
@@ -125,8 +128,8 @@ public class SongImportHelper
     /// </summary>
     private async Task<bool> TryHandleFastPathAsync(string filePath)
     {
-        var songRepository = ServiceContainer.SongRepository;
-        var songService = ServiceContainer.SongService;
+        var songRepository = _database.SongRepository;
+        var songService = _database.SongService;
 
         var existingSong = await songRepository.GetByFilePathAsync(filePath);
         if (existingSong == null) return false;
@@ -157,13 +160,13 @@ public class SongImportHelper
             }
             else
             {
-                var newId = await SongFileOperationHelper.GetNextSyncIdAsync(fillGaps: false);
+                var newId = await SongFileOperationHelper.GetNextSyncIdAsync(songRepository, fillGaps: false);
                 await RenameWithSyncIdAsync(existingSong, filePath, newId, songRepository, songService);
             }
         }
         else
         {
-            var newId = await SongFileOperationHelper.GetNextSyncIdAsync(fillGaps: false);
+            var newId = await SongFileOperationHelper.GetNextSyncIdAsync(songRepository, fillGaps: false);
             await RenameWithSyncIdAsync(existingSong, filePath, newId, songRepository, songService);
         }
     }
@@ -249,9 +252,9 @@ public class SongImportHelper
     /// </summary>
     private async Task HandleSlowPathAsync(string filePath)
     {
-        var midiFileService = ServiceContainer.MidiFileService;
-        var songService = ServiceContainer.SongService;
-        var songRepository = ServiceContainer.SongRepository;
+        var midiFileService = _database.MidiFileService;
+        var songService = _database.SongService;
+        var songRepository = _database.SongRepository;
 
         // Validate MIDI file
         var (isValid, errorMessage) = midiFileService.ValidateMidiFile(filePath);
@@ -319,7 +322,7 @@ public class SongImportHelper
         string filePath, string cleanFilename, int embeddedId,
         IMidiFileService midiFileService, ISongService songService)
     {
-        var owner = await ServiceContainer.SongRepository.GetBySyncIdAsync(embeddedId);
+        var owner = await _database.SongRepository.GetBySyncIdAsync(embeddedId);
         if (owner == null || owner.FilePath.Equals(filePath, StringComparison.OrdinalIgnoreCase))
             return false;
 
@@ -398,14 +401,14 @@ public class SongImportHelper
                 return;
             }
 
-            var newId = await SongFileOperationHelper.GetNextSyncIdAsync(fillGaps: false);
+            var newId = await SongFileOperationHelper.GetNextSyncIdAsync(songRepository, fillGaps: false);
             var cleanBase = SongFileOperationHelper.CleanNameFromSyncId(baseName);
             await RenameWithSyncIdAsync(song, currentPath, newId, songRepository, songService);
             DalamudApi.PluginLog.Debug($"[SongImportHelper] Reassigned SyncId [{newId}] (conflict) to: {song.FilePath}");
         }
         else
         {
-            var newId = await SongFileOperationHelper.GetNextSyncIdAsync(fillGaps: false);
+            var newId = await SongFileOperationHelper.GetNextSyncIdAsync(songRepository, fillGaps: false);
             await RenameWithSyncIdAsync(song, currentPath, newId, songRepository, songService);
             DalamudApi.PluginLog.Debug($"[SongImportHelper] Assigned SyncId [{newId}] to: {song.FilePath}");
         }

@@ -25,11 +25,15 @@ internal class SongFileOperationHelper
     // Callback for removing song if file no longer exists
     private readonly Func<int, Task> _onRemoveSongCallback;
 
+    private readonly DatabaseAccessor _database;
+
     public SongFileOperationHelper(
         CurrentSongController songController,
+        DatabaseAccessor database,
         Func<int, Task> onRemoveSongCallback)
     {
         _songController = songController;
+        _database = database;
         _onRemoveSongCallback = onRemoveSongCallback;
     }
 
@@ -69,7 +73,7 @@ internal class SongFileOperationHelper
                         if (embeddedSyncId.HasValue)
                         {
                             // File already has [N] in name - try to match by SyncId
-                            var existingBySyncId = await ServiceContainer.SongRepository.GetBySyncIdAsync(embeddedSyncId.Value);
+                            var existingBySyncId = await _database.SongRepository.GetBySyncIdAsync(embeddedSyncId.Value);
 
                             if (existingBySyncId != null)
                             {
@@ -84,7 +88,7 @@ internal class SongFileOperationHelper
                                     existingBySyncId.FileLastModifiedAt = File.GetLastWriteTime(path);
                                     existingBySyncId.Duration = songLength;
                                     existingBySyncId.UpdatedAt = DateTime.UtcNow;
-                                    await ServiceContainer.SongRepository.UpdateAsync(existingBySyncId);
+                                    await _database.SongRepository.UpdateAsync(existingBySyncId);
                                     DalamudApi.PluginLog.Information($"[SongFileOperationHelper] SyncId [{embeddedSyncId}] updated FilePath to: {path}");
                                 }
                                 song = existingBySyncId;
@@ -96,23 +100,23 @@ internal class SongFileOperationHelper
                                 if (duplicateInBatch)
                                 {
                                     DalamudApi.PluginLog.Warning($"[SongFileOperationHelper] Duplicate SyncId [{embeddedSyncId}] in import batch for file: {path}. Marking invalid.");
-                                    song = await ServiceContainer.SongService.GetOrCreateFromFileAsync(path, cleanFileName, "", 0, songLength);
+                                    song = await _database.SongService.GetOrCreateFromFileAsync(path, cleanFileName, "", 0, songLength);
                                     if (song != null)
                                     {
                                         song.IsValid = false;
                                         song.SyncId = null;
-                                        await ServiceContainer.SongRepository.UpdateAsync(song);
+                                        await _database.SongRepository.UpdateAsync(song);
                                     }
                                 }
                                 else
                                 {
                                     // Free SyncId - create/get the song and claim it
-                                    song = await ServiceContainer.SongService.GetOrCreateFromFileAsync(path, cleanFileName, "", 0, songLength);
+                                    song = await _database.SongService.GetOrCreateFromFileAsync(path, cleanFileName, "", 0, songLength);
                                     if (song != null && song.SyncId != embeddedSyncId.Value)
                                     {
                                         song.SyncId = embeddedSyncId.Value;
                                         song.Name = cleanFileName;
-                                        await ServiceContainer.SongRepository.UpdateAsync(song);
+                                        await _database.SongRepository.UpdateAsync(song);
                                     }
                                 }
                             }
@@ -120,10 +124,10 @@ internal class SongFileOperationHelper
                         else
                         {
                             // No [N] in name - create normally, assign next SyncId, rename file
-                            song = await ServiceContainer.SongService.GetOrCreateFromFileAsync(path, cleanFileName, "", 0, songLength);
+                            song = await _database.SongService.GetOrCreateFromFileAsync(path, cleanFileName, "", 0, songLength);
                             if (song != null && song.SyncId == null)
                             {
-                                song.SyncId = await GetNextSyncIdAsync(fillGaps: false);
+                                song.SyncId = await GetNextSyncIdAsync(_database.SongRepository, fillGaps: false);
 
                                 // Rename file to include [SyncId]
                                 var dir = Path.GetDirectoryName(path)!;
@@ -147,7 +151,7 @@ internal class SongFileOperationHelper
                                     // Keep original path if rename fails
                                 }
 
-                                await ServiceContainer.SongRepository.UpdateAsync(song);
+                                await _database.SongRepository.UpdateAsync(song);
                                 DalamudApi.PluginLog.Debug($"[SongFileOperationHelper] Assigned SyncId [{song.SyncId}] to: {song.FilePath}");
                             }
                         }
@@ -156,7 +160,7 @@ internal class SongFileOperationHelper
                     {
                         // Standard import (SyncId feature disabled) - use clean name too so
                         // files that already have a [ID] stamp display correctly.
-                        song = await ServiceContainer.SongService.GetOrCreateFromFileAsync(path, cleanFileName, "", 0, songLength);
+                        song = await _database.SongService.GetOrCreateFromFileAsync(path, cleanFileName, "", 0, songLength);
                     }
 
                     if (song == null)
@@ -176,7 +180,7 @@ internal class SongFileOperationHelper
             // 2. Bulk add all songs to playlist in one DB operation
             if (successfulSongs.Count > 0)
             {
-                var addSuccess = await ServiceContainer.PlaylistSongService.BulkAddSongsAsync(currentPlaylist.Id, successfulSongs.Select(s => s.Id));
+                var addSuccess = await _database.PlaylistSongService.BulkAddSongsAsync(currentPlaylist.Id, successfulSongs.Select(s => s.Id));
                 if (addSuccess)
                 {
                     foreach (var song in successfulSongs)
@@ -204,10 +208,10 @@ internal class SongFileOperationHelper
 
             if (songsToCalc.Count > 0)
             {
-                await ServiceContainer.MidiFileService.CalculateAllDurationsAsync(songsToCalc);
+                await _database.MidiFileService.CalculateAllDurationsAsync(songsToCalc);
                 foreach (var s in songsToCalc)
                 {
-                    await ServiceContainer.SongService.UpdateAsync(s);
+                    await _database.SongService.UpdateAsync(s);
                 }
             }
         });
@@ -223,7 +227,7 @@ internal class SongFileOperationHelper
         if (song == null) return;
 
         if (await ComputeSyncFileDataAsync(song))
-            await ServiceContainer.SongService.UpdateAsync(song);
+            await _database.SongService.UpdateAsync(song);
     }
 
     /// <summary>
@@ -317,7 +321,7 @@ internal class SongFileOperationHelper
         {
             try
             {
-                var midiFile = ServiceContainer.MidiFileService.LoadMidiFile(song.FilePath);
+                var midiFile = _database.MidiFileService.LoadMidiFile(song.FilePath);
                 if (midiFile != null)
                 {
                     var newDuration = midiFile.GetDurationTimeSpan() ?? TimeSpan.Zero;
@@ -410,11 +414,11 @@ internal class SongFileOperationHelper
                 return;
             }
 
-            var midiFile = ServiceContainer.MidiFileService.LoadMidiFile(song.FilePath);
+            var midiFile = _database.MidiFileService.LoadMidiFile(song.FilePath);
             if (midiFile != null)
             {
                 song.Duration = midiFile.GetDurationTimeSpan() ?? TimeSpan.Zero;
-                _ = ServiceContainer.SongService.UpdateAsync(song);
+                _ = _database.SongService.UpdateAsync(song);
             }
         }
         catch (Exception e)
@@ -535,17 +539,17 @@ internal class SongFileOperationHelper
     /// - fillGaps=false: MAX(existing SyncIds) + 1
     /// - fillGaps=true: find the smallest gap first, then continue after max
     /// </summary>
-    public static async Task<int> GetNextSyncIdAsync(bool fillGaps, HashSet<int>? pendingIds = null)
+    public static async Task<int> GetNextSyncIdAsync(ISongRepository songRepository, bool fillGaps, HashSet<int>? pendingIds = null)
     {
         if (!fillGaps)
         {
-            var max = await ServiceContainer.SongRepository.GetMaxSyncIdAsync();
+            var max = await songRepository.GetMaxSyncIdAsync();
             if (pendingIds != null && pendingIds.Count > 0)
                 max = Math.Max(max, pendingIds.Max());
             return max + 1;
         }
 
-        var all = await ServiceContainer.SongRepository.GetAllSyncIdsAsync();
+        var all = await songRepository.GetAllSyncIdsAsync();
         if (pendingIds != null)
             all.AddRange(pendingIds);
 
@@ -620,7 +624,7 @@ internal class SongFileOperationHelper
                 !Path.GetExtension(path).Equals(".midi", StringComparison.OrdinalIgnoreCase))
                 continue;
 
-            var file = ServiceContainer.MidiFileService.LoadMidiFile(path);
+            var file = _database.MidiFileService.LoadMidiFile(path);
             if (file is not null)
                 yield return (file, path);
         }

@@ -21,8 +21,11 @@ public class DebugWindow : ThemedWindow
 
     private readonly WidgetManager _widgetManager = new(nameof(DebugWindow));
 
-    public DebugWindow(Plugin plugin) : base($"{Plugin.Name} Debug###DebugWindow")
+    private readonly DatabaseAccessor _database;
+
+    public DebugWindow(Plugin plugin, DatabaseAccessor database) : base($"{Plugin.Name} Debug###DebugWindow")
     {
+        _database = database;
         Plugin = plugin;
 
         Size = ImGuiHelpers.ScaledVector2(550, 450);
@@ -37,7 +40,7 @@ public class DebugWindow : ThemedWindow
         _widgetManager.Add("midi-device", "Midi Device", FontAwesomeIcon.None, () => new MidiDeviceDebugWidget(plugin));
         _widgetManager.Add("key-stroke", "Key Stroke", FontAwesomeIcon.None, () => new KeyStrokeDebugWidget());
         _widgetManager.Add("misc", "Misc", FontAwesomeIcon.None, () => new MiscDebugWidget(plugin));
-        _widgetManager.Add("database", "Database", FontAwesomeIcon.None, () => new DatabaseDebugWidget(plugin));
+        _widgetManager.Add("database", "Database", FontAwesomeIcon.None, () => new DatabaseDebugWidget(plugin, database));
         _widgetManager.Add("network", "Network", FontAwesomeIcon.None, () => new NetworkDebugWidget(plugin));
         _widgetManager.Add("performance-samples", "Performance Samples", FontAwesomeIcon.VolumeUp, () => new PerformanceSampleProbeWidget(plugin));
         _widgetManager.Add("font-awesome", "Font Awesome", FontAwesomeIcon.None, () => new FontAwesomeDebugWidget());

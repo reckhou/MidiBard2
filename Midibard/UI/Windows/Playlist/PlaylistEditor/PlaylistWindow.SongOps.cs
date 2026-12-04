@@ -29,7 +29,7 @@ public partial class PlaylistWindow
         }
         else
         {
-            await ServiceContainer.PlaylistSongService.ReorderSongByIdAsync(_selectedPlaylist.Id, fromSongId, toSongId);
+            await _database.PlaylistSongService.ReorderSongByIdAsync(_selectedPlaylist.Id, fromSongId, toSongId);
             // Mirror the same mutation on the in-memory list (ReorderSongByIdAsync operates on a separate DB copy)
             var fromIdx = _selectedPlaylist.Songs.FindIndex(ps => ps.Song?.Id == fromSongId);
             var toIdx = _selectedPlaylist.Songs.FindIndex(ps => ps.Song?.Id == toSongId);

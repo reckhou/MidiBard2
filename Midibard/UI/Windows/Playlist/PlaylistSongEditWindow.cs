@@ -58,11 +58,14 @@ public class PlaylistSongEditWindow : ThemedWindow
 
     private EditState _editState = new();
 
-    public PlaylistSongEditWindow(Plugin plugin)
+    private readonly DatabaseAccessor _database;
+
+    public PlaylistSongEditWindow(Plugin plugin, DatabaseAccessor database)
         : base($"{Plugin.Name} Edit Playlist Song###PlaylistSonEditgWindow")
     {
+        _database = database;
         Plugin = plugin;
-        _importHelper = new SongImportHelper(plugin);
+        _importHelper = new SongImportHelper(plugin, database);
 
         Size = ImGuiHelpers.ScaledVector2(600, 700);
         SizeCondition = ImGuiCond.FirstUseEver;
@@ -90,8 +93,8 @@ public class PlaylistSongEditWindow : ThemedWindow
     {
         try
         {
-            var songService = ServiceContainer.SongService;
-            var playlistService = ServiceContainer.PlaylistService;
+            var songService = _database.SongService;
+            var playlistService = _database.PlaylistService;
 
             var song = await songService.GetByIdAsync(_songId);
             var playlist = await playlistService.GetByIdAsync(_playlistId);
@@ -125,7 +128,7 @@ public class PlaylistSongEditWindow : ThemedWindow
             _editState.EditAddedAt = playlistSong.AddedAt.ToString("g");
 
             // Split tags into assigned and available
-            var allTags = await ServiceContainer.TagService.GetAllAsync();
+            var allTags = await _database.TagService.GetAllAsync();
             var assignedTagIds = song.Tags.Select(t => t.Id).ToHashSet();
             _editState.SongTags = song.Tags.ToList();
             _editState.AvailableTags = allTags.Where(t => !assignedTagIds.Contains(t.Id)).ToList();
@@ -148,7 +151,7 @@ public class PlaylistSongEditWindow : ThemedWindow
     public async Task RefreshTagsAsync()
     {
         if (_songId < 0) return;
-        var allTags = await ServiceContainer.TagService.GetAllAsync();
+        var allTags = await _database.TagService.GetAllAsync();
         var allTagIds = allTags.Select(t => t.Id).ToHashSet();
         var tagById = allTags.ToDictionary(t => t.Id);
 
@@ -313,7 +316,7 @@ public class PlaylistSongEditWindow : ThemedWindow
         if (string.IsNullOrWhiteSpace(newFilePath) || newFilePath == _editState.EditFilePath)
             return;
 
-        var existing = await ServiceContainer.SongRepository.GetByFilePathAsync(newFilePath);
+        var existing = await _database.SongRepository.GetByFilePathAsync(newFilePath);
         if (existing != null && existing.Id != _songId)
         {
             _editState.FilePathError = $"File already registered as \"{existing.Name}\".";
@@ -325,12 +328,12 @@ public class PlaylistSongEditWindow : ThemedWindow
 
         if (_editState.UpdateSongName)
         {
-            var midiName = ServiceContainer.MidiFileService.ExtractSongNameFromMidi(newFilePath);
+            var midiName = _database.MidiFileService.ExtractSongNameFromMidi(newFilePath);
             var metadata = SongMetadataExtractor.Extract(midiName, Plugin.Config.ExtractionRules);
             _editState.EditName = metadata.SongName ?? midiName ?? Path.GetFileNameWithoutExtension(newFilePath);
         }
 
-        var duration = await ServiceContainer.MidiFileService.CalculateDurationFromFileAsync(newFilePath);
+        var duration = await _database.MidiFileService.CalculateDurationFromFileAsync(newFilePath);
         _editState.EditDuration = duration.ToString(@"mm\:ss");
     }
 
@@ -338,8 +341,8 @@ public class PlaylistSongEditWindow : ThemedWindow
     {
         try
         {
-            var songService = ServiceContainer.SongService;
-            var playlistService = ServiceContainer.PlaylistService;
+            var songService = _database.SongService;
+            var playlistService = _database.PlaylistService;
 
             // Update Song metadata via service
             var song = await songService.GetByIdAsync(_songId);

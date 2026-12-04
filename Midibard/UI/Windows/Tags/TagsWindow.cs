@@ -36,8 +36,11 @@ public class TagsWindow : ThemedWindow
     // Components
     private readonly MessageBanner _messageDisplay = new();
 
-    public TagsWindow(Plugin plugin) : base($"{Plugin.Name} {Language.window_tags}###TagsWindow")
+    private readonly DatabaseAccessor _database;
+
+    public TagsWindow(Plugin plugin, DatabaseAccessor database) : base($"{Plugin.Name} {Language.window_tags}###TagsWindow")
     {
+        _database = database;
         Plugin = plugin;
         Size = ImGuiHelpers.ScaledVector2(600, 400);
         SizeCondition = ImGuiCond.FirstUseEver;
@@ -63,7 +66,7 @@ public class TagsWindow : ThemedWindow
         _isLoading = true;
         try
         {
-            _tags = await ServiceContainer.TagService.GetAllAsync();
+            _tags = await _database.TagService.GetAllAsync();
             _searchIndexes.Clear();
             _searchIndexes.AddRange(Enumerable.Range(0, _tags.Count));
         }
@@ -294,7 +297,7 @@ public class TagsWindow : ThemedWindow
             return;
         }
 
-        await ServiceContainer.TagService.CreateAsync(name);
+        await _database.TagService.CreateAsync(name);
         await LoadTagsAsync();
         NotifyOpenWindows();
     }
@@ -302,14 +305,14 @@ public class TagsWindow : ThemedWindow
     private async Task SaveTagAsync()
     {
         if (_selectedTag == null) return;
-        await ServiceContainer.TagService.UpdateAsync(_selectedTag);
+        await _database.TagService.UpdateAsync(_selectedTag);
         await LoadTagsAsync();
         NotifyOpenWindows();
     }
 
     private async Task DeleteTagAsync(int tagId)
     {
-        await ServiceContainer.TagService.DeleteAsync(tagId);
+        await _database.TagService.DeleteAsync(tagId);
         _selectedTag = null;
         await LoadTagsAsync();
         NotifyOpenWindows();
@@ -319,7 +322,7 @@ public class TagsWindow : ThemedWindow
     {
         var ids = _tags.Select(t => t.Id).ToList();
         foreach (var id in ids)
-            await ServiceContainer.TagService.DeleteAsync(id);
+            await _database.TagService.DeleteAsync(id);
         _selectedTag = null;
         await LoadTagsAsync();
         NotifyOpenWindows();

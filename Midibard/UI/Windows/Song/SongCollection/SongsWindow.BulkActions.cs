@@ -136,7 +136,7 @@ public partial class SongsWindow
         }
 
         var target = _playlistTargets[_selectedPlaylistTargetIndex];
-        var playlist = await ServiceContainer.PlaylistRepository.GetByIdAsync(target.Id);
+        var playlist = await _database.PlaylistRepository.GetByIdAsync(target.Id);
         if (playlist == null)
         {
             _messageDisplay.ShowError("Target playlist was not found.");
@@ -157,7 +157,7 @@ public partial class SongsWindow
             return;
         }
 
-        var ok = await ServiceContainer.PlaylistSongService.BulkAddSongsAsync(target.Id, idsToAdd);
+        var ok = await _database.PlaylistSongService.BulkAddSongsAsync(target.Id, idsToAdd);
         if (!ok)
         {
             _messageDisplay.ShowError("Failed to add selected songs to playlist.");
@@ -247,7 +247,7 @@ public partial class SongsWindow
         _isLoadingTagTargets = true;
         try
         {
-            var tags = await ServiceContainer.TagService.GetAllAsync();
+            var tags = await _database.TagService.GetAllAsync();
             _tagTargets.Clear();
             _tagTargets.AddRange(tags);
             if (!_tagTargets.Any(t => t.Name == _selectedTagTargetName))
@@ -283,7 +283,7 @@ public partial class SongsWindow
             _messageDisplay.ShowError("Selected tag not found.");
             return;
         }
-        var songs = await ServiceContainer.SongService.GetByIdsAsync(_selectedSongIds);
+        var songs = await _database.SongService.GetByIdsAsync(_selectedSongIds);
 
         var modified = new List<Song>();
         int affected = 0;
@@ -318,7 +318,7 @@ public partial class SongsWindow
             return;
         }
 
-        await ServiceContainer.SongService.BulkUpdateAsync(modified);
+        await _database.SongService.BulkUpdateAsync(modified);
 
         var action = _bulkTagAdd ? "Added" : "Removed";
         var skipped = songs.Count - affected;

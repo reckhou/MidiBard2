@@ -23,10 +23,13 @@ public class BulkReplaceWindow : ThemedWindow
     private readonly SongImportHelper _importHelper;
     private readonly MessageBanner _messageDisplay = new();
 
-    public BulkReplaceWindow(Plugin plugin) : base($"{Plugin.Name} Bulk Replace Path###BulkReplaceWindow")
+    private readonly DatabaseAccessor _database;
+
+    public BulkReplaceWindow(Plugin plugin, DatabaseAccessor database) : base($"{Plugin.Name} Bulk Replace Path###BulkReplaceWindow")
     {
+        _database = database;
         Plugin = plugin;
-        _importHelper = new SongImportHelper(plugin);
+        _importHelper = new SongImportHelper(plugin, database);
         Flags = ImGuiWindowFlags.AlwaysAutoResize;
     }
 
@@ -166,7 +169,7 @@ public class BulkReplaceWindow : ThemedWindow
             if (song.IsValid)
                 song.FileLastModifiedAt = File.GetLastWriteTime(song.FilePath!);
             song.UpdatedAt = System.DateTime.UtcNow;
-            await ServiceContainer.SongService.UpdateAsync(song);
+            await _database.SongService.UpdateAsync(song);
         });
     }
 
