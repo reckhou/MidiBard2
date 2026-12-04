@@ -20,19 +20,19 @@ public class GameLocationTests
     [Fact]
     public void Format_DefaultTemplate_OpenWorld_UsesCoords()
     {
-        OpenWorld().Format(null).ShouldBe("Gilgamesh (Aether) · Limsa Lominsa Lower Decks · X 9.5, Y 11.2");
+        OpenWorld().Format(null).ShouldBe("Aether, Gilgamesh, Limsa Lominsa Lower Decks, X 9.5, Y 11.2");
     }
 
     [Fact]
     public void Format_DefaultTemplate_HousePlot_UsesHousing()
     {
-        HousePlot().Format(GameLocation.DefaultTemplate).ShouldBe("Gilgamesh (Aether) · Mist · Ward 5, Plot 12");
+        HousePlot().Format(GameLocation.DefaultTemplate).ShouldBe("Aether, Gilgamesh, Mist, Ward 5, Plot 12");
     }
 
     [Fact]
     public void Format_DefaultTemplate_Apartment_ShowsSubdivisionAndNumber()
     {
-        Apartment().Format(GameLocation.DefaultTemplate).ShouldBe("Gilgamesh (Aether) · Mist · Ward 5, Subdivision, Apartment 34");
+        Apartment().Format(GameLocation.DefaultTemplate).ShouldBe("Aether, Gilgamesh, Mist, Ward 5, Subdivision, Apartment 34");
     }
 
     [Fact]
