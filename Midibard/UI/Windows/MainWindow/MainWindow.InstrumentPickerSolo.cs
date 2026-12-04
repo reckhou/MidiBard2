@@ -18,6 +18,6 @@ public partial class MainWindow
         {
             ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
         }
-        ImGuiUtil.ToolTip(Language.setting_perf_instrument_tooltip);
+        ImUi.ToolTip(Language.setting_perf_instrument_tooltip);
     }
 }

@@ -66,7 +66,7 @@ public sealed partial class RemoteControlSettingsWidget : Widget
             if (!remoteEnabled)
                 plugin.RefreshTunnelService();
         }
-        ImGuiUtil.HelpMarker(Language.setting_remote_enable_tooltip);
+        ImUi.HelpMarker(Language.setting_remote_enable_tooltip);
 
         if (cfg.RemoteControlEnabled)
         {
@@ -237,6 +237,6 @@ public sealed partial class RemoteControlSettingsWidget : Widget
             ImGui.Text(icon.ToIconString());
 
         if (ImGui.IsItemHovered())
-            ImGuiUtil.ToolTip(tooltip);
+            ImUi.ToolTip(tooltip);
     }
 }

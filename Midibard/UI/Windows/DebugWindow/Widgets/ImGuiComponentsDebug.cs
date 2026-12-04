@@ -38,7 +38,6 @@ public sealed class ImGuiComponentsDebug : Widget
     private string _instrumentInput = "Violin";
 
     // 2. Combo Search
-    private readonly ImGuiComboSearch _comboSearch = new();
     private string _selectedComboItem = "Piano";
     private readonly List<string> _comboOptions = new()
     {
@@ -61,10 +60,10 @@ public sealed class ImGuiComponentsDebug : Widget
     };
 
     // 3. Message Display
-    private readonly ImGuiMessageDisplay _messageDisplay = new(4000);
+    private readonly MessageBanner _messageDisplay = new(4000);
 
     // 4. Modal Editor
-    private readonly ImGuiModalEditor<ModalDemoData> _modalEditor = new("##DemoModalEditor");
+    private readonly ModalEditor<ModalDemoData> _modalEditor = new("##DemoModalEditor");
     private ModalDemoData _currentData = new();
     private string _lastSavedInfo = "None";
 
@@ -106,20 +105,20 @@ public sealed class ImGuiComponentsDebug : Widget
         DrawImguiUtilControlsDemo();
     }
 
-    // --- 1. ImGuiGroupPanel ---
+    // --- 1. ImUi.GroupPanel ---
     private void DrawGroupPanelDemo()
     {
-        if (!ImGui.CollapsingHeader("1. ImGuiGroupPanel", ImGuiTreeNodeFlags.DefaultOpen))
+        if (!ImGui.CollapsingHeader("1. ImUi.GroupPanel", ImGuiTreeNodeFlags.DefaultOpen))
             return;
 
         using var indent = ImRaii.PushIndent(10f);
         ImGui.TextDisabled("Draws a bordered box with the title embedded into the top border line.");
 
-        using (ImGuiGroupPanel.BeginGroupPanel("Audio Settings Panel"))
+        using (ImUi.GroupPanel("Audio Settings Panel"))
         {
             ImGui.Text("Content inside the first group panel:");
             ImGui.SameLine();
-            ImGuiUtil.HelpMarker("This is an ImGuiGroupPanel container.");
+            ImUi.HelpMarker("This is an ImUi.GroupPanel container.");
 
             ImGui.Button("Sample Action A");
             ImGui.SameLine();
@@ -129,25 +128,25 @@ public sealed class ImGuiComponentsDebug : Widget
 
         ImGui.Spacing();
 
-        using (ImGuiGroupPanel.BeginGroupPanel("Fixed Size Panel", new Vector2(320, 60)))
+        using (ImUi.GroupPanel("Fixed Size Panel", new Vector2(320, 60)))
         {
             ImGui.Text("Fixed width group panel (320px)");
         }
     }
 
-    // --- 2. ImGuiComboSearch ---
+    // --- 2. ImUi.SearchCombo ---
     private void DrawComboSearchDemo()
     {
-        if (!ImGui.CollapsingHeader("2. ImGuiComboSearch", ImGuiTreeNodeFlags.DefaultOpen))
+        if (!ImGui.CollapsingHeader("2. ImUi.SearchCombo", ImGuiTreeNodeFlags.DefaultOpen))
             return;
 
         using var indent = ImRaii.PushIndent(10f);
         ImGui.TextDisabled("Combo box with an embedded search/filter box inside the popup list.");
 
         ImGui.SetNextItemWidth(260f);
-        if (_comboSearch.Draw("Searchable Instrument Combo", _comboOptions, ref _selectedComboItem))
+        if (ImUi.SearchCombo("Searchable Instrument Combo", _comboOptions, ref _selectedComboItem))
         {
-            ImGuiUtil.AddNotification(NotificationType.Info, $"Selected: {_selectedComboItem}");
+            DalamudApi.ShowNotification($"Selected: {_selectedComboItem}", NotificationType.Info, 5000);
         }
 
         ImGui.SameLine();
@@ -175,10 +174,10 @@ public sealed class ImGuiComponentsDebug : Widget
         ImGui.TextDisabled($"Current input: '{_instrumentInput}'");
     }
 
-    // --- 4. ImGuiMessageDisplay ---
+    // --- 4. MessageBanner ---
     private void DrawMessageDisplayDemo()
     {
-        if (!ImGui.CollapsingHeader("4. ImGuiMessageDisplay", ImGuiTreeNodeFlags.DefaultOpen))
+        if (!ImGui.CollapsingHeader("4. MessageBanner", ImGuiTreeNodeFlags.DefaultOpen))
             return;
 
         using var indent = ImRaii.PushIndent(10f);
@@ -206,10 +205,10 @@ public sealed class ImGuiComponentsDebug : Widget
         ImGui.TextDisabled($"Has active message: {_messageDisplay.HasMessage}");
     }
 
-    // --- 5. ImGuiModalEditor ---
+    // --- 5. ModalEditor ---
     private void DrawModalEditorDemo()
     {
-        if (!ImGui.CollapsingHeader("5. ImGuiModalEditor", ImGuiTreeNodeFlags.DefaultOpen))
+        if (!ImGui.CollapsingHeader("5. ModalEditor", ImGuiTreeNodeFlags.DefaultOpen))
             return;
 
         using var indent = ImRaii.PushIndent(10f);
@@ -265,7 +264,7 @@ public sealed class ImGuiComponentsDebug : Widget
         ImGui.Text("EnumCombo<T>:");
         ImGui.SameLine();
         ImGui.SetNextItemWidth(180f);
-        ImGuiUtil.EnumCombo("##DemoEnumCombo", ref _selectedEnum, showValue: true);
+        ImUi.EnumCombo("##DemoEnumCombo", ref _selectedEnum, showValue: true);
         ImGui.SameLine();
         ImGui.TextDisabled($"Value: {_selectedEnum}");
 
@@ -279,9 +278,9 @@ public sealed class ImGuiComponentsDebug : Widget
         ImGui.AlignTextToFramePadding();
         ImGui.Text("Switch Toggle:");
         ImGui.SameLine();
-        if (ImGuiUtil.ToggleButton("##DemoSwitchToggle", ref _switchToggle))
+        if (ImUi.Toggle("##DemoSwitchToggle", ref _switchToggle))
         {
-            ImGuiUtil.AddNotification(NotificationType.Info, $"Switch is now: {_switchToggle}");
+            DalamudApi.ShowNotification($"Switch is now: {_switchToggle}", NotificationType.Info, 5000);
         }
         ImGui.SameLine();
         ImGui.TextDisabled(_switchToggle ? "ON" : "OFF");
@@ -289,7 +288,7 @@ public sealed class ImGuiComponentsDebug : Widget
         ImGui.SameLine(220f);
         ImGui.Text("Icon Toggle:");
         ImGui.SameLine();
-        ImGuiUtil.IconButtonToggle(
+        ImUi.IconToggleButton(
             "##DemoIconToggle", 
             ref _iconToggle, 
             FontAwesomeIcon.Play, 
@@ -305,20 +304,20 @@ public sealed class ImGuiComponentsDebug : Widget
         // Buttons variants
         ImGui.Text("Colored Buttons & Icon Buttons (from Style.Components):");
 
-        ImGuiUtil.PrimaryButton("Primary");
+        ImUi.ButtonStyled("Primary", ImUiTone.Primary);
         ImGui.SameLine();
-        ImGuiUtil.SuccessButton("Success");
+        ImUi.ButtonStyled("Success", ImUiTone.Success);
         ImGui.SameLine();
-        ImGuiUtil.DangerButton("Danger");
+        ImUi.ButtonStyled("Danger", ImUiTone.Danger);
 
         ImGui.SameLine();
-        ImGuiUtil.PrimaryIconButton(FontAwesomeIcon.Play, "##btnPrimaryIcon", "Primary Icon Button");
+        ImUi.IconButtonStyled(FontAwesomeIcon.Play, ImUiTone.Primary, "##btnPrimaryIcon", "Primary Icon Button");
         ImGui.SameLine();
-        ImGuiUtil.SuccessIconButton(FontAwesomeIcon.Check, "##btnSuccessIcon", "Success Icon Button");
+        ImUi.IconButtonStyled(FontAwesomeIcon.Check, ImUiTone.Success, "##btnSuccessIcon", "Success Icon Button");
         ImGui.SameLine();
-        ImGuiUtil.DangerIconButton(FontAwesomeIcon.Trash, "##btnDangerIcon", "Danger Icon Button");
+        ImUi.IconButtonStyled(FontAwesomeIcon.Trash, ImUiTone.Danger, "##btnDangerIcon", "Danger Icon Button");
         ImGui.SameLine();
-        ImGuiUtil.InfoIconButton(FontAwesomeIcon.InfoCircle, "##btnInfoIcon", "Info Icon Button");
+        ImUi.IconButtonStyled(FontAwesomeIcon.InfoCircle, ImUiTone.Info, "##btnInfoIcon", "Info Icon Button");
 
         ImGui.Spacing();
         ImGui.Separator();
@@ -327,7 +326,7 @@ public sealed class ImGuiComponentsDebug : Widget
         // InputIntWithReset
         ImGui.Text("InputIntWithReset (Right-click input to reset to default 12):");
         ImGui.SetNextItemWidth(150f);
-        ImGuiUtil.InputIntWithReset("##InputResetDemo", ref _intWithReset, 1, () => 12);
+        ImUi.InputIntWithReset("##InputResetDemo", ref _intWithReset, 1, () => 12);
         ImGui.SameLine();
         ImGui.TextDisabled($"Current: {_intWithReset} (Right click resets to 12)");
 
@@ -338,10 +337,10 @@ public sealed class ImGuiComponentsDebug : Widget
         // TextCopyable & HelpMarker & ToolTip
         ImGui.Text("TextCopyable (Click to copy to clipboard):");
         ImGui.SameLine();
-        ImGuiUtil.TextCopyable("Click here to copy this text!");
+        ImUi.TextCopyable("Click here to copy this text!");
 
         ImGui.Text("HelpMarker:");
-        ImGuiUtil.HelpMarker("This is a standard help marker with tooltip text.");
+        ImUi.HelpMarker("This is a standard help marker with tooltip text.");
 
         ImGui.Spacing();
         ImGui.Separator();
@@ -350,11 +349,11 @@ public sealed class ImGuiComponentsDebug : Widget
         // DrawFontawesomeIconOutlined
         ImGui.Text("DrawFontawesomeIconOutlined:");
         ImGui.SameLine();
-        ImGuiUtil.DrawFontawesomeIconOutlined(FontAwesomeIcon.Music, Style.Colors.Black, Style.Colors.Orange);
+        ImUi.DrawFontawesomeIconOutlined(FontAwesomeIcon.Music, Style.Colors.Black, Style.Colors.Orange);
         ImGui.SameLine();
-        ImGuiUtil.DrawFontawesomeIconOutlined(FontAwesomeIcon.Heart, Style.Colors.White, Style.Colors.RedVivid);
+        ImUi.DrawFontawesomeIconOutlined(FontAwesomeIcon.Heart, Style.Colors.White, Style.Colors.RedVivid);
         ImGui.SameLine();
-        ImGuiUtil.DrawFontawesomeIconOutlined(FontAwesomeIcon.Star, Style.Colors.Black, Style.Colors.Yellow);
+        ImUi.DrawFontawesomeIconOutlined(FontAwesomeIcon.Star, Style.Colors.Black, Style.Colors.Yellow);
 
         ImGui.Spacing();
         ImGui.Separator();
@@ -363,7 +362,7 @@ public sealed class ImGuiComponentsDebug : Widget
         // Spinner
         ImGui.Text("Animated Spinner:");
         ImGui.SameLine();
-        ImGuiUtil.Spinner("##DemoSpinner", _spinnerRadius, _spinnerThickness, Style.Colors.Cyan);
+        ImUi.Spinner("##DemoSpinner", _spinnerRadius, _spinnerThickness, Style.Colors.Cyan);
         ImGui.SameLine();
         ImGui.SetNextItemWidth(120f);
         ImGui.SliderFloat("Radius##Spin", ref _spinnerRadius, 8f, 24f, "%.0f");
@@ -377,6 +376,6 @@ public sealed class ImGuiComponentsDebug : Widget
 
         // DrawColoredBanner
         ImGui.Text("DrawColoredBanner:");
-        ImGuiUtil.DrawColoredBanner("Custom Announcement Banner", Style.Components.ButtonBlueHovered);
+        ImUi.DrawColoredBanner("Custom Announcement Banner", Style.Components.ButtonBlueHovered);
     }
 }

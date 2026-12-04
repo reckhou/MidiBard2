@@ -175,14 +175,12 @@ internal class InputDeviceManager : IDisposable
             CurrentInputDevice.SilentNoteOnPolicy = SilentNoteOnPolicy.NoteOff;
             CurrentInputDevice.EventReceived += InputDevice_EventReceived;
             CurrentInputDevice.StartEventsListening();
-            ImGuiUtil.AddNotification(NotificationType.Success,
-                string.Format(Language.notify_midi_device_start, CurrentInputDevice.Name));
+            DalamudApi.ShowNotification(string.Format(Language.notify_midi_device_start, CurrentInputDevice.Name), NotificationType.Success, 5000);
         }
         catch (Exception e)
         {
             Plugin.Config.LastUsedMidiDeviceName = string.Empty;
-            ImGuiUtil.AddNotification(NotificationType.Error,
-                string.Format(Language.notify_midi_device_error, CurrentInputDevice.Name));
+            DalamudApi.ShowNotification(string.Format(Language.notify_midi_device_error, CurrentInputDevice.Name), NotificationType.Error, 5000);
             DalamudApi.PluginLog.Error(e, "Midi device is possibly being occupied");
             DisposeCurrentInputDevice();
         }
@@ -196,7 +194,7 @@ internal class InputDeviceManager : IDisposable
         {
             CurrentInputDevice.EventReceived -= InputDevice_EventReceived;
             CurrentInputDevice.Dispose();
-            ImGuiUtil.AddNotification(NotificationType.Info, string.Format(Language.notify_midi_device_stop, CurrentInputDevice.Name));
+            DalamudApi.ShowNotification(string.Format(Language.notify_midi_device_stop, CurrentInputDevice.Name), NotificationType.Info, 5000);
         }
         catch (Exception e)
         {

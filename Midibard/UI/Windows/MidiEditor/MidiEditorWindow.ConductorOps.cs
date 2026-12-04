@@ -120,7 +120,7 @@ public partial class MidiEditorWindow
         ImGui.Separator();
         ImGui.Spacing();
 
-        if (ImGuiUtil.SuccessButton("Apply##setTempoApply"))
+        if (ImUi.ButtonStyled("Apply##setTempoApply", ImUiTone.Success))
         {
             var result = _editorCommandExecutor.Execute(
                 new SetTempoAtTickCommand(),
@@ -134,7 +134,7 @@ public partial class MidiEditorWindow
         }
 
         ImGui.SameLine();
-        if (ImGuiUtil.DangerButton("Cancel##setTempoCancel"))
+        if (ImUi.ButtonStyled("Cancel##setTempoCancel", ImUiTone.Danger))
             ImGui.CloseCurrentPopup();
     }
 
@@ -175,7 +175,7 @@ public partial class MidiEditorWindow
         ImGui.Separator();
         ImGui.Spacing();
 
-        if (ImGuiUtil.SuccessButton("Apply##setTimeSigApply"))
+        if (ImUi.ButtonStyled("Apply##setTimeSigApply", ImUiTone.Success))
         {
             var result = _editorCommandExecutor.Execute(
                 new SetTimeSignatureAtTickCommand(),
@@ -189,7 +189,7 @@ public partial class MidiEditorWindow
         }
 
         ImGui.SameLine();
-        if (ImGuiUtil.DangerButton("Cancel##setTimeSigCancel"))
+        if (ImUi.ButtonStyled("Cancel##setTimeSigCancel", ImUiTone.Danger))
             ImGui.CloseCurrentPopup();
     }
 

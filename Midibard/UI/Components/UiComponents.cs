@@ -79,7 +79,7 @@ public static class UiComponents
 
         var iconHovered = ImGui.IsItemHovered();
         if (iconHovered && !string.IsNullOrWhiteSpace(currentTooltip))
-            ImGuiUtil.ToolTip(currentTooltip);
+            ImUi.ToolTip(currentTooltip);
 
         var resetRequested = allowRightClickReset &&
                              iconHovered &&
@@ -104,7 +104,7 @@ public static class UiComponents
                 }
 
                 if (ImGui.IsItemHovered() && !string.IsNullOrWhiteSpace(item.Tooltip))
-                    ImGuiUtil.ToolTip(item.Tooltip);
+                    ImUi.ToolTip(item.Tooltip);
 
                 if (!item.BreakAfter)
                     ImGui.SameLine();

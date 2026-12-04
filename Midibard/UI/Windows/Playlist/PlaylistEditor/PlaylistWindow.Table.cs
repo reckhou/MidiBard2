@@ -47,7 +47,7 @@ public partial class PlaylistWindow
             ? (_sortAsc ? FontAwesomeIcon.SortAmountUp : FontAwesomeIcon.SortAmountDown)
             : FontAwesomeIcon.Sort;
 
-        if (ImGuiUtil.IconButton(icon, $"##sortPLCol_{colId}", string.Format(Language.playlist_tooltip_sort_by, label)))
+        if (ImUi.IconButton(icon, $"##sortPLCol_{colId}", string.Format(Language.playlist_tooltip_sort_by, label)))
         {
             if (_sortCol == colId)
                 _sortAsc = !_sortAsc;
@@ -69,7 +69,7 @@ public partial class PlaylistWindow
             _ => (FontAwesomeIcon.Music, (Vector4?)null, Language.playlist_filter_all)
         };
 
-        if (ImGuiUtil.IconButton(icon, "##filterPlayedBtn", tooltip, color))
+        if (ImUi.IconButton(icon, "##filterPlayedBtn", tooltip, color))
         {
             _filterPlayed = (_filterPlayed + 1) % 3;
             SearchSongs();
@@ -223,12 +223,12 @@ public partial class PlaylistWindow
             ImGui.SameLine(0, 0);
             ImGui.Text(Language.common_label_tags);
             ImGui.SetNextItemWidth(-1);
-            if (_filterTagsCombo.Draw("##PLfilterTags", _availableTagNames, ref _filterTags, 10))
+            if (ImUi.SearchCombo("##PLfilterTags", _availableTagNames, ref _filterTags, maxVisible: 10))
                 SearchSongs();
             if (!string.IsNullOrEmpty(_filterTags))
             {
                 ImGui.SameLine();
-                if (ImGuiUtil.DangerIconButton(FontAwesomeIcon.Times, "##ClearPLTagFilter", Language.common_tooltip_clear_filter))
+                if (ImUi.IconButtonStyled(FontAwesomeIcon.Times, ImUiTone.Danger, "##ClearPLTagFilter", Language.common_tooltip_clear_filter))
                 {
                     _filterTags = string.Empty;
                     SearchSongs();
@@ -322,7 +322,7 @@ public partial class PlaylistWindow
 
             // Actions column - always visible
             ImGui.TableNextColumn();
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.TrashAlt, $"##RemoveSongBtn_{song.Id}", Language.common_tooltip_confirm))
+            if (ImUi.IconButton(FontAwesomeIcon.TrashAlt, $"##RemoveSongBtn_{song.Id}", Language.common_tooltip_confirm))
             {
                 if (ImGui.GetIO().KeyCtrl)
                 {
@@ -331,7 +331,7 @@ public partial class PlaylistWindow
             }
 
             ImGui.SameLine();
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Edit, $"##EditSongBtn_{song.Id}", Language.common_action_edit))
+            if (ImUi.IconButton(FontAwesomeIcon.Edit, $"##EditSongBtn_{song.Id}", Language.common_action_edit))
             {
                 _selectedSongIndex = songIndex;
                 _selectedSong = song;
@@ -341,7 +341,7 @@ public partial class PlaylistWindow
             ImGui.SameLine();
             using (ImRaii.Disabled(AgentPerformanceMetronome.IsEnsembleModeRunning || Plugin.CurrentBardPlayback.IsRunning))
             {
-                if (ImGuiUtil.IconButton(FontAwesomeIcon.Play, $"##LoadSongToPlaybackBtn_{song.Id}", Language.playlist_tooltip_load_playback))
+                if (ImUi.IconButton(FontAwesomeIcon.Play, $"##LoadSongToPlaybackBtn_{song.Id}", Language.playlist_tooltip_load_playback))
                 {
                     _selectedSongIndex = songIndex;
                     _selectedSong = song;
@@ -359,7 +359,7 @@ public partial class PlaylistWindow
                     _selectedSong = song;
                 }
                 ImGui.OpenPopupOnItemClick("##PLSongContextMenu", ImGuiPopupFlags.MouseButtonRight);
-                ImGuiUtil.ToolTip(song.FilePath);
+                ImUi.ToolTip(song.FilePath);
 
                 // DnD payload carries song.Id so reorder works correctly even when a
                 // column sort is active (display indices differ from DB order).
@@ -428,14 +428,14 @@ public partial class PlaylistWindow
                 ImGui.TableNextColumn();
                 if (ps.IsPlayed)
                 {
-                    if (ImGuiUtil.SuccessIconButton(FontAwesomeIcon.Check, $"ToggleIsPlayed_{song.Id}", Language.playlist_tooltip_toggle_status))
+                    if (ImUi.IconButtonStyled(FontAwesomeIcon.Check, ImUiTone.Success, $"ToggleIsPlayed_{song.Id}", Language.playlist_tooltip_toggle_status))
                     {
                         _ = UpdatePlaylistSongPlayedStatusAsync(songIndex, false);
                     }
                 }
                 else
                 {
-                    if (ImGuiUtil.DangerIconButton(FontAwesomeIcon.Times, $"ToggleIsPlayed_{song.Id}", Language.playlist_tooltip_toggle_status))
+                    if (ImUi.IconButtonStyled(FontAwesomeIcon.Times, ImUiTone.Danger, $"ToggleIsPlayed_{song.Id}", Language.playlist_tooltip_toggle_status))
                     {
                         _ = UpdatePlaylistSongPlayedStatusAsync(songIndex, true);
                     }
@@ -526,7 +526,7 @@ public partial class PlaylistWindow
                 ? Plugin.PlaylistManager.GetPostSongName(songIndex)
                 : song.Name ?? string.Empty;
             ImGui.SetClipboardText(songName);
-            ImGuiUtil.AddNotification(NotificationType.Info, Language.main_notify_song_name_copied);
+            DalamudApi.ShowNotification(Language.main_notify_song_name_copied, NotificationType.Info, 5000);
         }
 
         ImGui.Spacing();
@@ -561,6 +561,6 @@ public partial class PlaylistWindow
             if (ImGui.GetIO().KeyCtrl)
                 _ = DeleteSongAsync(song.Id);
         }
-        ImGuiUtil.ToolTip(Language.common_tooltip_confirm);
+        ImUi.ToolTip(Language.common_tooltip_confirm);
     }
 }

@@ -269,7 +269,7 @@ public partial class MainWindow
             {
                 var songName = Plugin.PlaylistManager.GetPostSongName(songIndex);
                 ImGui.SetClipboardText($"{songName}");
-                ImGuiUtil.AddNotification(NotificationType.Info, Language.main_notify_song_name_copied);
+                DalamudApi.ShowNotification(Language.main_notify_song_name_copied, NotificationType.Info, 5000);
             }
 
             ImGui.Spacing();
@@ -348,7 +348,7 @@ public partial class MainWindow
         .Push(ImGuiCol.ButtonActive, Style.Colors.Transparent))
         {
             ImGui.PushStyleVar(ImGuiStyleVar.FramePadding, Vector2.Zero);
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.TrashAlt, $"##DeletePlaylistSongBtn##{songIndex}"))
+            if (ImUi.IconButton(FontAwesomeIcon.TrashAlt, $"##DeletePlaylistSongBtn##{songIndex}"))
             {
                 Plugin.PlaylistManager.RemoveSync(songIndex);
             }
@@ -369,6 +369,6 @@ public partial class MainWindow
             ImGui.Text(displayName);
         }
         var songTooltipText = $"{displayName}\n\n{entry.GetFileDirectory()}";
-        ImGuiUtil.ToolTip(songTooltipText + "\n\n(Drag to reorder - right click for more options)");
+        ImUi.ToolTip(songTooltipText + "\n\n(Drag to reorder - right click for more options)");
     }
 }

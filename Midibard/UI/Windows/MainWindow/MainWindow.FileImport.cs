@@ -117,7 +117,7 @@ public partial class MainWindow
 
         ZuneCommon.Ui.ImUi.ProgressBarLabeled(value, text, Style.Colors.GrassGreen);
 
-        if (ImGuiUtil.DangerButton("Cancel##MainWindowImport"))
+        if (ImUi.ButtonStyled("Cancel##MainWindowImport", ImUiTone.Danger))
             _importHelper.Cancel();
     }
 }

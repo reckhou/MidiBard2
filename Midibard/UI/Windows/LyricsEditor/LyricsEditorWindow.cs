@@ -147,7 +147,7 @@ public class LyricsEditorWindow : ThemedWindow
         {
             AskSave();
         }
-        ImGuiUtil.ToolTip(EditingLyrics.FilePath is null ? "Select save location" : $"Save to: {EditingLyrics.FilePath}");
+        ImUi.ToolTip(EditingLyrics.FilePath is null ? "Select save location" : $"Save to: {EditingLyrics.FilePath}");
 
         ImGui.SameLine();
         if (ImGui.Button("Sort"))
@@ -155,7 +155,7 @@ public class LyricsEditorWindow : ThemedWindow
             EditingLyrics.Sort();
         }
 
-        ImGuiUtil.ToolTip("Sort lrc lines by time");
+        ImUi.ToolTip("Sort lrc lines by time");
 
         //SameLine();
         //if (Checkbox("AutoSort", ref autosort)) EditingLyrics.Sort();
@@ -195,7 +195,7 @@ public class LyricsEditorWindow : ThemedWindow
                     }
 
                     ImGui.TableNextColumn();
-                    if (ImGuiUtil.IconButton(FontAwesomeIcon.TrashAlt))
+                    if (ImUi.IconButton(FontAwesomeIcon.TrashAlt))
                     {
                         metadatas.Remove(idtag);
                         unsaved = true;
@@ -220,7 +220,7 @@ public class LyricsEditorWindow : ThemedWindow
                 }
 
                 ImGui.TableNextColumn();
-                if (ImGuiUtil.IconButton(FontAwesomeIcon.Plus, "add"))
+                if (ImUi.IconButton(FontAwesomeIcon.Plus, "add"))
                 {
                     AddNewMetadataLine();
                 }
@@ -317,7 +317,7 @@ public class LyricsEditorWindow : ThemedWindow
                         }
 
                         ImGui.PopFont();
-                        ImGuiUtil.ToolTip($"Jump to {lrcTime}. Drag to move position");
+                        ImUi.ToolTip($"Jump to {lrcTime}. Drag to move position");
 
                         if (ImGui.BeginDragDropSource())
                         {
@@ -377,7 +377,7 @@ public class LyricsEditorWindow : ThemedWindow
 
                         ImGui.TableNextColumn();
 
-                        if (ImGuiUtil.IconButton(FontAwesomeIcon.TrashAlt))
+                        if (ImUi.IconButton(FontAwesomeIcon.TrashAlt))
                         {
                             LrcLines.Remove(entry);
                             unsaved = true;
@@ -529,7 +529,7 @@ public class LyricsEditorWindow : ThemedWindow
     {
         var exportString = EditingLyrics.GetLrcExportString();
         File.WriteAllText(filePathToSave, exportString, Encoding.UTF8);
-        ImGuiUtil.AddNotification(NotificationType.Success, "Lrc Saved " + filePathToSave);
+        DalamudApi.ShowNotification("Lrc Saved " + filePathToSave, NotificationType.Success, 5000);
         unsaved = false;
 
         ReloadLrc();

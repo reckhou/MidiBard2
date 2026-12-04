@@ -110,13 +110,13 @@ public partial class MidiEditorWindow
             ref state.TransposePresetIndex,
             DrumTransposePresetLabels,
             DrumTransposePresetLabels.Length);
-        ImGuiUtil.ToolTip(MidiEditorOperationHelp.DrumTransposePreset);
+        ImUi.ToolTip(MidiEditorOperationHelp.DrumTransposePreset);
         ImGui.Checkbox("Auto-fix simultaneous hits (keep highest)##splitDrumsAutoEdit", ref state.AutoEditAfterSplit);
-        ImGuiUtil.ToolTip(MidiEditorOperationHelp.DrumAutoEdit);
+        ImUi.ToolTip(MidiEditorOperationHelp.DrumAutoEdit);
         ImGui.Checkbox("Create Drumkit Rest track for unmapped notes##splitDrumsRest", ref state.CreateRestTrack);
-        ImGuiUtil.ToolTip(MidiEditorOperationHelp.DrumRestTrack);
+        ImUi.ToolTip(MidiEditorOperationHelp.DrumRestTrack);
         ImGui.Checkbox("Move source drumkit tracks to end##splitDrumsMoveSource", ref state.MoveSourceTracksToEnd);
-        ImGuiUtil.ToolTip(MidiEditorOperationHelp.DrumMoveSource);
+        ImUi.ToolTip(MidiEditorOperationHelp.DrumMoveSource);
 
         ImGui.Spacing();
         ImGui.TextDisabled($"{validIndices.Length} selected drumkit track(s)");
@@ -125,7 +125,7 @@ public partial class MidiEditorWindow
 
         using (ImRaii.Disabled(validIndices.Length == 0))
         {
-            if (ImGuiUtil.SuccessButton("Apply##doSplitDrumkit"))
+            if (ImUi.ButtonStyled("Apply##doSplitDrumkit", ImUiTone.Success))
             {
                 var result = _editorCommandExecutor.Execute(
                     new SplitDrumkitTracksCommand(),
@@ -147,7 +147,7 @@ public partial class MidiEditorWindow
 
         ImGui.SameLine();
 
-        if (ImGuiUtil.DangerButton("Cancel##cancelSplitDrumkit"))
+        if (ImUi.ButtonStyled("Cancel##cancelSplitDrumkit", ImUiTone.Danger))
             ImGui.CloseCurrentPopup();
     }
 
@@ -168,7 +168,7 @@ public partial class MidiEditorWindow
         MidiEditorOperationHelp.DrawDescription(MidiEditorOperationHelp.DisassembleDrumkit);
 
         ImGui.Checkbox("Delete original drumkit tracks##disassembleDrumsDeleteOriginal", ref state.DeleteOriginalTracks);
-        ImGuiUtil.ToolTip(MidiEditorOperationHelp.DisassembleDrumkitDeleteOriginal);
+        ImUi.ToolTip(MidiEditorOperationHelp.DisassembleDrumkitDeleteOriginal);
 
         ImGui.Spacing();
         ImGui.TextDisabled($"{validIndices.Length} selected drumkit track(s)");
@@ -177,7 +177,7 @@ public partial class MidiEditorWindow
 
         using (ImRaii.Disabled(validIndices.Length == 0))
         {
-            if (ImGuiUtil.SuccessButton("Apply##doDisassembleDrumkit"))
+            if (ImUi.ButtonStyled("Apply##doDisassembleDrumkit", ImUiTone.Success))
             {
                 var result = _editorCommandExecutor.Execute(
                     new DisassembleDrumkitTracksCommand(),
@@ -196,7 +196,7 @@ public partial class MidiEditorWindow
 
         ImGui.SameLine();
 
-        if (ImGuiUtil.DangerButton("Cancel##cancelDisassembleDrumkit"))
+        if (ImUi.ButtonStyled("Cancel##cancelDisassembleDrumkit", ImUiTone.Danger))
             ImGui.CloseCurrentPopup();
     }
 
@@ -234,7 +234,7 @@ public partial class MidiEditorWindow
             var presetTargets = CreateEditorMidiMapProvider().GetDrumTransposeTargets(GetDrumTransposePreset(state.PresetIndex));
             state.TrackName = presetTargets[0].Category;
         }
-        ImGuiUtil.ToolTip(MidiEditorOperationHelp.DrumTransposePreset);
+        ImUi.ToolTip(MidiEditorOperationHelp.DrumTransposePreset);
 
         selectedPreset = GetDrumTransposePreset(state.PresetIndex);
         transposeTargets = CreateEditorMidiMapProvider().GetDrumTransposeTargets(selectedPreset);
@@ -250,13 +250,13 @@ public partial class MidiEditorWindow
         {
             state.TrackName = transposeTargets[state.TargetIndex].Category;
         }
-        ImGuiUtil.ToolTip(MidiEditorOperationHelp.TransposeToDrumTarget);
+        ImUi.ToolTip(MidiEditorOperationHelp.TransposeToDrumTarget);
 
         ImGui.SetNextItemWidth(220f);
         ImGui.InputText("Track name##transposeToDrumTrackName", ref state.TrackName, 128);
-        ImGuiUtil.ToolTip(MidiEditorOperationHelp.TransposeToDrumTrackName);
+        ImUi.ToolTip(MidiEditorOperationHelp.TransposeToDrumTrackName);
         ImGui.Checkbox("Delete original tracks##transposeToDrumDeleteOriginal", ref state.DeleteOriginalTracks);
-        ImGuiUtil.ToolTip(MidiEditorOperationHelp.TransposeToDrumDeleteOriginal);
+        ImUi.ToolTip(MidiEditorOperationHelp.TransposeToDrumDeleteOriginal);
 
         ImGui.Spacing();
         ImGui.TextDisabled($"{validIndices.Length} selected single-note track(s)");
@@ -265,7 +265,7 @@ public partial class MidiEditorWindow
 
         using (ImRaii.Disabled(validIndices.Length == 0))
         {
-            if (ImGuiUtil.SuccessButton("Apply##doTransposeSingleNoteTracksToDrumNote"))
+            if (ImUi.ButtonStyled("Apply##doTransposeSingleNoteTracksToDrumNote", ImUiTone.Success))
             {
                 var target = transposeTargets[state.TargetIndex];
                 var result = _editorCommandExecutor.Execute(
@@ -287,7 +287,7 @@ public partial class MidiEditorWindow
 
         ImGui.SameLine();
 
-        if (ImGuiUtil.DangerButton("Cancel##cancelTransposeSingleNoteTracksToDrumNote"))
+        if (ImUi.ButtonStyled("Cancel##cancelTransposeSingleNoteTracksToDrumNote", ImUiTone.Danger))
             ImGui.CloseCurrentPopup();
     }
 

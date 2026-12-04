@@ -21,7 +21,7 @@ public partial class PlaylistWindow
         ImGui.Text(Language.playlist_new_name);
         ImGui.InputTextWithHint("##NewPlaylistNameInput", Language.playlist_input_hint_name, ref _newPlaylistName, 100);
 
-        if (ImGuiUtil.PrimaryButton(Language.common_action_create))
+        if (ImUi.ButtonStyled(Language.common_action_create, ImUiTone.Primary))
         {
             if (!string.IsNullOrWhiteSpace(_newPlaylistName))
             {
@@ -33,7 +33,7 @@ public partial class PlaylistWindow
 
         ImGui.SameLine();
 
-        if (ImGuiUtil.DangerButton(Language.common_action_cancel))
+        if (ImUi.ButtonStyled(Language.common_action_cancel, ImUiTone.Danger))
         {
             ImGui.CloseCurrentPopup();
         }
@@ -53,7 +53,7 @@ public partial class PlaylistWindow
         ImGui.Text(Language.playlist_clear_desc);
         ImGui.Text(string.Format(Language.playlist_clear_count, PlaylistSongs.Count));
         ImGui.Spacing();
-        if (ImGuiUtil.DangerButton(Language.playlist_clear_btn))
+        if (ImUi.ButtonStyled(Language.playlist_clear_btn, ImUiTone.Danger))
         {
             if (ImGui.GetIO().KeyCtrl)
             {
@@ -64,7 +64,7 @@ public partial class PlaylistWindow
                 ImGui.CloseCurrentPopup();
             }
         }
-        ImGuiUtil.ToolTip(Language.common_tooltip_confirm);
+        ImUi.ToolTip(Language.common_tooltip_confirm);
 
         ImGui.SameLine();
         if (ImGui.Button(Language.common_action_cancel))
@@ -82,14 +82,14 @@ public partial class PlaylistWindow
 
         ImGui.InputTextWithHint("##EditPlaylistNameInput", Language.playlist_input_hint_name, ref _editPlaylistName, 100);
 
-        if (ImGuiUtil.SuccessButton($"{Language.common_action_save}##SavePlaylistRename"))
+        if (ImUi.ButtonStyled($"{Language.common_action_save}##SavePlaylistRename", ImUiTone.Success))
         {
             _ = RenameSelectedPlaylistAsync(_editPlaylistName);
             ImGui.CloseCurrentPopup();
         }
 
         ImGui.SameLine();
-        if (ImGuiUtil.DangerButton($"{Language.common_action_cancel}##CancelPlaylistRename"))
+        if (ImUi.ButtonStyled($"{Language.common_action_cancel}##CancelPlaylistRename", ImUiTone.Danger))
             ImGui.CloseCurrentPopup();
     }
 

@@ -24,11 +24,11 @@ public sealed class InterfaceSettingsWidget : Widget
         // Main window info
         if (ImGui.Checkbox(Language.setting_interface_show_now_playing, ref cfg.showNowPlayingInfo))
             _plugin.IpcProvider.SyncAllSettings();
-        ImGuiUtil.ToolTip(Language.setting_interface_show_now_playing);
+        ImUi.ToolTip(Language.setting_interface_show_now_playing);
 
         if (ImGui.Checkbox(Language.setting_interface_hide_player_info, ref cfg.hidePlayerInformationFromUi))
             _plugin.IpcProvider.SyncAllSettings();
-        ImGuiUtil.ToolTip(Language.setting_interface_hide_player_info);
+        ImUi.ToolTip(Language.setting_interface_hide_player_info);
 
         if (ImGui.Checkbox(Language.setting_general_show_server_bar_icon, ref cfg.ShowServerBarIcon))
         {
@@ -78,15 +78,15 @@ public sealed class InterfaceSettingsWidget : Widget
         // Row counts
         ImGui.Text(Language.setting_perf_playlist_rows);
         ImGui.SetNextItemWidth(ImGui.GetFrameHeight() * 4f);
-        if (ImGuiUtil.InputIntWithReset("##PlaylistMaxRows", ref cfg.PlaylistMaxVisibleRows, 1, () => 15))
+        if (ImUi.InputIntWithReset("##PlaylistMaxRows", ref cfg.PlaylistMaxVisibleRows, 1, () => 15))
             cfg.PlaylistMaxVisibleRows = Math.Clamp(cfg.PlaylistMaxVisibleRows, 1, 20);
-        ImGuiUtil.ToolTip(Language.setting_perf_playlist_rows_tooltip);
+        ImUi.ToolTip(Language.setting_perf_playlist_rows_tooltip);
 
         ImGui.Text(Language.setting_perf_track_selection_rows);
         ImGui.SetNextItemWidth(ImGui.GetFrameHeight() * 4f);
-        if (ImGuiUtil.InputIntWithReset("##TrackMaxRows", ref cfg.TrackSelectionMaxVisibleRows, 1, () => 8))
+        if (ImUi.InputIntWithReset("##TrackMaxRows", ref cfg.TrackSelectionMaxVisibleRows, 1, () => 8))
             cfg.TrackSelectionMaxVisibleRows = Math.Clamp(cfg.TrackSelectionMaxVisibleRows, 1, 20);
-        ImGuiUtil.ToolTip(Language.setting_perf_track_selection_rows_tooltip);
+        ImUi.ToolTip(Language.setting_perf_track_selection_rows_tooltip);
 
         ImGui.Spacing();
         ImGui.Separator();
@@ -105,9 +105,9 @@ public sealed class InterfaceSettingsWidget : Widget
             ImGui.Spacing();
             ImGui.Spacing();
 
-            if (ImGuiUtil.PrimaryIconButton(FontAwesomeIcon.Plus, "##BtnAddPinnedFolder", Language.common_action_add_folder))
+            if (ImUi.IconButtonStyled(FontAwesomeIcon.Plus, ImUiTone.Primary, "##BtnAddPinnedFolder", Language.common_action_add_folder))
                 AddPinnedFolderDialog();
-            ImGuiUtil.HelpMarker(Language.setting_perf_pinned_folder_tooltip);
+            ImUi.HelpMarker(Language.setting_perf_pinned_folder_tooltip);
 
             ImGui.Spacing();
             ImGui.Spacing();
@@ -170,11 +170,11 @@ public sealed class InterfaceSettingsWidget : Widget
                     }
 
                     ImGui.TableNextColumn();
-                    if (ImGuiUtil.IconButton(FontAwesomeIcon.FolderOpen, $"##OpenPinned_{i}", Language.common_action_open_folder))
+                    if (ImUi.IconButton(FontAwesomeIcon.FolderOpen, $"##OpenPinned_{i}", Language.common_action_open_folder))
                         WindowsApi.OpenFolder(cfg.PinnedImportFolders[i]);
 
                     ImGui.SameLine();
-                    if (ImGuiUtil.DangerIconButton(FontAwesomeIcon.TrashAlt, $"##RemovePinned_{i}", Language.common_tooltip_confirm))
+                    if (ImUi.IconButtonStyled(FontAwesomeIcon.TrashAlt, ImUiTone.Danger, $"##RemovePinned_{i}", Language.common_tooltip_confirm))
                     {
                         if (ImGui.GetIO().KeyCtrl)
                         {

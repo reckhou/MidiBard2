@@ -41,6 +41,6 @@ public partial class MainWindow
             Plugin.InstrumentSwitcher.SwitchToContinue(0);
             Plugin.MidiPlayerControl.Pause();
         }
-        ImGuiUtil.ToolTip(Language.setting_perf_instrument_tooltip);
+        ImUi.ToolTip(Language.setting_perf_instrument_tooltip);
     }
 }

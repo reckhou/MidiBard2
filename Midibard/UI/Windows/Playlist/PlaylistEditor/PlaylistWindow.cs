@@ -52,14 +52,13 @@ public partial class PlaylistWindow : ThemedWindow
     private readonly SongImportHelper _importHelper;
 
     // Components
-    private readonly ImGuiMessageDisplay _messageDisplay = new();
+    private readonly MessageBanner _messageDisplay = new();
 
     // Per-column filters
     private string _filterName = string.Empty;
     private string _filterArtist = string.Empty;
     private string _filterYear = string.Empty;
     private string _filterTags = string.Empty;
-    private readonly ImGuiComboSearch _filterTagsCombo = new();
     private string _filterComments = string.Empty;
     private string _filterFilePath = string.Empty;
     // 0 = all, 1 = played only, 2 = not played

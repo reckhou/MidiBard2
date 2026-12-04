@@ -70,7 +70,7 @@ public partial class MainWindow : ThemedWindow
         var ensembleRunning = AgentPerformanceMetronome.IsEnsembleModeRunning;
         if (Plugin.InputDeviceManager.IsListeningForEvents)
         {
-            ImGuiUtil.DrawColoredBanner(Language.main_status_listening_midi_device + InputDeviceManager.CurrentInputDevice.DeviceName(), Style.Colors.Violet);
+            ImUi.DrawColoredBanner(Language.main_status_listening_midi_device + InputDeviceManager.CurrentInputDevice.DeviceName(), Style.Colors.Violet);
         }
 
         DrawCurrentPlaylist();
@@ -123,7 +123,7 @@ public partial class MainWindow : ThemedWindow
         {
             AvailableClickthrough = false,
             Icon = Plugin.Config.miniPlayer ? FontAwesomeIcon.ExpandAlt : FontAwesomeIcon.CompressAlt,
-            ShowTooltip = () => ImGuiUtil.ToolTip(Language.main_btn_mini_player),
+            ShowTooltip = () => ImUi.ToolTip(Language.main_btn_mini_player),
             Click = _ =>
             {
                 Plugin.Config.miniPlayer = !Plugin.Config.miniPlayer;
@@ -137,7 +137,7 @@ public partial class MainWindow : ThemedWindow
             {
                 AvailableClickthrough = false,
                 Icon = FontAwesomeIcon.Cog,
-                ShowTooltip = () => ImGuiUtil.ToolTip(Language.window_settings),
+                ShowTooltip = () => ImUi.ToolTip(Language.window_settings),
                 Click = _ => Plugin.Windows.Toggle<SettingsWindow>()
             });
         }
@@ -147,7 +147,7 @@ public partial class MainWindow : ThemedWindow
             AvailableClickthrough = false,
             Icon = FontAwesomeIcon.Heart,
             IconColor = Style.Colors.Red,
-            ShowTooltip = () => ImGuiUtil.ToolTip("Discord"),
+            ShowTooltip = () => ImUi.ToolTip("Discord"),
             Click = _ => WindowsApi.OpenUrl("https://discord.gg/ejGt2mXHJM")
         });
 
@@ -158,7 +158,7 @@ public partial class MainWindow : ThemedWindow
             Icon = FontAwesomeIcon.Bug,
             IconColor = Style.Colors.Green,
             // Priority = int.MinValue,
-            ShowTooltip = () => ImGuiUtil.ToolTip("Debug"),
+            ShowTooltip = () => ImUi.ToolTip("Debug"),
             Click = _ => Plugin.Windows.Toggle<DebugWindow>()
         });
 #endif

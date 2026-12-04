@@ -78,7 +78,7 @@ internal partial class EnsembleManager
         _heartbeatSyncTargetEntityId = targetEntityId;
         _heartbeatSyncArmed = true;
         DalamudApi.PluginLog.Information($"[HeartbeatSync] Armed - target={targetEntityId}");
-        // ImGuiUtil.AddNotification(NotificationType.Info, "[MidiBard] Heartbeat sync armed - waiting for next beat...");
+        // DalamudApi.ShowNotification("[MidiBard] Heartbeat sync armed - waiting for next beat...", NotificationType.Info, 5000);
     }
 
     public void DisarmHeartbeatSync()

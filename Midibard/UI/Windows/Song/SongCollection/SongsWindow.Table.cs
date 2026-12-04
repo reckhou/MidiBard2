@@ -74,7 +74,7 @@ public partial class SongsWindow
             else
                 ClearSongsSelection();
         }
-        ImGuiUtil.ToolTip(Language.songs_tooltip_select_all);
+        ImUi.ToolTip(Language.songs_tooltip_select_all);
 
         ImGui.TableNextColumn();
         ImGui.Text("#");
@@ -182,13 +182,13 @@ public partial class SongsWindow
             ImGui.SameLine(0, 0);
             ImGui.Text(Language.common_label_tags);
             ImGui.SetNextItemWidth(-1);
-            if (_filterTagsCombo.Draw("##filterTags", _availableTagNames, ref _filterTags, 10))
+            if (ImUi.SearchCombo("##filterTags", _availableTagNames, ref _filterTags, maxVisible: 10))
                 Search();
             if (!string.IsNullOrEmpty(_filterTags))
             {
                 ImGui.SameLine();
                 ImGui.SetNextItemWidth(-1);
-                if (ImGuiUtil.DangerIconButton(FontAwesomeIcon.Times, "##ClearTagFilter", Language.common_tooltip_clear_filter))
+                if (ImUi.IconButtonStyled(FontAwesomeIcon.Times, ImUiTone.Danger, "##ClearTagFilter", Language.common_tooltip_clear_filter))
                 {
                     _filterTags = string.Empty;
                     Search();
@@ -278,7 +278,7 @@ public partial class SongsWindow
 
             // Actions column - always visible
             ImGui.TableNextColumn();
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.TrashAlt, $"##DeleteSongBtn_{songIndex}", Language.common_tooltip_confirm))
+            if (ImUi.IconButton(FontAwesomeIcon.TrashAlt, $"##DeleteSongBtn_{songIndex}", Language.common_tooltip_confirm))
             {
                 if (ImGui.GetIO().KeyCtrl)
                 {
@@ -287,7 +287,7 @@ public partial class SongsWindow
             }
 
             ImGui.SameLine();
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Edit, $"##EditSongBtn_{songIndex}", Language.common_action_edit))
+            if (ImUi.IconButton(FontAwesomeIcon.Edit, $"##EditSongBtn_{songIndex}", Language.common_action_edit))
             {
                 Plugin.Windows.Get<SongEditWindow>().EditSong(song.Id);
             }
@@ -298,7 +298,7 @@ public partial class SongsWindow
                 // ImGui.Text($"({song.Id}) ");
                 // ImGui.SameLine();
                 if (ImGui.Selectable($"{song.Name}##Song_{song.Id}", false)) { }
-                ImGuiUtil.ToolTip(song.FilePath);
+                ImUi.ToolTip(song.FilePath);
                 ImGui.OpenPopupOnItemClick("##SWSongContextMenu", ImGuiPopupFlags.MouseButtonRight);
             }
 

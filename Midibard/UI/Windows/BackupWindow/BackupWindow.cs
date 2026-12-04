@@ -21,7 +21,7 @@ public class BackupWindow : ThemedWindow
 
     private Plugin Plugin { get; }
 
-    private readonly ImGuiMessageDisplay _messageDisplay = new();
+    private readonly MessageBanner _messageDisplay = new();
     private List<BackupInfo> _backups = new();
 
     // Long-running database operation (create / restore): disables the window meanwhile.
@@ -110,11 +110,11 @@ public class BackupWindow : ThemedWindow
         }
 
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Folder, "##BtnPickBackupFolder", Language.backup_pick_folder, size: Style.Dimensions.ButtonLarge))
+        if (ImUi.IconButton(FontAwesomeIcon.Folder, "##BtnPickBackupFolder", Language.backup_pick_folder, size: Style.Dimensions.ButtonLarge))
             _ = PickFolderAsync();
 
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.FolderOpen, "##BtnOpenBackupFolder", Language.common_action_open_folder, size: Style.Dimensions.ButtonLarge))
+        if (ImUi.IconButton(FontAwesomeIcon.FolderOpen, "##BtnOpenBackupFolder", Language.common_action_open_folder, size: Style.Dimensions.ButtonLarge))
             WindowsApi.OpenFolder(Plugin.Config.DefaultBackupFolder);
 
         var backupOnInit = Plugin.Config.BackupOnInit;
@@ -123,7 +123,7 @@ public class BackupWindow : ThemedWindow
             Plugin.Config.BackupOnInit = backupOnInit;
             Plugin.IpcProvider.SyncAllSettings();
         }
-        ImGuiUtil.HelpMarker(Language.backup_auto_on_startup_tooltip);
+        ImUi.HelpMarker(Language.backup_auto_on_startup_tooltip);
     }
 
     private void DrawRetentionSection()
@@ -151,7 +151,7 @@ public class BackupWindow : ThemedWindow
             cfg.BackupDailyRetentionDays = Math.Clamp(days, 0, 365);
             Plugin.IpcProvider.SyncAllSettings();
         }
-        ImGuiUtil.HelpMarker(Language.backup_retention_tooltip);
+        ImUi.HelpMarker(Language.backup_retention_tooltip);
 
         // Cleanup is never applied while typing (lowering the count would delete immediately):
         // show what would be removed and let the user apply it explicitly.
@@ -166,7 +166,7 @@ public class BackupWindow : ThemedWindow
                 BackupService.ApplyRetention(cfg.DefaultBackupFolder, cfg.MaxBackupCount, cfg.BackupDailyRetentionDays);
                 ReloadBackups();
             }
-            ImGuiUtil.ToolTip(Language.common_tooltip_confirm);
+            ImUi.ToolTip(Language.common_tooltip_confirm);
         }
     }
 
@@ -178,10 +178,10 @@ public class BackupWindow : ThemedWindow
         ImGui.SameLine();
         if (ImGui.Button(Language.backup_import + "##ImportBackupBtn"))
             PickImportFile();
-        ImGuiUtil.ToolTip(Language.backup_import_tooltip);
+        ImUi.ToolTip(Language.backup_import_tooltip);
 
         ImGui.SameLine(ImGui.GetContentRegionAvail().X + ImGui.GetCursorPosX() - Style.Dimensions.ButtonLarge.X);
-        if (ImGuiUtil.SuccessIconButton(FontAwesomeIcon.Sync, "##RefreshBackupList", Language.backup_refresh))
+        if (ImUi.IconButtonStyled(FontAwesomeIcon.Sync, ImUiTone.Success, "##RefreshBackupList", Language.backup_refresh))
         {
             ReloadBackups();
             RefreshCurrentSummary();
@@ -225,7 +225,7 @@ public class BackupWindow : ThemedWindow
                     ImGuiSelectableFlags.SpanAllColumns | ImGuiSelectableFlags.AllowItemOverlap))
                 SelectBackup(backup.FullName);
             if (ImGui.IsItemHovered())
-                ImGuiUtil.ToolTip(backup.Name);
+                ImUi.ToolTip(backup.Name);
 
             ImGui.TableNextColumn();
             ImGui.TextUnformatted(KindLabel(backup.Kind));
@@ -234,17 +234,17 @@ public class BackupWindow : ThemedWindow
             ImGui.TextDisabled(FormatFileSize(backup.Length));
 
             ImGui.TableNextColumn();
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Thumbtack, "##pin",
+            if (ImUi.IconButton(FontAwesomeIcon.Thumbtack, "##pin",
                     backup.Pinned ? Language.backup_unpin : Language.backup_pin,
                     color: backup.Pinned ? Style.Colors.Yellow : Style.Colors.Gray))
                 TogglePin(backup);
 
             ImGui.SameLine();
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Undo, "##restore", Language.backup_restore))
+            if (ImUi.IconButton(FontAwesomeIcon.Undo, "##restore", Language.backup_restore))
                 RequestRestore(backup.FullName, external: false);
 
             ImGui.SameLine();
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.TrashAlt, "##delete", Language.common_tooltip_confirm)
+            if (ImUi.IconButton(FontAwesomeIcon.TrashAlt, "##delete", Language.common_tooltip_confirm)
                 && ImGui.GetIO().KeyCtrl)
                 DeleteBackup(backup.FullName);
         }

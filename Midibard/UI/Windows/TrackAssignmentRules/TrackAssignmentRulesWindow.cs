@@ -97,7 +97,7 @@ public class TrackAssignmentRulesWindow : ThemedWindow
         {
             ImGui.TextColored(Style.Colors.GrassGreen, "Global Capture Rules");
             ImGui.SameLine();
-            ImGuiUtil.HelpMarker("""
+            ImUi.HelpMarker("""
                 Global rules run after per-member rules and use capture groups
                 to dynamically group tracks by a shared key (e.g. a letter suffix).
 
@@ -190,7 +190,7 @@ public class TrackAssignmentRulesWindow : ThemedWindow
 
     private void DrawToolbar()
     {
-        if (ImGuiUtil.PrimaryIconButton(FontAwesomeIcon.Plus, "##TAAddRuleBtn", "Add New Rule", size: Style.Dimensions.ButtonLarge))
+        if (ImUi.IconButtonStyled(FontAwesomeIcon.Plus, ImUiTone.Primary, "##TAAddRuleBtn", "Add New Rule", size: Style.Dimensions.ButtonLarge))
         {
             BeginAddRule();
             ImGui.OpenPopup("##TAEditRulePopup");
@@ -270,7 +270,7 @@ public class TrackAssignmentRulesWindow : ThemedWindow
                     ImGui.EndDragDropTarget();
                 }
             }
-            ImGuiUtil.ToolTip("Drag to reorder");
+            ImUi.ToolTip("Drag to reorder");
 
             ImGui.TableNextColumn();
             var patternText = string.IsNullOrWhiteSpace(rule.Pattern) ? "(no pattern)" : $"/{rule.Pattern}/";
@@ -299,14 +299,14 @@ public class TrackAssignmentRulesWindow : ThemedWindow
             }
 
             ImGui.TableNextColumn();
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Edit, $"##TAEditRule_{i}", "Edit"))
+            if (ImUi.IconButton(FontAwesomeIcon.Edit, $"##TAEditRule_{i}", "Edit"))
             {
                 BeginEditRule(i, rule);
                 ImGui.OpenPopup("##TAEditRulePopup");
             }
 
             ImGui.SameLine();
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.TrashAlt, $"##TADelRule_{i}", Language.common_tooltip_confirm))
+            if (ImUi.IconButton(FontAwesomeIcon.TrashAlt, $"##TADelRule_{i}", Language.common_tooltip_confirm))
             {
                 if (ImGui.GetIO().KeyCtrl)
                 {
@@ -340,7 +340,7 @@ public class TrackAssignmentRulesWindow : ThemedWindow
 
         ImGui.Text("Label");
         ImGui.SameLine();
-        ImGuiUtil.HelpMarker("Short description shown in the rules list. Optional.");
+        ImUi.HelpMarker("Short description shown in the rules list. Optional.");
         ImGui.SetNextItemWidth(-1);
         ImGui.InputTextWithHint("##TAEL", "e.g. Letter group", ref _editLabel, 100);
 
@@ -350,7 +350,7 @@ public class TrackAssignmentRulesWindow : ThemedWindow
         ImGui.SameLine();
         if (_isGlobalMode)
         {
-            ImGuiUtil.HelpMarker("""
+            ImUi.HelpMarker("""
                 Pattern matched against the track name.
 
                 For Group by Capture, use a capture group ( ) to extract
@@ -367,7 +367,7 @@ public class TrackAssignmentRulesWindow : ThemedWindow
         }
         else
         {
-            ImGuiUtil.HelpMarker("""
+            ImUi.HelpMarker("""
                 Pattern matched against the track name.
                 All matching tracks are assigned to this member.
 
@@ -396,7 +396,7 @@ public class TrackAssignmentRulesWindow : ThemedWindow
             ImGuiHelpers.ScaledDummy(0, 4);
             ImGui.Text("Mode");
             ImGui.SameLine();
-            ImGuiUtil.HelpMarker("""
+            ImUi.HelpMarker("""
         Group by Capture: tracks sharing the same captured value
         (e.g. the same letter) are assigned to the same player slot.
         Player slots are allocated in order of first appearance.
@@ -414,7 +414,7 @@ public class TrackAssignmentRulesWindow : ThemedWindow
                 ImGuiHelpers.ScaledDummy(0, 4);
                 ImGui.Text("Scope");
                 ImGui.SameLine();
-                ImGuiUtil.HelpMarker("""
+                ImUi.HelpMarker("""
             Global: a track can join an existing group at any position
             in the list, even after unrelated tracks appear in between.
               e.g.

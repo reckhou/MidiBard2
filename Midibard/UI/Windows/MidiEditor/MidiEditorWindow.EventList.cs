@@ -31,7 +31,7 @@ public partial class MidiEditorWindow
 
                 ImGui.SameLine();
 
-                if (ImGuiUtil.IconButton(FontAwesomeIcon.Filter, "##evFilter", MidiEditorOperationHelp.EventFilterTypes,
+                if (ImUi.IconButton(FontAwesomeIcon.Filter, "##evFilter", MidiEditorOperationHelp.EventFilterTypes,
                     size: Style.Dimensions.ButtonLarge))
                     QueuePopup("##EventFilterPopup");
             }
@@ -113,7 +113,7 @@ public partial class MidiEditorWindow
                 ClearEventSelection();
             }
         }
-        ImGuiUtil.ToolTip(MidiEditorOperationHelp.EventSelectAll);
+        ImUi.ToolTip(MidiEditorOperationHelp.EventSelectAll);
 
         ImGui.TableNextColumn();
         ImGui.Text("Time");
@@ -134,11 +134,11 @@ public partial class MidiEditorWindow
         // Batch action bar - visible only when events are selected
         if (_selectedEventIndices.Count > 0)
         {
-            if (ImGuiUtil.PrimaryIconButton(FontAwesomeIcon.Eraser, "##clearEvSel", MidiEditorOperationHelp.EventClearSelection))
+            if (ImUi.IconButtonStyled(FontAwesomeIcon.Eraser, ImUiTone.Primary, "##clearEvSel", MidiEditorOperationHelp.EventClearSelection))
                 ClearEventSelection();
 
             ImGui.SameLine();
-            if (ImGuiUtil.DangerIconButton(FontAwesomeIcon.Trash, "##batchDelEvs",
+            if (ImUi.IconButtonStyled(FontAwesomeIcon.Trash, ImUiTone.Danger, "##batchDelEvs",
                 MidiEditorOperationHelp.EventDeleteSelected))
             {
                 if (ImGui.GetIO().KeyCtrl)
@@ -236,7 +236,7 @@ public partial class MidiEditorWindow
                 CenterPreviewViewOnTime(timeSec, _pianoRollWidthCache);
             }
         }
-        ImGuiUtil.ToolTip(MidiEditorOperationHelp.EventScrollTo);
+        ImUi.ToolTip(MidiEditorOperationHelp.EventScrollTo);
 
         // Value
         ImGui.TableNextColumn();
@@ -248,7 +248,7 @@ public partial class MidiEditorWindow
         var isOther = ev.Category == MidiEventFilter.Other || ev.Category == MidiEventFilter.TimeSignature;
         using (ImRaii.Disabled(isOther))
         {
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Edit, "##editEv",
+            if (ImUi.IconButton(FontAwesomeIcon.Edit, "##editEv",
                 isOther ? MidiEditorOperationHelp.EventEditUnavailable : MidiEditorOperationHelp.EventEdit))
             {
                 _editingEvent = ev;
@@ -259,7 +259,7 @@ public partial class MidiEditorWindow
 
         ImGui.SameLine();
 
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Trash, "##delEv", MidiEditorOperationHelp.EventDelete))
+        if (ImUi.IconButton(FontAwesomeIcon.Trash, "##delEv", MidiEditorOperationHelp.EventDelete))
         {
             if (ImGui.GetIO().KeyCtrl)
             {
@@ -344,7 +344,7 @@ public partial class MidiEditorWindow
 
         ImGui.Spacing();
 
-        if (ImGuiUtil.SuccessButton("Save##saveEv"))
+        if (ImUi.ButtonStyled("Save##saveEv", ImUiTone.Success))
         {
             var eventIndex = CurrentEvents?.IndexOf(_editingEvent) ?? -1;
             var result = _editorCommandExecutor.Execute(
@@ -368,7 +368,7 @@ public partial class MidiEditorWindow
 
         ImGui.SameLine();
 
-        if (ImGuiUtil.DangerButton("Cancel##cancelEv"))
+        if (ImUi.ButtonStyled("Cancel##cancelEv", ImUiTone.Danger))
         {
             _editingEvent = null;
             ImGui.CloseCurrentPopup();

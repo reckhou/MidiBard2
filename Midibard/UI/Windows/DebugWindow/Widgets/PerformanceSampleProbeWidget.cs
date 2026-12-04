@@ -42,14 +42,14 @@ public sealed class PerformanceSampleProbeWidget : Widget
         ImGui.SameLine();
         using (ImRaii.Disabled(entries.Count == 0))
         {
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Trash, "##PerfSampleClear", "Clear captures"))
+            if (ImUi.IconButton(FontAwesomeIcon.Trash, "##PerfSampleClear", "Clear captures"))
                 probe.Clear();
         }
 
         ImGui.SameLine();
         using (ImRaii.Disabled(entries.Count == 0))
         {
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Clipboard, "##PerfSampleCopyRows", "Copy source rows"))
+            if (ImUi.IconButton(FontAwesomeIcon.Clipboard, "##PerfSampleCopyRows", "Copy source rows"))
                 ImGui.SetClipboardText(probe.BuildSourceRows());
         }
 

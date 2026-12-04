@@ -99,7 +99,7 @@ public class DebugWindow : ThemedWindow
         {
             using (ImRaii.Child("##DebugContent", new Vector2(0, -ImGui.GetFrameHeightWithSpacing())))
             {
-                ImGuiUtil.DrawColoredBanner(_widgetManager.Current!.Title, Style.Components.ButtonBlueHovered);
+                ImUi.DrawColoredBanner(_widgetManager.Current!.Title, Style.Components.ButtonBlueHovered);
 
                 ImGui.Spacing();
 

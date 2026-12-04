@@ -70,7 +70,7 @@ internal sealed class OnlineLibraryService : IDisposable
             _ = _plugin.PlaylistManager.AddSongsAsync([path]);
         }).ConfigureAwait(false);
 
-        ImGuiUtil.AddNotification(NotificationType.Success, $"Downloaded {Path.GetFileName(path)}");
+        DalamudApi.ShowNotification($"Downloaded {Path.GetFileName(path)}", NotificationType.Success, 5000);
     });
 
     public void Dispose()
@@ -128,7 +128,7 @@ internal sealed class OnlineLibraryService : IDisposable
             catch (Exception e)
             {
                 DalamudApi.PluginLog.Warning(e, "[OnlineLibrary] {0} failed", operation);
-                ImGuiUtil.AddNotification(NotificationType.Error, $"{operation} failed: {e.Message}");
+                DalamudApi.ShowNotification($"{operation} failed: {e.Message}", NotificationType.Error, 5000);
             }
         }, ct);
     }

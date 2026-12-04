@@ -39,9 +39,9 @@ public class InstrumentCompensationWindow : ThemedWindow
         }
 
         if (!hasCurrentSong)
-            ImGuiUtil.ToolTip("No song loaded");
+            ImUi.ToolTip("No song loaded");
         else
-            ImGuiUtil.ToolTip($"Save to:\n{Plugin.MidiFileConfigManager.GetMidiConfigFileInfo(filePath).FullName}");
+            ImUi.ToolTip($"Save to:\n{Plugin.MidiFileConfigManager.GetMidiConfigFileInfo(filePath).FullName}");
 
         ImGui.SameLine();
 
@@ -57,7 +57,7 @@ public class InstrumentCompensationWindow : ThemedWindow
             }
         }
 
-        ImGuiUtil.ToolTip(isPerSongActive
+        ImUi.ToolTip(isPerSongActive
             ? "Clear per-song override and revert to global values"
             : "Reset global values to defaults");
 
@@ -66,7 +66,7 @@ public class InstrumentCompensationWindow : ThemedWindow
             ImGui.SameLine();
             using (ImRaii.PushColor(ImGuiCol.Text, Style.Components.ButtonBlueNormal))
                 ImGui.Text("[Per-song override active]");
-            ImGuiUtil.ToolTip("Values loaded from this song's JSON file.\nEdits apply to the per-song override.\nUse 'Save to song file' to persist changes.");
+            ImUi.ToolTip("Values loaded from this song's JSON file.\nEdits apply to the per-song override.\nUse 'Save to song file' to persist changes.");
         }
 
         ImGui.Separator();
@@ -130,7 +130,6 @@ public class InstrumentCompensationWindow : ThemedWindow
 
         config.InstrumentCompensation = dict.Count > 0 ? dict : null;
         Plugin.MidiFileConfigManager.Save(config, filePath);
-        ImGuiUtil.AddNotification(NotificationType.Success,
-            dict.Count > 0 ? $"Compensation saved ({dict.Count} override(s))." : "Compensation cleared from song file.");
+        DalamudApi.ShowNotification(dict.Count > 0 ? $"Compensation saved ({dict.Count} override(s))." : "Compensation cleared from song file.", NotificationType.Success, 5000);
     }
 }

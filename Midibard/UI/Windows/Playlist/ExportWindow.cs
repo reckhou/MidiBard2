@@ -27,7 +27,7 @@ public class ExportWindow : ThemedWindow
     private readonly ExportOptions _options = new();
 
     // Feedback
-    private readonly ImGuiMessageDisplay _messageDisplay = new();
+    private readonly MessageBanner _messageDisplay = new();
 
     public ExportWindow(Plugin plugin) : base($"{Plugin.Name} Export###ExportWindow")
     {

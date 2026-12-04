@@ -21,7 +21,7 @@ public sealed partial class RemoteControlSettingsWidget
                 plugin.RefreshTunnelService();
             }
         }
-        ImGuiUtil.HelpMarker(Language.setting_tunnel_enable_tooltip);
+        ImUi.HelpMarker(Language.setting_tunnel_enable_tooltip);
 
         if (!cfg.RemoteControlEnabled)
         {
@@ -44,7 +44,7 @@ public sealed partial class RemoteControlSettingsWidget
             return;
 
         ImGui.Text(Language.setting_tunnel_command_label);
-        ImGuiUtil.HelpMarker(Language.setting_tunnel_command_tooltip);
+        ImUi.HelpMarker(Language.setting_tunnel_command_tooltip);
 
         var tunnelCmd = cfg.TunnelCommand ?? string.Empty;
         ImGui.SetNextItemWidth(ImGui.GetContentRegionAvail().X);

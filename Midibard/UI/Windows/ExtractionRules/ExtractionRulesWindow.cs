@@ -36,7 +36,7 @@ public class ExtractionRulesWindow : ThemedWindow
     private List<(ExtractionField Field, string Value, string RuleLabel)>? _testResults;
     private string _testError = string.Empty;
 
-    private readonly ImGuiMessageDisplay _messageDisplay = new();
+    private readonly MessageBanner _messageDisplay = new();
 
     private static readonly ExtractionField[] FieldValues = Enum.GetValues<ExtractionField>();
     private static readonly string[] FieldNames = Enum.GetNames<ExtractionField>();
@@ -132,7 +132,7 @@ public class ExtractionRulesWindow : ThemedWindow
 
     private void DrawToolbar()
     {
-        if (ImGuiUtil.PrimaryIconButton(FontAwesomeIcon.Plus, "##AddRuleBtn", "Add New Rule", size: Style.Dimensions.ButtonLarge))
+        if (ImUi.IconButtonStyled(FontAwesomeIcon.Plus, ImUiTone.Primary, "##AddRuleBtn", "Add New Rule", size: Style.Dimensions.ButtonLarge))
         {
             BeginAddRule();
             ImGui.OpenPopup("##EditRulePopup");
@@ -232,14 +232,14 @@ public class ExtractionRulesWindow : ThemedWindow
 
             // Actions
             ImGui.TableNextColumn();
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Edit, $"##EditRule_{i}", "Edit"))
+            if (ImUi.IconButton(FontAwesomeIcon.Edit, $"##EditRule_{i}", "Edit"))
             {
                 BeginEditRule(i, rule);
                 ImGui.OpenPopup("##EditRulePopup");
             }
 
             ImGui.SameLine();
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.TrashAlt, $"##DelRule_{i}", Language.common_tooltip_confirm))
+            if (ImUi.IconButton(FontAwesomeIcon.TrashAlt, $"##DelRule_{i}", Language.common_tooltip_confirm))
             {
                 if (ImGui.GetIO().KeyCtrl)
                 {
@@ -282,7 +282,7 @@ public class ExtractionRulesWindow : ThemedWindow
 
         // Label
         ImGui.Text("Label");
-        ImGuiUtil.HelpMarker("Short description shown in the rules list. Optional.");
+        ImUi.HelpMarker("Short description shown in the rules list. Optional.");
         ImGui.SetNextItemWidth(-1);
         ImGui.InputTextWithHint("##EL", "e.g. Artist before dash", ref _editLabel, 100);
 
@@ -301,7 +301,7 @@ public class ExtractionRulesWindow : ThemedWindow
 
         // Output format
         ImGui.Text("Output Format");
-        ImGuiUtil.HelpMarker("Regex replacement: $1 = first capture group, $0 = full match.");
+        ImUi.HelpMarker("Regex replacement: $1 = first capture group, $0 = full match.");
         ImGui.SetNextItemWidth(-1);
         ImGui.InputTextWithHint("##EO", "$1", ref _editOutputFormat, 50);
 
@@ -315,7 +315,7 @@ public class ExtractionRulesWindow : ThemedWindow
         {
             ImGuiHelpers.ScaledDummy(0, 4);
             ImGui.Text("Separator");
-            ImGuiUtil.HelpMarker("Split the result into multiple tag names by this string. Leave empty for a single tag.");
+            ImUi.HelpMarker("Split the result into multiple tag names by this string. Leave empty for a single tag.");
             ImGui.SameLine();
             ImGui.SetNextItemWidth(-1);
             ImGui.InputTextWithHint("##ES", @"e.g. "","" or "" """, ref _editSeparator, 10);
@@ -324,7 +324,7 @@ public class ExtractionRulesWindow : ThemedWindow
         // Sanitize
         ImGuiHelpers.ScaledDummy(0, 4);
         ImGui.Text("Sanitize Find");
-        ImGuiUtil.HelpMarker("Optional regex find pattern applied to the captured value.");
+        ImUi.HelpMarker("Optional regex find pattern applied to the captured value.");
         ImGui.SetNextItemWidth(-1);
         ImGui.InputTextWithHint("##ESN", @"e.g. \s*-\s*v\d+$", ref _editSanitizePattern, 200);
         if (!string.IsNullOrEmpty(_editSanitizePatternError))
@@ -334,7 +334,7 @@ public class ExtractionRulesWindow : ThemedWindow
 
         ImGuiHelpers.ScaledDummy(0, 4);
         ImGui.Text("Sanitize Replace By");
-        ImGuiUtil.HelpMarker("Replacement text for Sanitize Find. Leave empty to remove matches.");
+        ImUi.HelpMarker("Replacement text for Sanitize Find. Leave empty to remove matches.");
         ImGui.SetNextItemWidth(-1);
         ImGui.InputTextWithHint("##ESR", @"e.g. "" """, ref _editSanitizeReplacement, 50);
 

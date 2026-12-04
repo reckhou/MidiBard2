@@ -20,13 +20,13 @@ public partial class PlaylistWindow
     {
         using (ImRaii.Group())
         {
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Plus, "##PlaylistImportFileBtn", Language.main_btn_import_file, size: Style.Dimensions.ButtonLarge))
+            if (ImUi.IconButton(FontAwesomeIcon.Plus, "##PlaylistImportFileBtn", Language.main_btn_import_file, size: Style.Dimensions.ButtonLarge))
             {
                 RunImportFileTask();
             }
 
             ImGui.SameLine();
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.FolderOpen, "##PlaylistImportFolderBtn", Language.main_btn_import_folder, size: Style.Dimensions.ButtonLarge))
+            if (ImUi.IconButton(FontAwesomeIcon.FolderOpen, "##PlaylistImportFolderBtn", Language.main_btn_import_folder, size: Style.Dimensions.ButtonLarge))
             {
                 RunImportFolderTask();
             }
@@ -35,7 +35,7 @@ public partial class PlaylistWindow
             ImGui.SameLine();
             using (ImRaii.Disabled(PlaylistSongs.Count == 0 || AgentPerformanceMetronome.IsEnsembleModeRunning || Plugin.CurrentBardPlayback.IsRunning))
             {
-                if (ImGuiUtil.PrimaryIconButton(FontAwesomeIcon.Upload, "##LoadPlaylistToPlaybackBtn", Language.playlist_tooltip_load_to_playback, size: Style.Dimensions.ButtonLarge))
+                if (ImUi.IconButtonStyled(FontAwesomeIcon.Upload, ImUiTone.Primary, "##LoadPlaylistToPlaybackBtn", Language.playlist_tooltip_load_to_playback, size: Style.Dimensions.ButtonLarge))
                 {
                     if (_selectedPlaylist != null)
                     {
@@ -44,7 +44,7 @@ public partial class PlaylistWindow
                 }
 
                 ImGui.SameLine();
-                if (ImGuiUtil.DangerIconButton(FontAwesomeIcon.Trash, "##ClearPlaylistBtn", Language.playlist_tooltip_clear_songs, size: Style.Dimensions.ButtonLarge))
+                if (ImUi.IconButtonStyled(FontAwesomeIcon.Trash, ImUiTone.Danger, "##ClearPlaylistBtn", Language.playlist_tooltip_clear_songs, size: Style.Dimensions.ButtonLarge))
                 {
                     if (_selectedPlaylist != null)
                     {
@@ -54,27 +54,27 @@ public partial class PlaylistWindow
             }
 
             ImGui.SameLine();
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Eraser, "##ResetPlayedStatusBtn", Language.playlist_tooltip_reset_played, size: Style.Dimensions.ButtonLarge))
+            if (ImUi.IconButton(FontAwesomeIcon.Eraser, "##ResetPlayedStatusBtn", Language.playlist_tooltip_reset_played, size: Style.Dimensions.ButtonLarge))
             {
                 if (ImGui.GetIO().KeyCtrl)
                     _ = ResetPlaylistSongsPlayedStatusAsync();
             }
 
             // ImGui.SameLine();
-            // if (ImGuiUtil.IconButton(FontAwesomeIcon.FileImport, "##SongsImportSettingsBtn", "Import Rules\nDefine rules to extract info from file name", size: Style.Dimensions.ButtonLarge))
+            // if (ImUi.IconButton(FontAwesomeIcon.FileImport, "##SongsImportSettingsBtn", "Import Rules\nDefine rules to extract info from file name", size: Style.Dimensions.ButtonLarge))
             // {
             //     Plugin.Windows.Toggle<ExtractionRulesWindow>();
             // }
 
             // ImGui.SameLine();
-            // if (ImGuiUtil.IconButton(FontAwesomeIcon.FileExport, "##PlaylistExportBtn", "Export", size: Style.Dimensions.ButtonLarge))
+            // if (ImUi.IconButton(FontAwesomeIcon.FileExport, "##PlaylistExportBtn", "Export", size: Style.Dimensions.ButtonLarge))
             // {
             //     if (_selectedPlaylist != null)
             //         Plugin.Windows.Get<ExportWindow>().OpenForPlaylist(_selectedPlaylist.Name, PlaylistSongs);
             // }
 
             // ImGui.SameLine();
-            // if (ImGuiUtil.IconButton(FontAwesomeIcon.Tags, "#TagsWindowBtn", "Tags", size: Style.Dimensions.ButtonLarge))
+            // if (ImUi.IconButton(FontAwesomeIcon.Tags, "#TagsWindowBtn", "Tags", size: Style.Dimensions.ButtonLarge))
             // {
             //     Plugin.Windows.Toggle<TagsWindow>();
             // }
@@ -85,7 +85,7 @@ public partial class PlaylistWindow
             ImGui.SameLine();
             using (ImRaii.Disabled(!HasActiveFiltersOrSort))
             {
-                if (ImGuiUtil.IconButton(FontAwesomeIcon.FilterCircleXmark, "##PlaylistClearFiltersBtn", Language.playlist_tooltip_clear_filters_sort, size: Style.Dimensions.ButtonLarge))
+                if (ImUi.IconButton(FontAwesomeIcon.FilterCircleXmark, "##PlaylistClearFiltersBtn", Language.playlist_tooltip_clear_filters_sort, size: Style.Dimensions.ButtonLarge))
                     ClearFiltersAndSort();
             }
 
@@ -103,7 +103,7 @@ public partial class PlaylistWindow
 
     private void DrawViewColumnsButton()
     {
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Columns, "##PlaylistViewColumnsBtn", Language.playlist_tooltip_show_hide_columns, size: Style.Dimensions.ButtonLarge))
+        if (ImUi.IconButton(FontAwesomeIcon.Columns, "##PlaylistViewColumnsBtn", Language.playlist_tooltip_show_hide_columns, size: Style.Dimensions.ButtonLarge))
             ImGui.OpenPopup("PlaylistColumnsPopup");
     }
 
@@ -112,7 +112,7 @@ public partial class PlaylistWindow
         if (!AgentPerformanceMetronome.IsEnsembleModeRunning)
         {
             using var _ = ImRaii.Disabled(!Plugin.CurrentBardPlayback.IsLoaded || Plugin.CurrentBardPlayback.IsRunning);
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.UserCheck, "##PlaylistEnsembleStart", Language.ensemble_action_ready_check, size: Style.Dimensions.ButtonLarge))
+            if (ImUi.IconButton(FontAwesomeIcon.UserCheck, "##PlaylistEnsembleStart", Language.ensemble_action_ready_check, size: Style.Dimensions.ButtonLarge))
             {
                 if (Plugin.Config.UpdateInstrumentBeforeReadyCheck)
                 {
@@ -127,7 +127,7 @@ public partial class PlaylistWindow
         }
         else
         {
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Stop, "##PlaylistEnsembleStop", Language.ensemble_action_stop, size: Style.Dimensions.ButtonLarge))
+            if (ImUi.IconButton(FontAwesomeIcon.Stop, "##PlaylistEnsembleStop", Language.ensemble_action_stop, size: Style.Dimensions.ButtonLarge))
             {
                 Plugin.EnsembleManager.BroadcastUnequipInstruments();
             }

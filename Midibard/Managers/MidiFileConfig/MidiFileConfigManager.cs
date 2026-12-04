@@ -101,7 +101,7 @@ internal class MidiFileConfigManager
         var defaultPerformerFileInfo = new FileInfo(defaultPerformerFilePath);
         JsonFile.Save(defaultPerformerFileInfo.FullName, defaultPerformer);
         DalamudApi.PluginLog.Debug($"{defaultPerformerFileInfo.FullName} Saved");
-        ImGuiUtil.AddNotification(NotificationType.Info, $"Default performer reseted");
+        DalamudApi.ShowNotification($"Default performer reseted", NotificationType.Info, 5000);
     }
 
     public DefaultPerformer LoadDefaultPerformer()
@@ -529,7 +529,7 @@ internal class MidiFileConfigManager
         catch (Exception e)
         {
             DalamudApi.PluginLog.Error($"Invalid folder path: {folder}, using fallback. {e.Message}");
-            ImGuiUtil.AddNotification(NotificationType.Error, $"Invalid Default Performer folder. Using default instead.");
+            DalamudApi.ShowNotification($"Invalid Default Performer folder. Using default instead.", NotificationType.Error, 5000);
             folder = DalamudApi.PluginInterface.ConfigDirectory.FullName;
         }
 
@@ -541,7 +541,7 @@ internal class MidiFileConfigManager
         var fallbackFolder = DalamudApi.PluginInterface.ConfigDirectory.FullName;
         var fallbackPath = Path.Combine(fallbackFolder, DefaultPerformerFileName);
 
-        ImGuiUtil.AddNotification(NotificationType.Error, "Failed to save Default Performer, using fallback folder.");
+        DalamudApi.ShowNotification("Failed to save Default Performer, using fallback folder.", NotificationType.Error, 5000);
         SaveDefaultPerformer();
 
         return fallbackPath;
@@ -594,7 +594,7 @@ internal class MidiFileConfigManager
     {
         if (Plugin.CurrentBardPlayback?.MidiFileConfig == null)
         {
-            ImGuiUtil.AddNotification(NotificationType.Error, "Please choose a song first!");
+            DalamudApi.ShowNotification("Please choose a song first!", NotificationType.Error, 5000);
             return;
         }
 
@@ -651,7 +651,7 @@ internal class MidiFileConfigManager
         if (succeed)
         {
             TrackAssignSource = TrackAssignSource.DefaultPerformer;
-            ImGuiUtil.AddNotification(NotificationType.Success, "Default Performer Exported.");
+            DalamudApi.ShowNotification("Default Performer Exported.", NotificationType.Success, 5000);
             GetMidiConfigFileInfo(Plugin.CurrentBardPlayback.FilePath).Delete();
             if (!Plugin.Config.playOnMultipleDevices)
             {
@@ -660,7 +660,7 @@ internal class MidiFileConfigManager
         }
         else
         {
-            ImGuiUtil.AddNotification(NotificationType.Error, "Fail to Export Default Performer!");
+            DalamudApi.ShowNotification("Fail to Export Default Performer!", NotificationType.Error, 5000);
         }
     }
 }

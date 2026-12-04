@@ -65,7 +65,7 @@ public partial class MainWindow
     {
         Vector4? color = Plugin.Config.SearchUseRegex ? Plugin.Config.themeColor : null;
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.StarOfLife, "buttonUseRegex", "Use regex", color))
+        if (ImUi.IconButton(FontAwesomeIcon.StarOfLife, "buttonUseRegex", "Use regex", color))
         {
             Plugin.Config.SearchUseRegex = !Plugin.Config.SearchUseRegex;
             RefreshPlaylistSearchResult();
@@ -83,7 +83,7 @@ public partial class MainWindow
         };
 
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(filterPlayedSongsIcon, "##btnFilterPlayedSongs", filterPlayedSongsTooltip, filterPlayedSongsIconColor))
+        if (ImUi.IconButton(filterPlayedSongsIcon, "##btnFilterPlayedSongs", filterPlayedSongsTooltip, filterPlayedSongsIconColor))
         {
             Plugin.Config.ToggleSearchFilterPlayedOption();
             RefreshPlaylistSearchResult();

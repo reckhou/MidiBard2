@@ -150,41 +150,41 @@ public partial class MidiEditorWindow
             (state.MinimumNoteNumber, state.MaximumNoteNumber) = (state.MaximumNoteNumber, state.MinimumNoteNumber);
 
         ImGui.Spacing();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.LongArrowAltUp, "##transposeTrackUpperRange", "Upper Range 85 (C#6) - 127 (G9)"))
+        if (ImUi.IconButton(FontAwesomeIcon.LongArrowAltUp, "##transposeTrackUpperRange", "Upper Range 85 (C#6) - 127 (G9)"))
         {
             state.MinimumNoteNumber = 85;
             state.MaximumNoteNumber = 127;
         }
 
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.LongArrowAltRight, "##transposeTrackMiddleRange", "Middle Range 0 (C3) - 84 (C6)"))
+        if (ImUi.IconButton(FontAwesomeIcon.LongArrowAltRight, "##transposeTrackMiddleRange", "Middle Range 0 (C3) - 84 (C6)"))
         {
             state.MinimumNoteNumber = 48;
             state.MaximumNoteNumber = 84;
         }
 
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.LongArrowAltDown, "##transposeTrackLowerRange", "Lower Range 0 (C-1) - 47 (B2)"))
+        if (ImUi.IconButton(FontAwesomeIcon.LongArrowAltDown, "##transposeTrackLowerRange", "Lower Range 0 (C-1) - 47 (B2)"))
         {
             state.MinimumNoteNumber = 0;
             state.MaximumNoteNumber = 47;
         }
 
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.RedoAlt, "##transposeTrackResetRange", "Reset Range"))
+        if (ImUi.IconButton(FontAwesomeIcon.RedoAlt, "##transposeTrackResetRange", "Reset Range"))
         {
             state.MinimumNoteNumber = 0;
             state.MaximumNoteNumber = 127;
         }
 
         ImGui.Checkbox("Create transposed tracks (keep originals)##transposeCreateNew", ref state.CreateNewTracks);
-        ImGuiUtil.ToolTip(MidiEditorOperationHelp.TransposeCreateNew);
+        ImUi.ToolTip(MidiEditorOperationHelp.TransposeCreateNew);
 
         ImGui.Spacing();
         ImGui.Separator();
         ImGui.Spacing();
 
-        if (ImGuiUtil.SuccessButton("Apply##doTranspose"))
+        if (ImUi.ButtonStyled("Apply##doTranspose", ImUiTone.Success))
         {
             var result = _editorCommandExecutor.Execute(
                 new TransposeTracksCommand(),
@@ -205,7 +205,7 @@ public partial class MidiEditorWindow
 
         ImGui.SameLine();
 
-        if (ImGuiUtil.DangerButton("Cancel##cancelTranspose"))
+        if (ImUi.ButtonStyled("Cancel##cancelTranspose", ImUiTone.Danger))
             ImGui.CloseCurrentPopup();
     }
 
@@ -226,16 +226,16 @@ public partial class MidiEditorWindow
         MidiEditorOperationHelp.DrawDescription(MidiEditorOperationHelp.Merge);
 
         ImGui.Checkbox("Include Program Change events", ref state.IncludeProgramChanges);
-        ImGuiUtil.ToolTip(MidiEditorOperationHelp.MergeEvents);
+        ImUi.ToolTip(MidiEditorOperationHelp.MergeEvents);
         ImGui.Checkbox("Include Pitch Bend events", ref state.IncludePitchBends);
-        ImGuiUtil.ToolTip(MidiEditorOperationHelp.MergeEvents);
+        ImUi.ToolTip(MidiEditorOperationHelp.MergeEvents);
         ImGui.Checkbox("Include Control Change events", ref state.IncludeControlChanges);
-        ImGuiUtil.ToolTip(MidiEditorOperationHelp.MergeEvents);
+        ImUi.ToolTip(MidiEditorOperationHelp.MergeEvents);
         ImGui.Checkbox("Remove duplicate equal notes", ref state.RemoveEqualNotes);
         if (ImGui.IsItemHovered())
             ImGui.SetTooltip(MidiEditorOperationHelp.MergeRemoveDuplicateEqualNotes);
         ImGui.Checkbox("Delete original tracks after merge", ref state.DeleteOriginalTracks);
-        ImGuiUtil.ToolTip(MidiEditorOperationHelp.MergeDeleteOriginal);
+        ImUi.ToolTip(MidiEditorOperationHelp.MergeDeleteOriginal);
         ImGui.Spacing();
         ImGui.SetNextItemWidth(160f * ImGuiHelpers.GlobalScale);
         ImGui.InputInt("Note merge tolerance (ms)##mergeTolerance", ref state.ToleranceMilliseconds, 10, 100);
@@ -269,7 +269,7 @@ public partial class MidiEditorWindow
         bool canMerge = validIndices.Count >= 2;
         using (ImRaii.Disabled(!canMerge))
         {
-            if (ImGuiUtil.SuccessButton("Merge##doMerge"))
+            if (ImUi.ButtonStyled("Merge##doMerge", ImUiTone.Success))
             {
                 var targetIdx = validIndices[state.TargetRelativeIndex];
                 var result = _editorCommandExecutor.Execute(
@@ -295,7 +295,7 @@ public partial class MidiEditorWindow
 
         ImGui.SameLine();
 
-        if (ImGuiUtil.DangerButton("Cancel##cancelMerge"))
+        if (ImUi.ButtonStyled("Cancel##cancelMerge", ImUiTone.Danger))
             ImGui.CloseCurrentPopup();
     }
 
@@ -360,14 +360,14 @@ public partial class MidiEditorWindow
         if (!state.NotesOnly)
         {
             ImGui.Checkbox("Create new quantized track (keep original)", ref state.CreateNewTracks);
-            ImGuiUtil.ToolTip(MidiEditorOperationHelp.CreateNewTracks);
+            ImUi.ToolTip(MidiEditorOperationHelp.CreateNewTracks);
         }
 
         ImGui.Spacing();
         ImGui.Separator();
         ImGui.Spacing();
 
-        if (ImGuiUtil.SuccessButton("Apply##doQuantize"))
+        if (ImUi.ButtonStyled("Apply##doQuantize", ImUiTone.Success))
         {
             var grid = BuildQuantizeGrid(state.StepIndex, state.UseTuplet, state.TupletNotes, state.TupletSpaceOf);
             var settings = new QuantizingSettings
@@ -422,7 +422,7 @@ public partial class MidiEditorWindow
 
         ImGui.SameLine();
 
-        if (ImGuiUtil.DangerButton("Cancel##cancelQuantize"))
+        if (ImUi.ButtonStyled("Cancel##cancelQuantize", ImUiTone.Danger))
             ImGui.CloseCurrentPopup();
     }
 
@@ -467,12 +467,12 @@ public partial class MidiEditorWindow
 
         ImGui.SetNextItemWidth(160f * ImGuiHelpers.GlobalScale);
         ImGui.InputInt("Min length ticks##changeLengthMin", ref state.MinimumLengthTicks);
-        ImGuiUtil.ToolTip(MidiEditorOperationHelp.ChangeNoteLengthRange);
+        ImUi.ToolTip(MidiEditorOperationHelp.ChangeNoteLengthRange);
         state.MinimumLengthTicks = Math.Max(0, state.MinimumLengthTicks);
 
         ImGui.SetNextItemWidth(160f * ImGuiHelpers.GlobalScale);
         ImGui.InputInt("Max length ticks##changeLengthMax", ref state.MaximumLengthTicks);
-        ImGuiUtil.ToolTip(MidiEditorOperationHelp.ChangeNoteLengthRange);
+        ImUi.ToolTip(MidiEditorOperationHelp.ChangeNoteLengthRange);
         state.MaximumLengthTicks = Math.Max(0, state.MaximumLengthTicks);
         if (state.MinimumLengthTicks > state.MaximumLengthTicks)
             (state.MinimumLengthTicks, state.MaximumLengthTicks) = (state.MaximumLengthTicks, state.MinimumLengthTicks);
@@ -488,7 +488,7 @@ public partial class MidiEditorWindow
             state.NewLengthTicks = Math.Max(1, state.NewLengthTicks / 2);
 
         ImGui.Checkbox("Delete original tracks after change length##changeLengthDeleteOriginal", ref state.DeleteOriginalTracks);
-        ImGuiUtil.ToolTip(MidiEditorOperationHelp.ChangeNoteLengthDeleteOriginal);
+        ImUi.ToolTip(MidiEditorOperationHelp.ChangeNoteLengthDeleteOriginal);
 
         ImGui.Spacing();
         ImGui.TextDisabled($"{validIndices.Length} selected performance track(s)");
@@ -497,7 +497,7 @@ public partial class MidiEditorWindow
 
         using (ImRaii.Disabled(validIndices.Length == 0))
         {
-            if (ImGuiUtil.SuccessButton("Apply##doChangeNoteLength"))
+            if (ImUi.ButtonStyled("Apply##doChangeNoteLength", ImUiTone.Success))
             {
                 var result = _editorCommandExecutor.Execute(
                     new ChangeTrackNoteLengthsCommand(),
@@ -520,7 +520,7 @@ public partial class MidiEditorWindow
 
         ImGui.SameLine();
 
-        if (ImGuiUtil.DangerButton("Cancel##cancelChangeNoteLength"))
+        if (ImUi.ButtonStyled("Cancel##cancelChangeNoteLength", ImUiTone.Danger))
             ImGui.CloseCurrentPopup();
     }
 
@@ -566,7 +566,7 @@ public partial class MidiEditorWindow
             ImGui.SetTooltip(MidiEditorOperationHelp.SetTrackProgramReplaceAll);
 
         ImGui.Checkbox("Rename tracks from selected program##setTrackProgramRename", ref state.RenameTracks);
-        ImGuiUtil.ToolTip(MidiEditorOperationHelp.SetTrackProgramRename);
+        ImUi.ToolTip(MidiEditorOperationHelp.SetTrackProgramRename);
         using (ImRaii.Disabled(!state.RenameTracks))
         {
             ImGui.RadioButton("FFXIV instrument name##setTrackProgramRenameFfxiv", ref state.RenameModeIndex, 0);
@@ -581,7 +581,7 @@ public partial class MidiEditorWindow
 
         using (ImRaii.Disabled(validIndices.Length == 0))
         {
-            if (ImGuiUtil.SuccessButton("Apply##doSetTrackProgram"))
+            if (ImUi.ButtonStyled("Apply##doSetTrackProgram", ImUiTone.Success))
             {
                 var result = _editorCommandExecutor.Execute(
                     new SetTrackProgramsCommand(),
@@ -606,7 +606,7 @@ public partial class MidiEditorWindow
 
         ImGui.SameLine();
 
-        if (ImGuiUtil.DangerButton("Cancel##cancelSetTrackProgram"))
+        if (ImUi.ButtonStyled("Cancel##cancelSetTrackProgram", ImUiTone.Danger))
             ImGui.CloseCurrentPopup();
     }
 
@@ -638,7 +638,7 @@ public partial class MidiEditorWindow
             ref state.NameSourceIndex,
             MapInstrumentsNameSourceLabels,
             MapInstrumentsNameSourceLabels.Length);
-        ImGuiUtil.ToolTip(MidiEditorOperationHelp.MapInstrumentsNameSource);
+        ImUi.ToolTip(MidiEditorOperationHelp.MapInstrumentsNameSource);
 
         ImGui.SetNextItemWidth(260f * ImGuiHelpers.GlobalScale);
         ImGui.Combo(
@@ -646,10 +646,10 @@ public partial class MidiEditorWindow
             ref state.ModeIndex,
             MapInstrumentsModeLabels,
             MapInstrumentsModeLabels.Length);
-        ImGuiUtil.ToolTip(MidiEditorOperationHelp.MapInstrumentsMode);
+        ImUi.ToolTip(MidiEditorOperationHelp.MapInstrumentsMode);
 
         ImGui.Checkbox("Include drum tracks##mapInstrumentsDrums", ref state.IncludeDrumTracks);
-        ImGuiUtil.ToolTip(MidiEditorOperationHelp.MapInstrumentsDrums);
+        ImUi.ToolTip(MidiEditorOperationHelp.MapInstrumentsDrums);
 
         ImGui.Spacing();
         ImGui.TextDisabled($"{validIndices.Length} selected performance track(s)");
@@ -658,7 +658,7 @@ public partial class MidiEditorWindow
 
         using (ImRaii.Disabled(validIndices.Length == 0))
         {
-            if (ImGuiUtil.SuccessButton("Apply##doMapInstruments"))
+            if (ImUi.ButtonStyled("Apply##doMapInstruments", ImUiTone.Success))
             {
                 var result = _editorCommandExecutor.Execute(
                     new MapInstrumentsCommand(),
@@ -680,7 +680,7 @@ public partial class MidiEditorWindow
 
         ImGui.SameLine();
 
-        if (ImGuiUtil.DangerButton("Cancel##cancelMapInstruments"))
+        if (ImUi.ButtonStyled("Cancel##cancelMapInstruments", ImUiTone.Danger))
             ImGui.CloseCurrentPopup();
     }
 
@@ -732,7 +732,7 @@ public partial class MidiEditorWindow
         ImGui.Separator();
         ImGui.Spacing();
 
-        if (ImGuiUtil.SuccessButton("Open File...##mergeSongOpen"))
+        if (ImUi.ButtonStyled("Open File...##mergeSongOpen", ImUiTone.Success))
         {
             state.Sequential = state.Mode == 1;
             ImGui.CloseCurrentPopup();
@@ -741,7 +741,7 @@ public partial class MidiEditorWindow
 
         ImGui.SameLine();
 
-        if (ImGuiUtil.DangerButton("Cancel##cancelMergeSong"))
+        if (ImUi.ButtonStyled("Cancel##cancelMergeSong", ImUiTone.Danger))
             ImGui.CloseCurrentPopup();
     }
 
@@ -779,7 +779,7 @@ public partial class MidiEditorWindow
         ImGui.Separator();
         ImGui.Spacing();
 
-        if (ImGuiUtil.SuccessButton("Apply##doSanitize"))
+        if (ImUi.ButtonStyled("Apply##doSanitize", ImUiTone.Success))
         {
             var settings = new SanitizingSettings
             {
@@ -804,7 +804,7 @@ public partial class MidiEditorWindow
 
         ImGui.SameLine();
 
-        if (ImGuiUtil.DangerButton("Cancel##cancelSanitize"))
+        if (ImUi.ButtonStyled("Cancel##cancelSanitize", ImUiTone.Danger))
             ImGui.CloseCurrentPopup();
     }
 
@@ -829,7 +829,7 @@ public partial class MidiEditorWindow
         ImGui.Separator();
         ImGui.Spacing();
 
-        if (ImGuiUtil.SuccessButton("Apply##doTransposeNotes"))
+        if (ImUi.ButtonStyled("Apply##doTransposeNotes", ImUiTone.Success))
         {
             TransposeSelectedNotes(state.Semitones);
             ImGui.CloseCurrentPopup();
@@ -837,7 +837,7 @@ public partial class MidiEditorWindow
 
         ImGui.SameLine();
 
-        if (ImGuiUtil.DangerButton("Cancel##cancelTransposeNotes"))
+        if (ImUi.ButtonStyled("Cancel##cancelTransposeNotes", ImUiTone.Danger))
             ImGui.CloseCurrentPopup();
     }
 

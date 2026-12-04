@@ -287,11 +287,11 @@ public partial class MidiEditorWindow
         // Beat division
         ImGui.SetNextItemWidth(100 * ImGuiHelpers.GlobalScale);
         var beatDivision = _previewState.BeatDivision;
-        ImGuiUtil.EnumCombo("##PreviewBeatDivision", ref beatDivision,
+        ImUi.EnumCombo("##PreviewBeatDivision", ref beatDivision,
             labelsOverride: ["Bar", "1", "1/2", "1/4", "1/8", "1/16", "1/32", "1/64", "1/128"]);
         _previewState.BeatDivision = beatDivision;
 
-        ImGuiUtil.HelpMarker(MidiEditorOperationHelp.PianoRollKeyboardShortcuts);
+        ImUi.HelpMarker(MidiEditorOperationHelp.PianoRollKeyboardShortcuts);
 
         ImGui.SameLine();
 
@@ -300,7 +300,7 @@ public partial class MidiEditorWindow
         // bool pcMarkers = _previewState.ShowProgramChangeMarkers;
         // using (ImRaii.PushColor(ImGuiCol.Button, Style.Components.ButtonBlueNormal, pcMarkers))
         // {
-        //     if (ImGuiUtil.IconButton(FontAwesomeIcon.Guitar, "##previewPCMarkers",
+        //     if (ImUi.IconButton(FontAwesomeIcon.Guitar, "##previewPCMarkers",
         //         pcMarkers ? "Program change markers: ON" : "Program change markers: OFF",
         //         size: Style.Dimensions.ButtonLarge))
         //         _previewState.ShowProgramChangeMarkers = !_previewState.ShowProgramChangeMarkers;
@@ -310,7 +310,7 @@ public partial class MidiEditorWindow
         // Clear note selection
         using (ImRaii.Disabled(_selectedEventIndices.Count == 0))
         {
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Eraser, "##previewClearNoteSel",
+            if (ImUi.IconButton(FontAwesomeIcon.Eraser, "##previewClearNoteSel",
                 MidiEditorOperationHelp.ClearNoteSelection(_selectedEventIndices.Count),
                 size: Style.Dimensions.ButtonLarge))
                 _selectedEventIndices.Clear();
@@ -320,7 +320,7 @@ public partial class MidiEditorWindow
 
         using (ImRaii.Disabled(!HasSelectedNotes()))
         {
-            if (ImGuiUtil.DangerIconButton(FontAwesomeIcon.Trash, "##previewDeleteSelectedNotes",
+            if (ImUi.IconButtonStyled(FontAwesomeIcon.Trash, ImUiTone.Danger, "##previewDeleteSelectedNotes",
                 MidiEditorOperationHelp.DeleteSelectedNotes,
                 size: Style.Dimensions.ButtonLarge))
                 DeleteSelectedNotes();
@@ -332,17 +332,17 @@ public partial class MidiEditorWindow
         using (ImRaii.PushColor(ImGuiCol.Button, Style.Components.ButtonBlueNormal, _pencilModeActive)
                 .Push(ImGuiCol.ButtonHovered, Style.Components.ButtonBlueNormal, _pencilModeActive))
         {
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Pen, "##previewPencilMode",
+            if (ImUi.IconButton(FontAwesomeIcon.Pen, "##previewPencilMode",
                 _pencilModeActive ? MidiEditorOperationHelp.PencilModeOn : MidiEditorOperationHelp.PencilModeOff,
                 size: Style.Dimensions.ButtonLarge))
                 _pencilModeActive = !_pencilModeActive;
         }
-        ImGuiUtil.ToolTip(MidiEditorOperationHelp.PencilMode);
+        ImUi.ToolTip(MidiEditorOperationHelp.PencilMode);
 
         ImGui.SameLine();
         ImGui.SetNextItemWidth(65 * ImGuiHelpers.GlobalScale);
         ImGui.Combo("##pencilNoteSize", ref _pencilNoteDivisionIndex, PencilDivisionLabels, PencilDivisionLabels.Length);
-        ImGuiUtil.ToolTip(MidiEditorOperationHelp.PencilNoteSize);
+        ImUi.ToolTip(MidiEditorOperationHelp.PencilNoteSize);
 
         ImGui.SameLine();
 
@@ -350,7 +350,7 @@ public partial class MidiEditorWindow
         bool snapActive = _previewState.SnapToGrid;
         using (ImRaii.PushColor(ImGuiCol.Button, Style.Components.ButtonBlueNormal, snapActive))
         {
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Magnet, "##previewSnapGrid",
+            if (ImUi.IconButton(FontAwesomeIcon.Magnet, "##previewSnapGrid",
                 snapActive ? MidiEditorOperationHelp.SnapToGridOn : MidiEditorOperationHelp.SnapToGridOff,
                 size: Style.Dimensions.ButtonLarge))
                 _previewState.SnapToGrid = !_previewState.SnapToGrid;
@@ -360,7 +360,7 @@ public partial class MidiEditorWindow
         using (ImRaii.PushColor(ImGuiCol.Button, Style.Components.ButtonBlueNormal, _pencilAutoTrim)
             .Push(ImGuiCol.ButtonHovered, Style.Components.ButtonBlueNormal, _pencilAutoTrim))
         {
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Cut, "##pencilAutoTrim",
+            if (ImUi.IconButton(FontAwesomeIcon.Cut, "##pencilAutoTrim",
                 _pencilAutoTrim
                     ? MidiEditorOperationHelp.PencilAutoTrimOn
                     : MidiEditorOperationHelp.PencilAutoTrimOff,
@@ -371,7 +371,7 @@ public partial class MidiEditorWindow
         ImGui.SameLine();
 
         // Time scale
-        ImGuiUtil.IconButton(FontAwesomeIcon.ArrowsLeftRight, "##PreviewTimescaleIcon");
+        ImUi.IconButton(FontAwesomeIcon.ArrowsLeftRight, "##PreviewTimescaleIcon");
         ImGui.SameLine();
         ImGui.SetNextItemWidth(80 * ImGuiHelpers.GlobalScale);
         float timePixels = _previewState.TimePixelsPerSecond;
@@ -383,7 +383,7 @@ public partial class MidiEditorWindow
         ImGui.SameLine();
 
         // Note scale
-        ImGuiUtil.IconButton(FontAwesomeIcon.ArrowsUpDown, "##PreviewNotescaleIcon");
+        ImUi.IconButton(FontAwesomeIcon.ArrowsUpDown, "##PreviewNotescaleIcon");
         ImGui.SameLine();
         ImGui.SetNextItemWidth(70 * ImGuiHelpers.GlobalScale);
         float noteHeight = _previewState.NoteMinHeight;
@@ -419,7 +419,7 @@ public partial class MidiEditorWindow
     {
         using (ImRaii.Disabled(!_playbackPreview.HasEvents))
         {
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Backward, "##previewRestartPlayback", MidiEditorPreviewControlTooltips.RestartPreview,
+            if (ImUi.IconButton(FontAwesomeIcon.Backward, "##previewRestartPlayback", MidiEditorPreviewControlTooltips.RestartPreview,
                     size: Style.Dimensions.ButtonLarge))
             {
                 ExecutePreviewTransportCommand(new RestartPreviewCommand(), new EditorOperationEmptyOptions());
@@ -432,7 +432,7 @@ public partial class MidiEditorWindow
             var playPauseTooltip = _playbackPreview.IsPlaying
                 ? MidiEditorPreviewControlTooltips.PausePreview
                 : MidiEditorPreviewControlTooltips.ResumePreview;
-            if (ImGuiUtil.IconButton(playPauseIcon, "##previewPlayPause", playPauseTooltip,
+            if (ImUi.IconButton(playPauseIcon, "##previewPlayPause", playPauseTooltip,
                     size: Style.Dimensions.ButtonLarge))
             {
                 if (_playbackPreview.IsPlaying)
@@ -448,7 +448,7 @@ public partial class MidiEditorWindow
 
             ImGui.SameLine();
 
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Stop, "##previewStopPlayback", MidiEditorPreviewControlTooltips.StopPreview,
+            if (ImUi.IconButton(FontAwesomeIcon.Stop, "##previewStopPlayback", MidiEditorPreviewControlTooltips.StopPreview,
                     size: Style.Dimensions.ButtonLarge))
             {
                 ExecutePreviewTransportCommand(new StopPreviewCommand(), new EditorOperationEmptyOptions());
@@ -511,7 +511,7 @@ public partial class MidiEditorWindow
                 }
                 if (ImGui.IsItemClicked(ImGuiMouseButton.Right))
                     ImGui.OpenPopup($"##prevTrackOpts{tinfo.Index}");
-                ImGuiUtil.ToolTip("Right-click for options");
+                ImUi.ToolTip("Right-click for options");
 
                 if (ImGui.BeginPopup($"##prevColorPicker{tinfo.Index}"))
                 {

@@ -61,7 +61,7 @@ public sealed partial class RemoteControlSettingsWidget
                 using (ImRaii.PushFont(UiBuilder.IconFont))
                     ImGui.TextUnformatted((e.IsPublic ? FontAwesomeIcon.Globe : FontAwesomeIcon.Home).ToIconString());
                 if (ImGui.IsItemHovered())
-                    ImGuiUtil.ToolTip(e.IsPublic ? "Public, through the tunnel" : "Local, this computer only");
+                    ImUi.ToolTip(e.IsPublic ? "Public, through the tunnel" : "Local, this computer only");
 
                 ImGui.TableNextColumn();
                 if (e.Url != null) ImGui.TextUnformatted(e.Url);
@@ -168,10 +168,10 @@ public sealed partial class RemoteControlSettingsWidget
     {
         using (ImRaii.Disabled(url == null))
         {
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Copy, id + "Copy", Language.setting_remote_copy_url))
+            if (ImUi.IconButton(FontAwesomeIcon.Copy, id + "Copy", Language.setting_remote_copy_url))
                 ImGui.SetClipboardText(url!);
             ImGui.SameLine();
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.ExternalLinkAlt, id + "Open", Language.setting_remote_open))
+            if (ImUi.IconButton(FontAwesomeIcon.ExternalLinkAlt, id + "Open", Language.setting_remote_open))
                 WindowsApi.OpenUrl(openUrl ?? url!);
         }
 
@@ -179,7 +179,7 @@ public sealed partial class RemoteControlSettingsWidget
             return;
 
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Link, id + "Access", Language.setting_remote_copy_access_url))
+        if (ImUi.IconButton(FontAwesomeIcon.Link, id + "Access", Language.setting_remote_copy_access_url))
             ImGui.SetClipboardText(accessUrl);
     }
 }

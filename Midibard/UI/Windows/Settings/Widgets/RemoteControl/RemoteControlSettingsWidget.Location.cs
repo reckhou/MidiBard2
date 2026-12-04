@@ -25,7 +25,7 @@ public sealed partial class RemoteControlSettingsWidget
         var loggedIn = DalamudApi.ObjectTable.LocalPlayer != null;
 
         ImGui.Text("Performance location");
-        ImGuiUtil.HelpMarker("Tells viewers where to come and watch.");
+        ImUi.HelpMarker("Tells viewers where to come and watch.");
 
         var buttonWidth = ImGui.GetFrameHeight();
         var spacing = ImGui.GetStyle().ItemSpacing.X;
@@ -40,7 +40,7 @@ public sealed partial class RemoteControlSettingsWidget
         ImGui.SameLine();
         using (ImRaii.Disabled(!loggedIn))
         {
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.MapMarkerAlt, "##SongRequestLocationFill",
+            if (ImUi.IconButton(FontAwesomeIcon.MapMarkerAlt, "##SongRequestLocationFill",
                     loggedIn ? "Fill with your current location (uses the format below)" : "Log in to read your location"))
             {
                 var current = GameLocationReader.GetCurrent();
@@ -58,7 +58,7 @@ public sealed partial class RemoteControlSettingsWidget
             options.ShowLocationOnPage = show;
             CommitLocationOptions(cfg);
         }
-        ImGuiUtil.HelpMarker("Hide it between performances without losing the text.");
+        ImUi.HelpMarker("Hide it between performances without losing the text.");
 
         if (ImGui.TreeNode("Location format##SongRequestLocationFormat"))
         {
@@ -84,14 +84,14 @@ public sealed partial class RemoteControlSettingsWidget
         ImGui.SameLine();
         using (ImRaii.Disabled(options.LocationTemplate == GameLocation.DefaultTemplate))
         {
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Undo, "##SongRequestLocationTemplateReset", "Reset to the default format"))
+            if (ImUi.IconButton(FontAwesomeIcon.Undo, "##SongRequestLocationTemplateReset", "Reset to the default format"))
             {
                 options.LocationTemplate = GameLocation.DefaultTemplate;
                 CommitLocationOptions(cfg);
             }
         }
 
-        ImGuiUtil.HelpMarker(LocationTokensHelp);
+        ImUi.HelpMarker(LocationTokensHelp);
 
         // Live preview with the current location, so the format can be tuned before filling the field.
         var preview = loggedIn ? GameLocationReader.GetCurrent()?.Format(options.LocationTemplate) : null;

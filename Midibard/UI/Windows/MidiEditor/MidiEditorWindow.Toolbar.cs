@@ -18,7 +18,7 @@ public partial class MidiEditorWindow
     {
         using var spacing = ImRaii.PushStyle(ImGuiStyleVar.ItemSpacing, ImGuiHelpers.ScaledVector2(4, 4));
 
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.FolderOpen, "##midiEdOpen", MidiEditorOperationHelp.OpenMidiFile,
+        if (ImUi.IconButton(FontAwesomeIcon.FolderOpen, "##midiEdOpen", MidiEditorOperationHelp.OpenMidiFile,
             size: Style.Dimensions.ButtonLarge))
             OpenMidiFileDialog();
 
@@ -26,7 +26,7 @@ public partial class MidiEditorWindow
 
         using (ImRaii.Disabled(_file == null))
         {
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.FolderClosed, "##midiEdClose", Language.common_action_close,
+            if (ImUi.IconButton(FontAwesomeIcon.FolderClosed, "##midiEdClose", Language.common_action_close,
             size: Style.Dimensions.ButtonLarge))
                 CloseFile();
         }
@@ -35,7 +35,7 @@ public partial class MidiEditorWindow
 
         using (ImRaii.Disabled(_file is not { IsDirty: true } || string.IsNullOrWhiteSpace(_file.FilePath)))
         {
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Save, "##midiEdSave", MidiEditorOperationHelp.SaveMidiFile,
+            if (ImUi.IconButton(FontAwesomeIcon.Save, "##midiEdSave", MidiEditorOperationHelp.SaveMidiFile,
                 size: Style.Dimensions.ButtonLarge))
                 SaveMidiFile();
         }
@@ -44,7 +44,7 @@ public partial class MidiEditorWindow
 
         using (ImRaii.Disabled(_file == null))
         {
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.FileExport, "##midiEdSaveAs", MidiEditorOperationHelp.SaveMidiFileAs,
+            if (ImUi.IconButton(FontAwesomeIcon.FileExport, "##midiEdSaveAs", MidiEditorOperationHelp.SaveMidiFileAs,
                 size: Style.Dimensions.ButtonLarge))
                 SaveAsDialog();
         }
@@ -53,7 +53,7 @@ public partial class MidiEditorWindow
 
         using (ImRaii.Disabled(_file == null || !_history.CanUndo))
         {
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Undo, "##midiEdUndo", MidiEditorOperationHelp.Undo,
+            if (ImUi.IconButton(FontAwesomeIcon.Undo, "##midiEdUndo", MidiEditorOperationHelp.Undo,
                 size: Style.Dimensions.ButtonLarge))
                 UndoMidiEdit();
         }
@@ -62,7 +62,7 @@ public partial class MidiEditorWindow
 
         using (ImRaii.Disabled(_file == null || !_history.CanRedo))
         {
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Redo, "##midiEdRedo", MidiEditorOperationHelp.Redo,
+            if (ImUi.IconButton(FontAwesomeIcon.Redo, "##midiEdRedo", MidiEditorOperationHelp.Redo,
                 size: Style.Dimensions.ButtonLarge))
                 RedoMidiEdit();
         }

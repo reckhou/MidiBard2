@@ -52,7 +52,7 @@ public sealed class GeneralSettingsWidget : Widget
 
         if (ImGui.Checkbox(Language.setting_general_save_config_after_sync, ref cfg.SaveConfigAfterSync))
             _plugin.IpcProvider.SyncAllSettings();
-        ImGuiUtil.HelpMarker(Language.setting_general_save_config_after_sync_tooltip);
+        ImUi.HelpMarker(Language.setting_general_save_config_after_sync_tooltip);
 
         ImGui.Spacing();
         ImGui.Separator();

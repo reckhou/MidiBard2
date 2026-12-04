@@ -28,7 +28,7 @@ public partial class SongsWindow
         ImGui.Text(Language.songs_popup_delete_all_body2);
         ImGui.Spacing();
 
-        if (ImGuiUtil.DangerButton($"{Language.songs_popup_delete_all_btn}##DeleteAllSongsConfirmBtn"))
+        if (ImUi.ButtonStyled($"{Language.songs_popup_delete_all_btn}##DeleteAllSongsConfirmBtn", ImUiTone.Danger))
         {
             if (ImGui.GetIO().KeyCtrl)
             {
@@ -36,7 +36,7 @@ public partial class SongsWindow
                 ImGui.CloseCurrentPopup();
             }
         }
-        ImGuiUtil.ToolTip(Language.common_tooltip_confirm);
+        ImUi.ToolTip(Language.common_tooltip_confirm);
 
         ImGui.SameLine();
         if (ImGui.Button(Language.common_action_cancel))
@@ -90,11 +90,11 @@ public partial class SongsWindow
         ImGui.SetNextItemWidth(-1);
         ImGui.Combo("##AddToPlaylistTargetCombo", ref _selectedPlaylistTargetIndex, labels, 10);
 
-        if (ImGuiUtil.SuccessButton($"{Language.songs_popup_add_to_playlist_confirm}##AddSelectedSongsToPlaylistConfirm"))
+        if (ImUi.ButtonStyled($"{Language.songs_popup_add_to_playlist_confirm}##AddSelectedSongsToPlaylistConfirm", ImUiTone.Success))
             _ = AddSelectedSongsToPlaylistAsync();
 
         ImGui.SameLine();
-        if (ImGuiUtil.DangerButton($"{Language.common_action_cancel}##AddToPlaylistCancel"))
+        if (ImUi.ButtonStyled($"{Language.common_action_cancel}##AddToPlaylistCancel", ImUiTone.Danger))
             ImGui.CloseCurrentPopup();
     }
 
@@ -223,7 +223,7 @@ public partial class SongsWindow
 
         var tagNames = _tagTargets.Select(t => t.Name).ToList();
         ImGui.SetNextItemWidth(220 * ImGuiHelpers.GlobalScale);
-        _bulkTagCombo.Draw("##BulkTagTargetCombo", tagNames, ref _selectedTagTargetName, 8);
+        ImUi.SearchCombo("##BulkTagTargetCombo", tagNames, ref _selectedTagTargetName, maxVisible: 8);
 
         ImGui.Spacing();
 
@@ -232,13 +232,13 @@ public partial class SongsWindow
             : $"{Language.songs_popup_bulk_tag_remove_confirm}##BulkTagConfirm";
 
         var bulkTagClicked = _bulkTagAdd
-            ? ImGuiUtil.SuccessButton(actionLabel)
-            : ImGuiUtil.DangerButton(actionLabel);
+            ? ImUi.ButtonStyled(actionLabel, ImUiTone.Success)
+            : ImUi.ButtonStyled(actionLabel, ImUiTone.Danger);
         if (bulkTagClicked)
             _ = BulkApplyTagAsync();
 
         ImGui.SameLine();
-        if (ImGuiUtil.DangerButton($"{Language.common_action_cancel}##BulkTagCancel"))
+        if (ImUi.ButtonStyled($"{Language.common_action_cancel}##BulkTagCancel", ImUiTone.Danger))
             ImGui.CloseCurrentPopup();
     }
 
@@ -343,7 +343,7 @@ public partial class SongsWindow
         ImGui.Text(Language.songs_popup_delete_all_body2);
         ImGui.Spacing();
 
-        if (ImGuiUtil.DangerButton($"{Language.songs_popup_delete_selected_btn}##DeleteSelectedSongsConfirmBtn"))
+        if (ImUi.ButtonStyled($"{Language.songs_popup_delete_selected_btn}##DeleteSelectedSongsConfirmBtn", ImUiTone.Danger))
         {
             _ = DeleteSelectedSongsAsync();
             ImGui.CloseCurrentPopup();
@@ -371,14 +371,14 @@ public partial class SongsWindow
         ImGui.Spacing();
 
         ImGui.Checkbox($"{Language.songs_popup_stamp_ids_fill_gaps}##StampIdsFillGaps", ref _stampIdsFillGaps);
-        ImGuiUtil.ToolTip(Language.songs_popup_stamp_ids_fill_gaps_tooltip);
+        ImUi.ToolTip(Language.songs_popup_stamp_ids_fill_gaps_tooltip);
 
         ImGui.Checkbox($"{Language.songs_popup_stamp_ids_rename_assoc}##StampIdsRenameAssoc", ref _stampIdsRenameAssociated);
-        ImGuiUtil.ToolTip(Language.songs_popup_stamp_ids_rename_assoc_tooltip);
+        ImUi.ToolTip(Language.songs_popup_stamp_ids_rename_assoc_tooltip);
 
         ImGui.Spacing();
 
-        if (ImGuiUtil.SuccessButton($"{Language.songs_popup_stamp_ids_confirm}##StampIdsConfirmBtn"))
+        if (ImUi.ButtonStyled($"{Language.songs_popup_stamp_ids_confirm}##StampIdsConfirmBtn", ImUiTone.Success))
         {
             _ = StampIdsAsync(_stampIdsFillGaps, _stampIdsRenameAssociated);
             ImGui.CloseCurrentPopup();
@@ -424,7 +424,7 @@ public partial class SongsWindow
         ImGui.Checkbox($"{Language.common_label_tags}##SyncFieldTags", ref _syncFieldTags);
         ImGui.Spacing();
 
-        if (ImGuiUtil.SuccessButton($"{Language.songs_popup_sync_confirm}##SyncFileDataConfirmBtn"))
+        if (ImUi.ButtonStyled($"{Language.songs_popup_sync_confirm}##SyncFileDataConfirmBtn", ImUiTone.Success))
         {
             ExecuteSyncFileDataWithFields();
             ImGui.CloseCurrentPopup();

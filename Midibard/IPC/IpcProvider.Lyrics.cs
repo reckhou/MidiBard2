@@ -17,11 +17,11 @@ internal partial class IpcProvider
         try
         {
             Plugin.LyricsPlayer.LoadLyrics(lrcPath);
-            ImGuiUtil.AddNotification(NotificationType.Info, "Lrc Reloaded " + lrcPath);
+            DalamudApi.ShowNotification("Lrc Reloaded " + lrcPath, NotificationType.Info, 5000);
         }
         catch
         {
-            ImGuiUtil.AddNotification(NotificationType.Error, "Error when reloading Lrc " + lrcPath);
+            DalamudApi.ShowNotification("Error when reloading Lrc " + lrcPath, NotificationType.Error, 5000);
         }
     }
 }

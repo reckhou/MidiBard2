@@ -36,7 +36,7 @@ public partial class MainWindow
         {
             if (ImGui.BeginChild("TrackTrunkSelection",
                     new Vector2(
-                        ImGuiUtil.GetWindowContentRegionWidth() - 1,
+                        ImUi.GetWindowContentRegionWidth() - 1,
                         Math.Min(Plugin.CurrentBardPlayback.TrackInfos.Length, (float)Plugin.Config.TrackSelectionMaxVisibleRows + 0.5f) * ImGui.GetFrameHeightWithSpacing() - ImGui.GetStyle().ItemSpacing.Y),
                     false, ImGuiWindowFlags.NoDecoration))
             {
@@ -58,7 +58,7 @@ public partial class MainWindow
         if (PerformanceState.PlayingGuitar && Plugin.Config.GuitarToneMode == GuitarToneMode.OverrideByTrack)
         {
             ImGui.Columns(2);
-            ImGui.SetColumnWidth(0, ImGuiUtil.GetWindowContentRegionWidth() - 6 * (2 * ImGuiHelpers.GlobalScale) - 5 * (ImGui.GetFrameHeight() * 0.8f));
+            ImGui.SetColumnWidth(0, ImUi.GetWindowContentRegionWidth() - 6 * (2 * ImGuiHelpers.GlobalScale) - 5 * (ImGui.GetFrameHeight() * 0.8f));
         }
 
         bool soloing = Plugin.Config.SoloedTrack is not null;
@@ -118,7 +118,7 @@ public partial class MainWindow
                     HandleSoloTrackClick(i, isSolo);
                 }
 
-                ImGuiUtil.ToolTip(Plugin.CurrentBardPlayback.TrackInfos[i].ToLongString() + "\n\n" + Language.window_track_selection);
+                ImUi.ToolTip(Plugin.CurrentBardPlayback.TrackInfos[i].ToLongString() + "\n\n" + Language.window_track_selection);
 
                 if (PerformanceState.PlayingGuitar && Plugin.Config.GuitarToneMode == GuitarToneMode.OverrideByTrack)
                 {

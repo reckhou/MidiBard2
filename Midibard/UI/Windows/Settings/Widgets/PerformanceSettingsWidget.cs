@@ -71,17 +71,17 @@ public sealed class PerformanceSettingsWidget : Widget
 
         if (ImGui.Checkbox(Language.setting_perf_auto_switch_instrument_trackname, ref cfg.bmpTrackNames))
             _plugin.IpcProvider.SyncAllSettings();
-        ImGuiUtil.ToolTip(Language.setting_perf_auto_switch_instrument_trackname_tooltip);
+        ImUi.ToolTip(Language.setting_perf_auto_switch_instrument_trackname_tooltip);
 
         ImGui.SameLine();
-        if (ImGuiUtil.InfoIconButton(FontAwesomeIcon.InfoCircle, "BtnInstrumentsNameReference", "Click to show instruments name reference"))
+        if (ImUi.IconButtonStyled(FontAwesomeIcon.InfoCircle, ImUiTone.Info, "BtnInstrumentsNameReference", "Click to show instruments name reference"))
             _showInstrumentNameReferenceWindow ^= true;
 
         ImGui.Checkbox(Language.setting_perf_auto_switch_instrument_filename, ref cfg.autoSwitchInstrumentBySongName);
-        ImGuiUtil.ToolTip(Language.setting_perf_auto_switch_instrument_filename_tooltip);
+        ImUi.ToolTip(Language.setting_perf_auto_switch_instrument_filename_tooltip);
 
         ImGui.Checkbox(Language.setting_perf_auto_transpose_filename, ref cfg.autoTransposeBySongName);
-        ImGuiUtil.ToolTip(Language.setting_perf_auto_transpose_filename_tooltip);
+        ImUi.ToolTip(Language.setting_perf_auto_transpose_filename_tooltip);
 
         // MIDI processing
         ImGui.Spacing();
@@ -90,7 +90,7 @@ public sealed class PerformanceSettingsWidget : Widget
 
         if (ImGui.Checkbox(Language.setting_perf_auto_align_midi, ref cfg.AlignMidi))
             _plugin.IpcProvider.SyncAllSettings();
-        ImGuiUtil.ToolTip(Language.setting_perf_auto_align_midi_tooltip);
+        ImUi.ToolTip(Language.setting_perf_auto_align_midi_tooltip);
 
         if (cfg.AlignMidi)
         {
@@ -108,16 +108,16 @@ public sealed class PerformanceSettingsWidget : Widget
                 cfg.AlignMidiStartOffset = 0;
                 _plugin.IpcProvider.SyncAllSettings();
             }
-            ImGuiUtil.ToolTip("New song start offset, right click to reset");
+            ImUi.ToolTip("New song start offset, right click to reset");
             ImGui.Unindent(ImGui.GetStyle().IndentSpacing * 2);
         }
 
         if (ImGui.Checkbox(Language.setting_perf_auto_adapt_notes, ref cfg.AdaptNotesOOR))
             _plugin.IpcProvider.SyncAllSettings();
-        ImGuiUtil.ToolTip(Language.setting_perf_auto_adapt_notes_tooltip);
+        ImUi.ToolTip(Language.setting_perf_auto_adapt_notes_tooltip);
 
         ImGui.Text(Language.setting_perf_anti_note_stack);
-        if (ImGuiUtil.EnumCombo("##AntiStackNote", ref cfg.AntiStackType, labelsOverride: _antiStackNoteLabels))
+        if (ImUi.EnumCombo("##AntiStackNote", ref cfg.AntiStackType, labelsOverride: _antiStackNoteLabels))
             _plugin.IpcProvider.SyncAllSettings();
 
         // Playback controls
@@ -126,9 +126,9 @@ public sealed class PerformanceSettingsWidget : Widget
         ImGui.Spacing();
 
         ImGui.Text(Language.setting_perf_tone_mode);
-        if (ImGuiUtil.EnumCombo("##GuitarToneMode", ref cfg.GuitarToneMode, labelsOverride: _toneModeLabels, toolTips: _toneModeToolTips))
+        if (ImUi.EnumCombo("##GuitarToneMode", ref cfg.GuitarToneMode, labelsOverride: _toneModeLabels, toolTips: _toneModeToolTips))
             _plugin.IpcProvider.SyncAllSettings();
-        ImGuiUtil.ToolTip(Language.setting_perf_tone_mode_tooltip);
+        ImUi.ToolTip(Language.setting_perf_tone_mode_tooltip);
 
         ImGui.Text(Language.setting_perf_play_speed);
         if (ImGui.InputFloat("##PlaySpeed", ref cfg.PlaySpeed, 0.1f, 0.5f,
@@ -142,7 +142,7 @@ public sealed class PerformanceSettingsWidget : Widget
             cfg.PlaySpeed = 1;
             _plugin.CurrentBardPlayback.SetSpeed(cfg.PlaySpeed);
         }
-        ImGuiUtil.ToolTip(Language.setting_perf_play_speed_tooltip);
+        ImUi.ToolTip(Language.setting_perf_play_speed_tooltip);
 
         ImGui.Text(Language.setting_perf_global_transpose);
         if (ImGui.InputInt("##GlobalTranspose", ref cfg.TransposeGlobal, 12))
@@ -155,7 +155,7 @@ public sealed class PerformanceSettingsWidget : Widget
             cfg.SetTransposeGlobal(0, _plugin);
             _plugin.IpcProvider.GlobalTranspose(cfg.TransposeGlobal);
         }
-        ImGuiUtil.ToolTip(Language.setting_perf_transpose_tooltip);
+        ImUi.ToolTip(Language.setting_perf_transpose_tooltip);
 
         ImGui.Text(Language.setting_perf_delay_between_songs);
         if (ImGui.InputFloat("##SecondsBetweenTracks", ref cfg.SecondsBetweenTracks, 0.5f, 0.5f,
@@ -169,11 +169,11 @@ public sealed class PerformanceSettingsWidget : Widget
             cfg.SecondsBetweenTracks = 3;
             _plugin.IpcProvider.SyncAllSettings();
         }
-        ImGuiUtil.ToolTip(Language.setting_perf_song_delay_tooltip);
+        ImUi.ToolTip(Language.setting_perf_song_delay_tooltip);
 
         ImGui.Text(Language.setting_perf_default_instrument);
         DrawDefaultInstrumentComboBox();
-        ImGuiUtil.HelpMarker(Language.setting_perf_default_instrument_tooltip);
+        ImUi.HelpMarker(Language.setting_perf_default_instrument_tooltip);
 
         using (ImRaii.Disabled(_plugin.Config.DefaultInstrumentId == 0))
         {
@@ -181,7 +181,7 @@ public sealed class PerformanceSettingsWidget : Widget
             {
                 _plugin.IpcProvider.SyncAllSettings();
             }
-            ImGuiUtil.ToolTip(Language.setting_perf_force_default_instrument_tooltip);
+            ImUi.ToolTip(Language.setting_perf_force_default_instrument_tooltip);
         }
 
         // Game keyboard window
@@ -205,17 +205,17 @@ public sealed class PerformanceSettingsWidget : Widget
                 Playlib.SetKeyboardScale(scale);
             if (ImGui.IsItemClicked(ImGuiMouseButton.Right))
                 Playlib.SetKeyboardScale(Playlib.DefaultKeyboardScale);
-            ImGuiUtil.ToolTip(available ? Language.setting_perf_keyboard_scale_tooltip : Language.setting_perf_keyboard_scale_unavailable);
+            ImUi.ToolTip(available ? Language.setting_perf_keyboard_scale_tooltip : Language.setting_perf_keyboard_scale_unavailable);
 
             ImGui.SameLine();
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Undo, "##ResetKeyboardScale", Language.setting_perf_keyboard_scale_reset))
+            if (ImUi.IconButton(FontAwesomeIcon.Undo, "##ResetKeyboardScale", Language.setting_perf_keyboard_scale_reset))
                 Playlib.SetKeyboardScale(Playlib.DefaultKeyboardScale);
         }
 
         if (!available)
         {
             ImGui.SameLine();
-            ImGuiUtil.HelpMarker(Language.setting_perf_keyboard_scale_unavailable);
+            ImUi.HelpMarker(Language.setting_perf_keyboard_scale_unavailable);
         }
     }
 
@@ -239,7 +239,7 @@ public sealed class PerformanceSettingsWidget : Widget
                     )
                 );
                 ImGui.SetClipboardText(result);
-                ImGuiUtil.AddNotification(NotificationType.Info, "Copied to clipboard");
+                DalamudApi.ShowNotification("Copied to clipboard", NotificationType.Info, 5000);
             }
 
             ImGui.Spacing();
@@ -263,8 +263,8 @@ public sealed class PerformanceSettingsWidget : Widget
 
                     ImGui.TableNextColumn();
                     ImGui.AlignTextToFramePadding();
-                    ImGuiUtil.TextCopyable(instrument.FFXIVDisplayName);
-                    ImGuiUtil.ToolTip("Click to copy");
+                    ImUi.TextCopyable(instrument.FFXIVDisplayName);
+                    ImUi.ToolTip("Click to copy");
                 }
                 ImGui.EndTable();
             }

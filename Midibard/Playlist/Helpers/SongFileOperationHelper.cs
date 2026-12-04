@@ -406,7 +406,7 @@ internal class SongFileOperationHelper
             if (!File.Exists(song.FilePath))
             {
                 await _onRemoveSongCallback(songIndex);
-                ImGuiUtil.AddNotification(NotificationType.Warning, $"The song file no longer exists and has been removed from the playlist");
+                DalamudApi.ShowNotification($"The song file no longer exists and has been removed from the playlist", NotificationType.Warning, 5000);
                 return;
             }
 

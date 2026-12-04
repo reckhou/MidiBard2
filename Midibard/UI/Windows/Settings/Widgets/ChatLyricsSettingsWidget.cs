@@ -23,7 +23,7 @@ public sealed class ChatLyricsSettingsWidget : Widget
     public override void Draw()
     {
         DrawPostSongOptions();
-        ImGuiUtil.Spacing(3);
+        ImGuiHelpers.ScaledDummy(0, 12);
         DrawLyricsOptions();
     }
 
@@ -36,7 +36,7 @@ public sealed class ChatLyricsSettingsWidget : Widget
 
             if (ImGui.Checkbox(Language.setting_chat_auto_send_song_name, ref _plugin.Config.PostSong.Enabled))
                 _plugin.IpcProvider.SyncAllSettings();
-            ImGuiUtil.ToolTip("Check this if you want to auto send song name to chat on play");
+            ImUi.ToolTip("Check this if you want to auto send song name to chat on play");
 
             ImGui.Spacing();
 
@@ -72,7 +72,7 @@ public sealed class ChatLyricsSettingsWidget : Widget
                 _plugin.Config.PostSong.Mode = PostSongMode.DatabaseTemplate;
                 _plugin.IpcProvider.SyncAllSettings();
             }
-            ImGuiUtil.ToolTip(Language.setting_perf_post_song_mode_db_template_tooltip);
+            ImUi.ToolTip(Language.setting_perf_post_song_mode_db_template_tooltip);
 
             ImGui.SameLine();
 
@@ -81,7 +81,7 @@ public sealed class ChatLyricsSettingsWidget : Widget
                 _plugin.Config.PostSong.Mode = PostSongMode.FilepathRegex;
                 _plugin.IpcProvider.SyncAllSettings();
             }
-            ImGuiUtil.ToolTip(Language.setting_perf_post_song_mode_file_name_tooltip);
+            ImUi.ToolTip(Language.setting_perf_post_song_mode_file_name_tooltip);
 
             ImGui.Spacing();
             ImGui.Separator();
@@ -101,7 +101,7 @@ public sealed class ChatLyricsSettingsWidget : Widget
             ImGui.SetNextItemWidth(250 * ImGuiHelpers.GlobalScale);
             if (ImGui.InputTextWithHint("##chatLyricsPostSongFindRegex", "", ref _plugin.Config.PostSong.FindRegex, 1000))
                 _plugin.IpcProvider.SyncAllSettings();
-            ImGuiUtil.HelpMarker("""
+            ImUi.HelpMarker("""
             Enter expression to replace unwanted characters
 
             Example file name:
@@ -115,7 +115,7 @@ public sealed class ChatLyricsSettingsWidget : Widget
             ImGui.SetNextItemWidth(250 * ImGuiHelpers.GlobalScale);
             if (ImGui.InputTextWithHint("##chatLyricsPostSongReplacement", "", ref _plugin.Config.PostSong.Replacement, 1000))
                 _plugin.IpcProvider.SyncAllSettings();
-            ImGuiUtil.HelpMarker("""
+            ImUi.HelpMarker("""
             Example:
                 Replace all found characters by another one like blank space
 
@@ -134,7 +134,7 @@ public sealed class ChatLyricsSettingsWidget : Widget
         ImGui.SetNextItemWidth(520 * ImGuiHelpers.GlobalScale);
         if (ImGui.InputTextWithHint("##chatLyricsPostSongTemplate", "{SongName}", ref _plugin.Config.PostSong.Template, 1000))
             _plugin.IpcProvider.SyncAllSettings();
-        ImGuiUtil.HelpMarker("""
+        ImUi.HelpMarker("""
         Build the chat message from a template using {Token} placeholders filled
         from the song's database fields.
 
@@ -166,7 +166,7 @@ public sealed class ChatLyricsSettingsWidget : Widget
         ImGui.SetNextItemWidth(250 * ImGuiHelpers.GlobalScale);
         if (ImGui.InputTextWithHint("##chatLyricsPostSongCaptureRegex", "", ref _plugin.Config.PostSong.CaptureRegex, 1000))
             _plugin.IpcProvider.SyncAllSettings();
-        ImGuiUtil.HelpMarker("""
+        ImUi.HelpMarker("""
         Use this to capture information from file name to post into chat
 
             Example file naming pattern:
@@ -201,7 +201,7 @@ public sealed class ChatLyricsSettingsWidget : Widget
         ImGui.SetNextItemWidth(250 * ImGuiHelpers.GlobalScale);
         if (ImGui.InputTextWithHint("##chatLyricsPostSongOutputFormat", "♪ Artist: $1 - Song: $2 ♪", ref _plugin.Config.PostSong.OutputFormat, 1000))
             _plugin.IpcProvider.SyncAllSettings();
-        ImGuiUtil.HelpMarker("""
+        ImUi.HelpMarker("""
         Define the output format for the captured information from the file name.
         Captured parts are represented by $1 $2 $3 etc and this is where song info will be placed and you may insert any text between it
 
@@ -219,15 +219,15 @@ public sealed class ChatLyricsSettingsWidget : Widget
 
         ImGui.Spacing();
 
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Asterisk, "##chatLyricsCopyRegexExample", "Copy regex example for pattern: Arist - Song Name"))
+        if (ImUi.IconButton(FontAwesomeIcon.Asterisk, "##chatLyricsCopyRegexExample", "Copy regex example for pattern: Arist - Song Name"))
         {
             ImGui.SetClipboardText("^(.*?) - (.*?)");
-            ImGuiUtil.AddNotification(NotificationType.Info, "Copied to clipboard");
+            DalamudApi.ShowNotification("Copied to clipboard", NotificationType.Info, 5000);
         }
 
         ImGui.SameLine();
 
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Comment, "##chatLyricsCopyAIPromptExample", "Copy AI prompt example"))
+        if (ImUi.IconButton(FontAwesomeIcon.Comment, "##chatLyricsCopyAIPromptExample", "Copy AI prompt example"))
         {
             ImGui.SetClipboardText("""
             Provide only the regular expression (no explanation) that captures the artist and the song name into separate groups, following this pattern:
@@ -245,12 +245,12 @@ public sealed class ChatLyricsSettingsWidget : Widget
                 Radiohead - Creep (quartet)
                 Beyoncé - Halo (octet) 2008
             """);
-            ImGuiUtil.AddNotification(NotificationType.Info, "Copied to clipboard");
+            DalamudApi.ShowNotification("Copied to clipboard", NotificationType.Info, 5000);
         }
 
         ImGui.SameLine();
 
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Bookmark, "##chatLyricsRegexTestWebsite", "Open regex test website"))
+        if (ImUi.IconButton(FontAwesomeIcon.Bookmark, "##chatLyricsRegexTestWebsite", "Open regex test website"))
         {
             WindowsApi.OpenUrl("https://regex101.com/");
         }
@@ -265,14 +265,14 @@ public sealed class ChatLyricsSettingsWidget : Widget
 
             if (ImGui.Checkbox(Language.setting_chat_play_lyrics, ref _plugin.Config.playLyrics))
                 _plugin.IpcProvider.SyncAllSettings();
-            ImGuiUtil.HelpMarker(Language.setting_chat_lyrics_display_tooltip);
+            ImUi.HelpMarker(Language.setting_chat_lyrics_display_tooltip);
 
             ImGui.SameLine();
             if (ImGui.Button(Language.setting_chat_export_lrc_template))
             {
                 Lyrics.ExportLrcTemplate(_plugin.Config.defaultPerformerFolder + $@"\LyricsTemplateExample.lrc");
                 WindowsApi.OpenFolder(_plugin.Config.defaultPerformerFolder);
-                ImGuiUtil.AddNotification(NotificationType.Success, "Lrc template exported");
+                DalamudApi.ShowNotification("Lrc template exported", NotificationType.Success, 5000);
             }
 
             ImGui.Spacing();

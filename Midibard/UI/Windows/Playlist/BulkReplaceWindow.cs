@@ -21,7 +21,7 @@ public class BulkReplaceWindow : ThemedWindow
     private string _newPrefix = string.Empty;
     private int _previewCount = -1;
     private readonly SongImportHelper _importHelper;
-    private readonly ImGuiMessageDisplay _messageDisplay = new();
+    private readonly MessageBanner _messageDisplay = new();
 
     public BulkReplaceWindow(Plugin plugin) : base($"{Plugin.Name} Bulk Replace Path###BulkReplaceWindow")
     {
@@ -70,7 +70,7 @@ public class BulkReplaceWindow : ThemedWindow
             _previewCount = -1;
 
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.FolderOpen, "##BtnPickOldPrefix", Language.common_action_change_folder))
+        if (ImUi.IconButton(FontAwesomeIcon.FolderOpen, "##BtnPickOldPrefix", Language.common_action_change_folder))
             PickFolder(isOldPrefix: true);
 
         DrawPathValidation(_oldPrefix, checkExists: false);
@@ -81,7 +81,7 @@ public class BulkReplaceWindow : ThemedWindow
             _previewCount = -1;
 
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.FolderOpen, "##BtnPickNewPrefix", Language.common_action_change_folder))
+        if (ImUi.IconButton(FontAwesomeIcon.FolderOpen, "##BtnPickNewPrefix", Language.common_action_change_folder))
             PickFolder(isOldPrefix: false);
 
         DrawPathValidation(_newPrefix, checkExists: true);
@@ -118,7 +118,7 @@ public class BulkReplaceWindow : ThemedWindow
                 if (ImGui.GetIO().KeyCtrl)
                     StartBulkReplace(_oldPrefix, _newPrefix);
             }
-            ImGuiUtil.ToolTip(Language.common_tooltip_confirm);
+            ImUi.ToolTip(Language.common_tooltip_confirm);
         }
 
         ImGui.SameLine();

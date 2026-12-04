@@ -36,7 +36,6 @@ public partial class SongsWindow : ThemedWindow
     // Bulk tag selected songs
     private readonly List<Tag> _tagTargets = new();
     private string _selectedTagTargetName = string.Empty;
-    private readonly ImGuiComboSearch _bulkTagCombo = new();
     private bool _isLoadingTagTargets = false;
     private bool _closeBulkTagPopup = false;
     private bool _bulkTagAdd = true;
@@ -51,7 +50,7 @@ public partial class SongsWindow : ThemedWindow
     private readonly SongImportHelper _importHelper;
 
     // Components
-    private readonly ImGuiMessageDisplay _messageDisplay = new();
+    private readonly MessageBanner _messageDisplay = new();
 
     // Per-column filters
     private string _filterName = string.Empty;
@@ -60,7 +59,6 @@ public partial class SongsWindow : ThemedWindow
     private string _filterFilePath = string.Empty;
     private string _filterComments = string.Empty;
     private string _filterTags = string.Empty;
-    private readonly ImGuiComboSearch _filterTagsCombo = new();
 
     // Sort state
     private SongSortColumn? _sortCol = null;

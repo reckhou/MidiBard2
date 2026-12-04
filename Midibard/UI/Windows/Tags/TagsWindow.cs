@@ -34,7 +34,7 @@ public class TagsWindow : ThemedWindow
     private bool _openEditPopup;
 
     // Components
-    private readonly ImGuiMessageDisplay _messageDisplay = new();
+    private readonly MessageBanner _messageDisplay = new();
 
     public TagsWindow(Plugin plugin) : base($"{Plugin.Name} {Language.window_tags}###TagsWindow")
     {
@@ -95,7 +95,7 @@ public class TagsWindow : ThemedWindow
     {
         if (_isLoading)
         {
-            ImGuiUtil.DrawColoredBanner("Loading...", Style.Colors.Violet);
+            ImUi.DrawColoredBanner("Loading...", Style.Colors.Violet);
             return;
         }
 
@@ -120,11 +120,11 @@ public class TagsWindow : ThemedWindow
             Search();
 
         ImGui.SameLine();
-        if (ImGuiUtil.PrimaryIconButton(FontAwesomeIcon.Plus, "##NewTagBtn", "New Tag"))
+        if (ImUi.IconButtonStyled(FontAwesomeIcon.Plus, ImUiTone.Primary, "##NewTagBtn", "New Tag"))
             ImGui.OpenPopup("##NewTagPopup");
 
         ImGui.SameLine();
-        if (ImGuiUtil.DangerIconButton(FontAwesomeIcon.TrashAlt, "##DeleteAllTagsBtn", "Delete All Tags"))
+        if (ImUi.IconButtonStyled(FontAwesomeIcon.TrashAlt, ImUiTone.Danger, "##DeleteAllTagsBtn", "Delete All Tags"))
             ImGui.OpenPopup("##DeleteAllTagsPopup");
 
         ImGui.Separator();
@@ -205,7 +205,7 @@ public class TagsWindow : ThemedWindow
 
         // Actions column
         ImGui.TableNextColumn();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Edit, $"##EditTagBtn_{tagIndex}", "Edit"))
+        if (ImUi.IconButton(FontAwesomeIcon.Edit, $"##EditTagBtn_{tagIndex}", "Edit"))
         {
             _selectedTag = tag;
             _editTagName = tag.Name ?? string.Empty;
@@ -213,7 +213,7 @@ public class TagsWindow : ThemedWindow
         }
 
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.TrashAlt, $"##DeleteTagBtn_{tagIndex}", Language.common_tooltip_confirm))
+        if (ImUi.IconButton(FontAwesomeIcon.TrashAlt, $"##DeleteTagBtn_{tagIndex}", Language.common_tooltip_confirm))
         {
             if (ImGui.GetIO().KeyCtrl)
                 _ = DeleteTagAsync(tag.Id);
@@ -236,7 +236,7 @@ public class TagsWindow : ThemedWindow
         ImGui.Text("Tags will also be removed from all associated songs.");
         ImGui.Spacing();
 
-        if (ImGuiUtil.DangerButton("Delete All##DeleteAllTagsConfirmBtn"))
+        if (ImUi.ButtonStyled("Delete All##DeleteAllTagsConfirmBtn", ImUiTone.Danger))
         {
             _ = DeleteAllTagsAsync();
             ImGui.CloseCurrentPopup();
@@ -269,7 +269,7 @@ public class TagsWindow : ThemedWindow
             ImGui.SetKeyboardFocusHere();
         ImGui.InputTextWithHint("##EditTagNameInput", "Tag Name", ref _editTagName, 200);
 
-        if (ImGuiUtil.SuccessButton("Save") || ImGui.IsKeyPressed(ImGuiKey.Enter))
+        if (ImUi.ButtonStyled("Save", ImUiTone.Success) || ImGui.IsKeyPressed(ImGuiKey.Enter))
         {
             if (_selectedTag != null && !string.IsNullOrWhiteSpace(_editTagName))
             {
@@ -279,7 +279,7 @@ public class TagsWindow : ThemedWindow
             ImGui.CloseCurrentPopup();
         }
         ImGui.SameLine();
-        if (ImGuiUtil.DangerButton(Language.common_action_cancel))
+        if (ImUi.ButtonStyled(Language.common_action_cancel, ImUiTone.Danger))
             ImGui.CloseCurrentPopup();
     }
 

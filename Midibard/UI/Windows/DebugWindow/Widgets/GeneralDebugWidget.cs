@@ -58,7 +58,7 @@ public sealed class GeneralDebugWidget : Widget
         if (ImGui.Button("Force Refresh Cache##PartyWatcher"))
         {
             PartyWatcher.RequestRefresh();
-            ImGuiUtil.AddNotification(NotificationType.Info, "PartyWatcher refresh requested");
+            DalamudApi.ShowNotification("PartyWatcher refresh requested", NotificationType.Info, 5000);
         }
 
         ImGui.Spacing();
@@ -111,7 +111,7 @@ public sealed class GeneralDebugWidget : Widget
                     if (ImGui.IsItemClicked(ImGuiMouseButton.Right))
                     {
                         ImGui.SetClipboardText(member.ContentId.ToString());
-                        ImGuiUtil.AddNotification(NotificationType.Success, "CID copied");
+                        DalamudApi.ShowNotification("CID copied", NotificationType.Success, 5000);
                     }
 
                     // Column 3: EntityId

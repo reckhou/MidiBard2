@@ -31,7 +31,7 @@ public partial class MainWindow
             {
                 _playlistScrollToCurrentSong = true;
             }
-            ImGuiUtil.ToolTip("Click to scroll to current playing song in playlist");
+            ImUi.ToolTip("Click to scroll to current playing song in playlist");
         }
         else
         {
@@ -44,7 +44,7 @@ public partial class MainWindow
             var tracksText = string.Format(Language.main_status_tracks_in_playlist, totalSongs);
             ImGui.Text(tracksText);
 
-            ImGui.SameLine(ImGuiUtil.GetWindowContentRegionWidth() - ImGui.CalcTextSize(durationString).X + ImGui.GetCursorPosX());
+            ImGui.SameLine(ImUi.GetWindowContentRegionWidth() - ImGui.CalcTextSize(durationString).X + ImGui.GetCursorPosX());
             ImGui.Text(durationString);
         }
     }

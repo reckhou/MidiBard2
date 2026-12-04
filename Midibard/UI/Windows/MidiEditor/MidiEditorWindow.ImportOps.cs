@@ -50,7 +50,7 @@ public partial class MidiEditorWindow
         ImGui.Separator();
         ImGui.Spacing();
 
-        if (ImGuiUtil.SuccessButton("Open File...##openWithOptions"))
+        if (ImUi.ButtonStyled("Open File...##openWithOptions", ImUiTone.Success))
         {
             var options = BuildImportOptions(GetImportPopupState());
             ImGui.CloseCurrentPopup();
@@ -59,7 +59,7 @@ public partial class MidiEditorWindow
 
         ImGui.SameLine();
 
-        if (ImGuiUtil.DangerButton("Cancel##cancelOpenWithOptions"))
+        if (ImUi.ButtonStyled("Cancel##cancelOpenWithOptions", ImUiTone.Danger))
             ImGui.CloseCurrentPopup();
     }
 
@@ -106,7 +106,7 @@ public partial class MidiEditorWindow
         {
             ImGui.Spacing();
             ImGui.TextDisabled(string.IsNullOrWhiteSpace(state.Status) ? "Importing..." : state.Status);
-            if (ImGuiUtil.DangerButton("Cancel##cancelUrlImport"))
+            if (ImUi.ButtonStyled("Cancel##cancelUrlImport", ImUiTone.Danger))
                 CancelSourceImport();
         }
         else
@@ -115,12 +115,12 @@ public partial class MidiEditorWindow
             ImGui.Separator();
             ImGui.Spacing();
 
-            if (ImGuiUtil.SuccessButton("Import##importUrl"))
+            if (ImUi.ButtonStyled("Import##importUrl", ImUiTone.Success))
                 StartSourceImport(new MidiForgeSourceImportRequest(state.SourceUrl, BuildImportOptions(state)));
 
             ImGui.SameLine();
 
-            if (ImGuiUtil.DangerButton("Cancel##cancelImportUrl"))
+            if (ImUi.ButtonStyled("Cancel##cancelImportUrl", ImUiTone.Danger))
                 ImGui.CloseCurrentPopup();
         }
     }
@@ -128,30 +128,30 @@ public partial class MidiEditorWindow
     private void DrawImportNormalizationOptions(ImportPopupState state)
     {
         ImGui.Checkbox("Split tracks by channel##importSplitByChannel", ref state.SplitTracksByChannel);
-        ImGuiUtil.ToolTip(MidiEditorOperationHelp.ImportSplitTracksByChannel);
+        ImUi.ToolTip(MidiEditorOperationHelp.ImportSplitTracksByChannel);
 
         ImGui.Checkbox("Sort tracks##importSortTracks", ref state.SortTracks);
-        ImGuiUtil.ToolTip(MidiEditorOperationHelp.ImportSortTracks);
+        ImUi.ToolTip(MidiEditorOperationHelp.ImportSortTracks);
 
         ImGui.Checkbox("Overwrite track names##importOverwriteNames", ref state.OverwriteTrackNames);
-        ImGuiUtil.ToolTip(MidiEditorOperationHelp.ImportOverwriteTrackNames);
+        ImUi.ToolTip(MidiEditorOperationHelp.ImportOverwriteTrackNames);
 
         ImGui.Checkbox("Remove non-lyric metadata##importRemoveNonLyricMetadata", ref state.RemoveNonLyricMetadata);
-        ImGuiUtil.ToolTip(MidiEditorOperationHelp.ImportRemoveNonLyricMetadata);
+        ImUi.ToolTip(MidiEditorOperationHelp.ImportRemoveNonLyricMetadata);
 
         ImGui.Checkbox("Remove lyrics/text events##importRemoveLyricsText", ref state.RemoveLyricsAndText);
-        ImGuiUtil.ToolTip(MidiEditorOperationHelp.ImportRemoveLyricsAndText);
+        ImUi.ToolTip(MidiEditorOperationHelp.ImportRemoveLyricsAndText);
 
         ImGui.Checkbox("Remove sequencer-specific events##importRemoveSequencerSpecific", ref state.RemoveSequencerSpecificEvents);
-        ImGuiUtil.ToolTip(MidiEditorOperationHelp.ImportRemoveSequencerSpecificEvents);
+        ImUi.ToolTip(MidiEditorOperationHelp.ImportRemoveSequencerSpecificEvents);
 
         ImGui.Checkbox("Optimize track channels##importOptimizeChannels", ref state.OptimizeChannels);
-        ImGuiUtil.ToolTip(MidiEditorOperationHelp.ImportOptimizeChannels);
+        ImUi.ToolTip(MidiEditorOperationHelp.ImportOptimizeChannels);
 
         ImGui.Spacing();
         ImGui.SetNextItemWidth(220f * ImGuiHelpers.GlobalScale);
         ImGui.Combo("Trim start##importTrimStart", ref state.TrimStartModeIndex, ImportTrimStartLabels, ImportTrimStartLabels.Length);
-        ImGuiUtil.ToolTip(MidiEditorOperationHelp.ImportTrimStart);
+        ImUi.ToolTip(MidiEditorOperationHelp.ImportTrimStart);
     }
 
     private static MidiForgeImportOptions BuildImportOptions(ImportPopupState state)

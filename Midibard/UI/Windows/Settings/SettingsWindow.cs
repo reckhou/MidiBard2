@@ -110,7 +110,7 @@ public class SettingsWindow : ThemedWindow
         if (_widgetManager.Current == null)
             _widgetManager.Show(_widgetManager.Widgets[0].Id);
 
-        ImGuiUtil.DrawColoredBanner(_widgetManager.Current!.Title, Style.Components.ButtonBlueHovered);
+        ImUi.DrawColoredBanner(_widgetManager.Current!.Title, Style.Components.ButtonBlueHovered);
         ImGui.Spacing();
         _widgetManager.DrawCurrent();
     }

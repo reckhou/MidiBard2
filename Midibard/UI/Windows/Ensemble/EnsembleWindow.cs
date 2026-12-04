@@ -153,7 +153,7 @@ public class EnsembleWindow : ThemedWindow
         {
             using (ImRaii.Disabled(isEnsembleButtonsDisabled))
             {
-                if (ImGuiUtil.IconButton(FontAwesomeIcon.UserCheck, "##btnEnsembleStart", Language.ensemble_action_ready_check, size: Style.Dimensions.ButtonLarge))
+                if (ImUi.IconButton(FontAwesomeIcon.UserCheck, "##btnEnsembleStart", Language.ensemble_action_ready_check, size: Style.Dimensions.ButtonLarge))
                 {
                     Plugin.PlaybackUserActions.BeginEnsembleReadyCheck();
                 }
@@ -161,7 +161,7 @@ public class EnsembleWindow : ThemedWindow
         }
         else
         {
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Stop, "##btnEnsembleStop", Language.ensemble_action_stop, size: Style.Dimensions.ButtonLarge))
+            if (ImUi.IconButton(FontAwesomeIcon.Stop, "##btnEnsembleStop", Language.ensemble_action_stop, size: Style.Dimensions.ButtonLarge))
             {
                 Plugin.EnsembleManager.BroadcastUnequipInstruments();
             }
@@ -170,7 +170,7 @@ public class EnsembleWindow : ThemedWindow
         ImGui.SameLine();
         using (ImRaii.Disabled(isEnsembleButtonsDisabled))
         {
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Guitar, "##btnUpdateInstrument", Language.ensemble_action_update_instruments, size: Style.Dimensions.ButtonLarge))
+            if (ImUi.IconButton(FontAwesomeIcon.Guitar, "##btnUpdateInstrument", Language.ensemble_action_update_instruments, size: Style.Dimensions.ButtonLarge))
             {
                 Plugin.EnsembleManager.BroadcastEquipInstruments();
             }
@@ -192,7 +192,7 @@ public class EnsembleWindow : ThemedWindow
            .Push(ImGuiCol.ButtonHovered, Style.Components.ButtonSuccessHovered, armed)
            .Push(ImGuiCol.ButtonActive, Style.Components.ButtonSuccessActive, armed))
             {
-                if (ImGuiUtil.IconButton(icon, "##ArmAndBroadcastHeartbeatSync", label, size: Style.Dimensions.ButtonLarge))
+                if (ImUi.IconButton(icon, "##ArmAndBroadcastHeartbeatSync", label, size: Style.Dimensions.ButtonLarge))
                 {
                     if (armed)
                     {
@@ -207,7 +207,7 @@ public class EnsembleWindow : ThemedWindow
         ImGui.SameLine();
         var muteLyricsButtonText = Plugin.Config.playLyrics ? "Disable lyrics" : "Enable lyrics";
         var muteLyricsButtonIcon = Plugin.Config.playLyrics ? FontAwesomeIcon.Microphone : FontAwesomeIcon.MicrophoneSlash;
-        if (ImGuiUtil.IconButton(muteLyricsButtonIcon, "##btnMuteLyrics", muteLyricsButtonText, size: Style.Dimensions.ButtonLarge))
+        if (ImUi.IconButton(muteLyricsButtonIcon, "##btnMuteLyrics", muteLyricsButtonText, size: Style.Dimensions.ButtonLarge))
         {
             Plugin.Config.playLyrics = !Plugin.Config.playLyrics;
             Plugin.IpcProvider.SyncAllSettings();
@@ -217,7 +217,7 @@ public class EnsembleWindow : ThemedWindow
         ImGui.SameLine();
         using (ImRaii.Disabled(isEnsembleButtonsDisabled || !hasConfigFile))
         {
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.SlidersH, "##EnsembleJsonConfig", "JSON Config", size: Style.Dimensions.ButtonLarge))
+            if (ImUi.IconButton(FontAwesomeIcon.SlidersH, "##EnsembleJsonConfig", "JSON Config", size: Style.Dimensions.ButtonLarge))
                 ImGui.OpenPopup("##popupEnsembleJsonConfig");
         }
 
@@ -228,27 +228,27 @@ public class EnsembleWindow : ThemedWindow
 
                 if (ImGui.BeginPopup("##popupEnsembleJsonConfig"))
                 {
-                    if (ImGuiUtil.IconButton(FontAwesomeIcon.FolderOpen, "##popOpenConfigFolder", Language.ensemble_action_open_midi_config_dir, size: Style.Dimensions.ButtonLarge))
+                    if (ImUi.IconButton(FontAwesomeIcon.FolderOpen, "##popOpenConfigFolder", Language.ensemble_action_open_midi_config_dir, size: Style.Dimensions.ButtonLarge))
                     {
                         var fileInfo = Plugin.MidiFileConfigManager.GetMidiConfigFileInfo(Plugin.CurrentBardPlayback.FilePath);
                         WindowsApi.OpenFolder(fileInfo.Directory.FullName);
                         ImGui.CloseCurrentPopup();
                     }
 
-                    if (ImGuiUtil.IconButton(FontAwesomeIcon.Edit, "##popOpenConfigFile", Language.ensemble_action_open_midi_config_file, size: Style.Dimensions.ButtonLarge))
+                    if (ImUi.IconButton(FontAwesomeIcon.Edit, "##popOpenConfigFile", Language.ensemble_action_open_midi_config_file, size: Style.Dimensions.ButtonLarge))
                     {
                         var fileInfo = Plugin.MidiFileConfigManager.GetMidiConfigFileInfo(Plugin.CurrentBardPlayback.FilePath);
                         WindowsApi.OpenFile(fileInfo.FullName);
                         ImGui.CloseCurrentPopup();
                     }
 
-                    if (ImGuiUtil.IconButton(FontAwesomeIcon.Cogs, "##popInstrumentCompensation", "Instrument Delay Compensation", size: Style.Dimensions.ButtonLarge))
+                    if (ImUi.IconButton(FontAwesomeIcon.Cogs, "##popInstrumentCompensation", "Instrument Delay Compensation", size: Style.Dimensions.ButtonLarge))
                     {
                         Plugin.Windows.Toggle<InstrumentCompensationWindow>();
                         ImGui.CloseCurrentPopup();
                     }
 
-                    if (ImGuiUtil.IconButton(FontAwesomeIcon.TrashAlt, "##popDeleteConfig", Language.ensemble_action_delete_config, size: Style.Dimensions.ButtonLarge))
+                    if (ImUi.IconButton(FontAwesomeIcon.TrashAlt, "##popDeleteConfig", Language.ensemble_action_delete_config, size: Style.Dimensions.ButtonLarge))
                     {
                         if (Plugin.CurrentBardPlayback.IsLoaded)
                         {
@@ -266,7 +266,7 @@ public class EnsembleWindow : ThemedWindow
         }
 
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.WindowMinimize, "##popBtnWindowMinimize", Language.ensemble_action_minimize_clients, size: Style.Dimensions.ButtonLarge))
+        if (ImUi.IconButton(FontAwesomeIcon.WindowMinimize, "##popBtnWindowMinimize", Language.ensemble_action_minimize_clients, size: Style.Dimensions.ButtonLarge))
         {
             Plugin.IpcProvider.ShowWindow(WindowsApi.ShowWindowCommand.SW_MINIMIZE);
 
@@ -277,7 +277,7 @@ public class EnsembleWindow : ThemedWindow
         }
 
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.EllipsisH, "##EnsembleMoreOptions", "More options", size: Style.Dimensions.ButtonLarge))
+        if (ImUi.IconButton(FontAwesomeIcon.EllipsisH, "##EnsembleMoreOptions", "More options", size: Style.Dimensions.ButtonLarge))
             ImGui.OpenPopup("##popupEnsembleMoreOptions");
 
         using (ImRaii.PushColor(ImGuiCol.Border, Style.Components.TooltipBorderColor))
@@ -288,7 +288,7 @@ public class EnsembleWindow : ThemedWindow
                 {
                     using (ImRaii.Disabled(isEnsembleButtonsDisabled || !hasConfigFile))
                     {
-                        if (ImGuiUtil.IconButton(FontAwesomeIcon.FileExport, "##popExportDefaultPerformer", Language.ensemble_action_save_default_performers, size: Style.Dimensions.ButtonLarge))
+                        if (ImUi.IconButton(FontAwesomeIcon.FileExport, "##popExportDefaultPerformer", Language.ensemble_action_save_default_performers, size: Style.Dimensions.ButtonLarge))
                         {
                             Plugin.MidiFileConfigManager.ExportToDefaultPerformer();
                             ImGui.CloseCurrentPopup();
@@ -300,7 +300,7 @@ public class EnsembleWindow : ThemedWindow
                     {
                         using (ImRaii.Disabled(isEnsembleButtonsDisabled))
                         {
-                            if (ImGuiUtil.IconButton(FontAwesomeIcon.Redo, "##popResetDefaultPerformer", "Reset default performer", size: Style.Dimensions.ButtonLarge))
+                            if (ImUi.IconButton(FontAwesomeIcon.Redo, "##popResetDefaultPerformer", "Reset default performer", size: Style.Dimensions.ButtonLarge))
                             {
                                 Plugin.MidiFileConfigManager.ResetDefaultPerformer();
                                 ImGui.CloseCurrentPopup();
@@ -311,7 +311,7 @@ public class EnsembleWindow : ThemedWindow
 
                     var muteButtonText = isOthersClientsMuted ? Language.ensemble_action_unmute_clients : Language.ensemble_action_mute_clients;
                     var muteButtonIcon = isOthersClientsMuted ? FontAwesomeIcon.VolumeMute : FontAwesomeIcon.VolumeUp;
-                    if (ImGuiUtil.IconButton(muteButtonIcon, "##popMuteOtherClients", muteButtonText, size: Style.Dimensions.ButtonLarge))
+                    if (ImUi.IconButton(muteButtonIcon, "##popMuteOtherClients", muteButtonText, size: Style.Dimensions.ButtonLarge))
                     {
                         Plugin.IpcProvider.SetOption("IsSndMaster", isOthersClientsMuted ? 0 : 1, false);
                         DalamudApi.GameConfig.System.Set("IsSndMaster", 0);
@@ -321,7 +321,7 @@ public class EnsembleWindow : ThemedWindow
                     ImGui.SameLine();
                     var showAllText = Plugin.Config.ShowAllConfiguredMembersInTrackAssign ? "Displays all ensemble members registered in the track selection list" : "Show Party Members";
                     var showAllIcon = Plugin.Config.ShowAllConfiguredMembersInTrackAssign ? FontAwesomeIcon.Users : FontAwesomeIcon.UserFriends;
-                    if (ImGuiUtil.IconButton(showAllIcon, "##popShowAllConfiguredMembers", showAllText, size: Style.Dimensions.ButtonLarge))
+                    if (ImUi.IconButton(showAllIcon, "##popShowAllConfiguredMembers", showAllText, size: Style.Dimensions.ButtonLarge))
                     {
                         Plugin.Config.ShowAllConfiguredMembersInTrackAssign ^= true;
                         Plugin.Config.Save();
@@ -353,8 +353,8 @@ public class EnsembleWindow : ThemedWindow
             if (!string.IsNullOrEmpty(label))
             {
                 ImGui.SameLine();
-                ImGuiUtil.IconButton(icon, "##btnTrackAssignSource", size: Style.Dimensions.ButtonLarge);
-                ImGuiUtil.ToolTip(label);
+                ImUi.IconButton(icon, "##btnTrackAssignSource", size: Style.Dimensions.ButtonLarge);
+                ImUi.ToolTip(label);
             }
         }
     }
@@ -405,7 +405,7 @@ public class EnsembleWindow : ThemedWindow
 
                             ImGui.TableNextColumn();
                             ImGui.SetNextItemWidth(ImGui.GetFrameHeight() * 3.4f);
-                            changed |= ImGuiUtil.InputIntWithReset($"##ensembleTransposeTrack", ref dbTrack.Transpose, 12, () => 0);
+                            changed |= ImUi.InputIntWithReset($"##ensembleTransposeTrack", ref dbTrack.Transpose, 12, () => 0);
 
                             ImGui.TableNextColumn();
                             ImGui.SetNextItemWidth(-1);
@@ -473,7 +473,7 @@ public class EnsembleWindow : ThemedWindow
                                 changed = true;
                             }
 
-                            ImGuiUtil.ToolTip(Language.ensemble_tooltip_assign_track);
+                            ImUi.ToolTip(Language.ensemble_tooltip_assign_track);
                             ImGui.PopID();
                         }
                     }

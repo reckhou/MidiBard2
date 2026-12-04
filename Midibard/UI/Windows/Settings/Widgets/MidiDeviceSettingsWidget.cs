@@ -34,14 +34,14 @@ public sealed class MidiDeviceSettingsWidget : Widget
             _plugin.SaveConfig();
             _plugin.IpcProvider.SyncAllSettings();
         }
-        ImGuiUtil.HelpMarker(Language.setting_perf_enable_midi_device_tooltip);
+        ImUi.HelpMarker(Language.setting_perf_enable_midi_device_tooltip);
 
         ImGui.Spacing();
 
         // Manual scan
         using (ImRaii.Disabled(!useMidi))
         {
-            if (ImGuiUtil.SuccessIconButton(FontAwesomeIcon.Sync, "##MidiScanBtn", Language.setting_midi_device_scan_devices))
+            if (ImUi.IconButtonStyled(FontAwesomeIcon.Sync, ImUiTone.Success, "##MidiScanBtn", Language.setting_midi_device_scan_devices))
             {
                 mgr.TriggerManualScan();
             }
@@ -125,7 +125,7 @@ public sealed class MidiDeviceSettingsWidget : Widget
                 ImGui.Spacing();
 
                 // Disconnect button
-                if (ImGuiUtil.DangerButton($"{Language.setting_midi_device_disconnect_devices}##MidiDeviceDisconnect"))
+                if (ImUi.ButtonStyled($"{Language.setting_midi_device_disconnect_devices}##MidiDeviceDisconnect", ImUiTone.Danger))
                 {
                     mgr.DisposeCurrentInputDevice();
                     cfg.LastUsedMidiDeviceName = string.Empty;

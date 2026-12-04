@@ -21,7 +21,7 @@ public partial class MainWindow
 
         if (Plugin.Config.TempPlaylistMode)
         {
-            ImGuiUtil.DrawColoredBanner("Temp Playlist (not saved)", Style.Colors.Orange);
+            ImUi.DrawColoredBanner("Temp Playlist (not saved)", Style.Colors.Orange);
         }
 
         using (ImRaii.PushStyle(ImGuiStyleVar.ItemSpacing, ImGuiHelpers.ScaledVector2(4, 4)))
@@ -30,11 +30,11 @@ public partial class MainWindow
             {
                 using (ImRaii.Group())
                 {
-                    if (ImGuiUtil.IconButton(FontAwesomeIcon.Plus, "##btnPlaylistImportFile", Language.main_btn_import_file, size: Style.Dimensions.ButtonLarge))
+                    if (ImUi.IconButton(FontAwesomeIcon.Plus, "##btnPlaylistImportFile", Language.main_btn_import_file, size: Style.Dimensions.ButtonLarge))
                         RunImportFileTask();
 
                     ImGui.SameLine();
-                    if (ImGuiUtil.IconButton(FontAwesomeIcon.FolderOpen, "##btnPlaylistImportFolder",
+                    if (ImUi.IconButton(FontAwesomeIcon.FolderOpen, "##btnPlaylistImportFolder",
                             Language.main_btn_import_folder, size: Style.Dimensions.ButtonLarge))
                         RunImportFolderTask();
                 }
@@ -44,7 +44,7 @@ public partial class MainWindow
 
             ImGui.SameLine();
             Vector4? color = Plugin.Config.enableSearching ? Plugin.Config.themeColor : null;
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Search, "##PlaylistSearchBtn", Language.main_btn_search_playlist, color, size: Style.Dimensions.ButtonLarge))
+            if (ImUi.IconButton(FontAwesomeIcon.Search, "##PlaylistSearchBtn", Language.main_btn_search_playlist, color, size: Style.Dimensions.ButtonLarge))
             {
                 Plugin.Config.enableSearching ^= true;
             }
@@ -52,7 +52,7 @@ public partial class MainWindow
             //-------------------
 
             ImGui.SameLine();
-            ImGuiUtil.IconButton(FontAwesomeIcon.TrashAlt, "##PlaylistClearPlaylistBtn", Language.main_btn_clear_playlist_double_click, size: Style.Dimensions.ButtonLarge);
+            ImUi.IconButton(FontAwesomeIcon.TrashAlt, "##PlaylistClearPlaylistBtn", Language.main_btn_clear_playlist_double_click, size: Style.Dimensions.ButtonLarge);
             if (ImGui.IsItemHovered() && ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left))
             {
                 Plugin.PlaylistManager.Clear();
@@ -64,7 +64,7 @@ public partial class MainWindow
             // var fontAwesomeIcon = Plugin.Config.UseStandalonePlaylistWindow
             //     ? FontAwesomeIcon.Compress
             //     : FontAwesomeIcon.Expand;
-            // if (ImGuiUtil.IconButton(fontAwesomeIcon, "##btnPlaylistStandalonePlaylist",
+            // if (ImUi.IconButton(fontAwesomeIcon, "##btnPlaylistStandalonePlaylist",
             //         Language.setting_interface_standalone_playlist, size: Style.Dimensions.ButtonLarge))
             // {
             //     Plugin.Config.UseStandalonePlaylistWindow ^= true;
@@ -73,7 +73,7 @@ public partial class MainWindow
             //-------------------
 
             ImGui.SameLine();
-            ImGuiUtil.IconButton(FontAwesomeIcon.Eraser, "##ResetPlaylistPlayedStatusBtn", Language.playlist_tooltip_reset_played, size: Style.Dimensions.ButtonLarge);
+            ImUi.IconButton(FontAwesomeIcon.Eraser, "##ResetPlaylistPlayedStatusBtn", Language.playlist_tooltip_reset_played, size: Style.Dimensions.ButtonLarge);
             if (ImGui.IsItemHovered() && ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left))
             {
                 Plugin.PlaylistManager.ResetAllSongsPlayedStatusSync();
@@ -84,7 +84,7 @@ public partial class MainWindow
             //-------------------
 
             ImGui.SameLine();
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.List,
+            if (ImUi.IconButton(FontAwesomeIcon.List,
                 "#ShowPlaylistsBtn",
                 "Playlist Editor",
                 size: Style.Dimensions.ButtonLarge)
@@ -95,7 +95,7 @@ public partial class MainWindow
             //-------------------
 
             ImGui.SameLine();
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Music,
+            if (ImUi.IconButton(FontAwesomeIcon.Music,
                 "##ShowSongCollectionBtn",
                 "Song Collection",
                 size: Style.Dimensions.ButtonLarge)
@@ -107,7 +107,7 @@ public partial class MainWindow
             //-------------------
 
             ImGui.SameLine();
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.EllipsisH,
+            if (ImUi.IconButton(FontAwesomeIcon.EllipsisH,
                 "##PlaylistMoreContextMenuBtn",
                 Language.main_btn_playlist_menu,
                 size: Style.Dimensions.ButtonLarge)
@@ -130,7 +130,7 @@ public partial class MainWindow
 
             if (isPlaylistFilteredWithoutMatches)
             {
-                ImGuiUtil.DrawColoredBanner(Language.playlist_status_no_matches, Style.Colors.RedVivid);
+                ImUi.DrawColoredBanner(Language.playlist_status_no_matches, Style.Colors.RedVivid);
             }
         }
     }
@@ -165,7 +165,7 @@ public partial class MainWindow
             }
         }
 
-        ImGuiUtil.ToolTip("Use Temporary Playlist Mode to try out songs without adding them to your song collection");
+        ImUi.ToolTip("Use Temporary Playlist Mode to try out songs without adding them to your song collection");
 
         ImGui.Separator();
 

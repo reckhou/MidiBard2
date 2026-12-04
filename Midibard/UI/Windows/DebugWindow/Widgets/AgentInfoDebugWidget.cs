@@ -282,20 +282,20 @@ public sealed unsafe class AgentInfoDebugWidget : Widget
         var btnSize = new Vector2(ImGui.GetFrameHeight(), ImGui.GetFrameHeight());
 
         // Copy value button
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Copy, $"##cp_{name}", "Copy Value", size: btnSize))
+        if (ImUi.IconButton(FontAwesomeIcon.Copy, $"##cp_{name}", "Copy Value", size: btnSize))
         {
             ImGui.SetClipboardText(toCopy);
-            ImGuiUtil.AddNotification(NotificationType.Success, $"Copied: {toCopy}");
+            DalamudApi.ShowNotification($"Copied: {toCopy}", NotificationType.Success, 5000);
         }
 
         // Copy relative offset button (if applicable)
         if (!string.IsNullOrEmpty(relativeOffset))
         {
             ImGui.SameLine(0f, 4f);
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.FileCode, $"##cpr_{name}", $"Copy Relative ({relativeOffset})", size: btnSize))
+            if (ImUi.IconButton(FontAwesomeIcon.FileCode, $"##cpr_{name}", $"Copy Relative ({relativeOffset})", size: btnSize))
             {
                 ImGui.SetClipboardText(relativeOffset);
-                ImGuiUtil.AddNotification(NotificationType.Success, $"Copied: {relativeOffset}");
+                DalamudApi.ShowNotification($"Copied: {relativeOffset}", NotificationType.Success, 5000);
             }
         }
     }

@@ -52,7 +52,7 @@ public partial class MainWindow
         if (Language.Culture.Name.StartsWith("zh"))
         {
             ImGui.SameLine();
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.QuestionCircle, "helpbutton"))
+            if (ImUi.IconButton(FontAwesomeIcon.QuestionCircle, "helpbutton"))
             {
                 _showHelpWindow ^= true;
             }

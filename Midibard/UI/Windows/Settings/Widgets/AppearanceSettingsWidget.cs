@@ -61,7 +61,7 @@ public sealed class AppearanceSettingsWidget : Widget
         ImGui.ColorEdit4("##ThemeColor", ref cfg.themeColor,
             ImGuiColorEditFlags.AlphaPreview | ImGuiColorEditFlags.AlphaBar);
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Undo, "##BtnResetUIColor", Language.common_action_reset))
+        if (ImUi.IconButton(FontAwesomeIcon.Undo, "##BtnResetUIColor", Language.common_action_reset))
         {
             cfg.themeColor = Style.Colors.Lavender;
             _plugin.IpcProvider.SyncAllSettings();
@@ -73,7 +73,7 @@ public sealed class AppearanceSettingsWidget : Widget
         ImGui.ColorEdit4("##PlayedSongColor", ref cfg.playedSongColor,
             ImGuiColorEditFlags.NoAlpha | ImGuiColorEditFlags.NoLabel);
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Undo, "##BtnResetHighlightColor", Language.common_action_reset))
+        if (ImUi.IconButton(FontAwesomeIcon.Undo, "##BtnResetHighlightColor", Language.common_action_reset))
         {
             cfg.playedSongColor = Style.Colors.Cyan;
             _plugin.IpcProvider.SyncAllSettings();

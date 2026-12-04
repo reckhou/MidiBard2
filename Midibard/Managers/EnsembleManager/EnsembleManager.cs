@@ -217,7 +217,7 @@ internal partial class EnsembleManager : IDisposable
             if (Plugin.Config.SyncClients)
             {
                 StopEnsemble();
-                ImGuiUtil.AddNotification(NotificationType.Error, "Please load a song before starting ensemble!");
+                DalamudApi.ShowNotification("Please load a song before starting ensemble!", NotificationType.Error, 5000);
                 Plugin.IpcProvider.ErrPlaybackNull(DalamudApi.PlayerState.CharacterName);
             }
         }

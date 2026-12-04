@@ -45,7 +45,7 @@ public partial class MainWindow
 
         using (ImRaii.Disabled(disabled))
         {
-            if (ImGuiUtil.IconButton(icon, "##btnPlayPause", size: Style.Dimensions.ButtonLarge))
+            if (ImUi.IconButton(icon, "##btnPlayPause", size: Style.Dimensions.ButtonLarge))
             {
                 if (ensembleStartMode)
                 {
@@ -63,7 +63,7 @@ public partial class MainWindow
 
     private void DrawButtonStop()
     {
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Stop, "##btnStop", "Stop", size: Style.Dimensions.ButtonLarge))
+        if (ImUi.IconButton(FontAwesomeIcon.Stop, "##btnStop", "Stop", size: Style.Dimensions.ButtonLarge))
         {
             Plugin.PlaybackUserActions.StopPlayback();
         }
@@ -73,7 +73,7 @@ public partial class MainWindow
     {
         ImGui.BeginDisabled(disabled);
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.FastForward, "##btnFastForward", "Fast forward", size: Style.Dimensions.ButtonLarge))
+        if (ImUi.IconButton(FontAwesomeIcon.FastForward, "##btnFastForward", "Fast forward", size: Style.Dimensions.ButtonLarge))
         {
             Plugin.MidiPlayerControl.Next();
         }
@@ -97,7 +97,7 @@ public partial class MainWindow
             _ => FontAwesomeIcon.Times
         };
 
-        if (ImGuiUtil.IconButton(icon, "##btnPlayMode", size: Style.Dimensions.ButtonLarge))
+        if (ImUi.IconButton(icon, "##btnPlayMode", size: Style.Dimensions.ButtonLarge))
         {
             var previous = (PlayMode)Plugin.Config.PlayMode;
             Plugin.Config.PlayMode = (Plugin.Config.PlayMode + 1) % s_playModeCount;
@@ -115,7 +115,7 @@ public partial class MainWindow
                 (PlayMode)Plugin.Config.PlayMode);
             Plugin.IpcProvider.SyncAllSettings();
         }
-        ImGuiUtil.ToolTip(GetPlayModeLabel(Plugin.Config.PlayMode));
+        ImUi.ToolTip(GetPlayModeLabel(Plugin.Config.PlayMode));
     }
 
     private void DrawButtonShowSettingsWindow()
@@ -123,11 +123,11 @@ public partial class MainWindow
         ImGui.SameLine();
         Vector4? btnColor = Plugin.Windows.IsOpen<SettingsWindow>() ? Plugin.Config.themeColor : null;
 
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Cog, "##btnSettingsWindow", color: btnColor, size: Style.Dimensions.ButtonLarge))
+        if (ImUi.IconButton(FontAwesomeIcon.Cog, "##btnSettingsWindow", color: btnColor, size: Style.Dimensions.ButtonLarge))
         {
             Plugin.Windows.Toggle<SettingsWindow>();
         }
-        ImGuiUtil.ToolTip(Language.main_btn_settings_panel);
+        ImUi.ToolTip(Language.main_btn_settings_panel);
     }
 
 
@@ -135,7 +135,7 @@ public partial class MainWindow
     {
         ImGui.SameLine();
         Vector4? color = Plugin.Windows.IsOpen<PianoRollWindow>() ? Plugin.Config.themeColor : null;
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Film, "##btnPianoRollVisualizerToggle", Language.main_btn_track_visualization, color, size: Style.Dimensions.ButtonLarge))
+        if (ImUi.IconButton(FontAwesomeIcon.Film, "##btnPianoRollVisualizerToggle", Language.main_btn_track_visualization, color, size: Style.Dimensions.ButtonLarge))
         {
             Plugin.Windows.Toggle<PianoRollWindow>();
         }
@@ -144,7 +144,7 @@ public partial class MainWindow
     private void DrawButtonShowElements()
     {
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.LayerGroup, "##btnShowTrackSelection", "Show/Hide Elements", size: Style.Dimensions.ButtonLarge))
+        if (ImUi.IconButton(FontAwesomeIcon.LayerGroup, "##btnShowTrackSelection", "Show/Hide Elements", size: Style.Dimensions.ButtonLarge))
         {
             ImGui.OpenPopup("ShowHideControlElementsPopup");
         }
@@ -199,17 +199,17 @@ public partial class MainWindow
         if (Plugin.Config.UiShowEnsemblePanel)
         {
             Vector4? btnColor = _ensemblePanelVisible ? Plugin.Config.themeColor : null;
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Users, "##btnEnsemble", color: btnColor, size: Style.Dimensions.ButtonLarge))
+            if (ImUi.IconButton(FontAwesomeIcon.Users, "##btnEnsemble", color: btnColor, size: Style.Dimensions.ButtonLarge))
                 _ensemblePanelVisible ^= true;
         }
         else
         {
             Vector4? btnColor = Plugin.Windows.IsOpen<EnsembleWindow>() ? Plugin.Config.themeColor : null;
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Users, "##btnEnsemble", color: btnColor, size: Style.Dimensions.ButtonLarge))
+            if (ImUi.IconButton(FontAwesomeIcon.Users, "##btnEnsemble", color: btnColor, size: Style.Dimensions.ButtonLarge))
                 Plugin.Windows.Toggle<EnsembleWindow>();
         }
 
         ImGui.EndDisabled();
-        ImGuiUtil.ToolTip(Language.main_btn_ensemble_panel);
+        ImUi.ToolTip(Language.main_btn_ensemble_panel);
     }
 }

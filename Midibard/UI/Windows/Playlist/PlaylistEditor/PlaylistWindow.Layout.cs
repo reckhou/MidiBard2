@@ -34,7 +34,7 @@ public partial class PlaylistWindow
         // fixed header
         using (ImRaii.Group())
         {
-            if (ImGuiUtil.PrimaryIconButton(FontAwesomeIcon.Plus, "##NewPlaylistBtn", Language.playlist_new_name))
+            if (ImUi.IconButtonStyled(FontAwesomeIcon.Plus, ImUiTone.Primary, "##NewPlaylistBtn", Language.playlist_new_name))
             {
                 ImGui.OpenPopup("##NewPlaylistPopup");
             }
@@ -86,23 +86,23 @@ public partial class PlaylistWindow
 
     private void DrawRightPanelHeader()
     {
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Bars, "##ShowLeftPanelBtn", Language.playlist_tooltip_toggle_panel))
+        if (ImUi.IconButton(FontAwesomeIcon.Bars, "##ShowLeftPanelBtn", Language.playlist_tooltip_toggle_panel))
         {
             _showPlaylistEditorLeftPanel = !_showPlaylistEditorLeftPanel;
         }
 
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.TrashAlt, "##DeletePlaylistBtn", Language.playlist_delete))
+        if (ImUi.IconButton(FontAwesomeIcon.TrashAlt, "##DeletePlaylistBtn", Language.playlist_delete))
         {
             if (ImGui.GetIO().KeyCtrl)
             {
                 DeleteSelectedPlaylistAsync();
             }
         }
-        ImGuiUtil.ToolTip(Language.common_tooltip_confirm);
+        ImUi.ToolTip(Language.common_tooltip_confirm);
 
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Edit, "##EditPlaylistBtn", Language.playlist_tooltip_edit_name))
+        if (ImUi.IconButton(FontAwesomeIcon.Edit, "##EditPlaylistBtn", Language.playlist_tooltip_edit_name))
         {
             if (_selectedPlaylist != null)
             {
@@ -123,7 +123,7 @@ public partial class PlaylistWindow
         ImGui.Separator();
 
         // Search for songs
-        if (ImGuiUtil.SuccessIconButton(FontAwesomeIcon.Sync, "##ReloadPlaylistSongsBtn", Language.playlist_tooltip_reload_songs))
+        if (ImUi.IconButtonStyled(FontAwesomeIcon.Sync, ImUiTone.Success, "##ReloadPlaylistSongsBtn", Language.playlist_tooltip_reload_songs))
         {
             if (_selectedPlaylist != null)
                 _ = LoadPlaylistSongsAsync(_selectedPlaylist.Id);
@@ -143,7 +143,7 @@ public partial class PlaylistWindow
     {
         if (_isLoading)
         {
-            // ImGuiUtil.DrawColoredBanner("Loading...", Style.Colors.Violet);
+            // ImUi.DrawColoredBanner("Loading...", Style.Colors.Violet);
             return;
         }
         DrawSongList();
