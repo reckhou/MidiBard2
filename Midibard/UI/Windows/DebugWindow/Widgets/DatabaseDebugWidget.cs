@@ -202,6 +202,6 @@ public sealed class DatabaseDebugWidget : Widget
 
     private void RefreshWindows()
     {
-        _plugin.Ui.RefreshOpenWindows();
+        _plugin.RefreshOpenWindows();
     }
 }

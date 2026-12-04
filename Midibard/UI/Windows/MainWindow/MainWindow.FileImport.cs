@@ -3,9 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 
-using Dalamud.Bindings.ImGui;
-using Dalamud.Interface.Utility;
-using Dalamud.Interface.Utility.Raii;
 
 namespace MidiBard;
 
@@ -54,7 +51,8 @@ public partial class MainWindow
                 if (fileList.Length > 0)
                 {
                     _importHelper.SetProgress(0, fileList.Length);
-                    var progress = new Progress<(int current, int total)>(p => {
+                    var progress = new Progress<(int current, int total)>(p =>
+                    {
                         if (_importHelper.IsRunning) _importHelper.SetProgress(p.current, p.total);
                     });
                     try
@@ -115,12 +113,9 @@ public partial class MainWindow
     private void DrawImportProgress()
     {
         var value = _importHelper.TotalCount > 0 ? _importHelper.GetProgressValue() : -1f;
-        var text  = _importHelper.TotalCount > 0 ? _importHelper.GetProgressText()  : "Loading...";
+        var text = _importHelper.TotalCount > 0 ? _importHelper.GetProgressText() : "Loading...";
 
-        using (ImRaii.PushColor(ImGuiCol.PlotHistogram, Style.Colors.GrassGreen))
-        {
-            ImGui.ProgressBar(value, ImGuiHelpers.ScaledVector2(-1, 20), text);
-        }
+        ZuneCommon.Ui.ImUi.ProgressBarLabeled(value, text, Style.Colors.GrassGreen);
 
         if (ImGuiUtil.DangerButton("Cancel##MainWindowImport"))
             _importHelper.Cancel();

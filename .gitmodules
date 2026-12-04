@@ -1,0 +1,3 @@
+[submodule "ZuneCommon"]
+	path = ZuneCommon
+	url = ../ZuneCommon.git

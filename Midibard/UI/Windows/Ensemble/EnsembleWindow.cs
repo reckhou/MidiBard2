@@ -13,7 +13,6 @@ using MidiBard.Extensions.Dalamud.Party;
 using MidiBard.Managers;
 using MidiBard.Resources;
 using MidiBard.Structs;
-using MidiBard.Util;
 
 namespace MidiBard;
 
@@ -245,7 +244,7 @@ public class EnsembleWindow : ThemedWindow
 
                     if (ImGuiUtil.IconButton(FontAwesomeIcon.Cogs, "##popInstrumentCompensation", "Instrument Delay Compensation", size: Style.Dimensions.ButtonLarge))
                     {
-                        Plugin.Ui.InstrumentCompensationWindow.Toggle();
+                        Plugin.Windows.Toggle<InstrumentCompensationWindow>();
                         ImGui.CloseCurrentPopup();
                     }
 
@@ -269,12 +268,12 @@ public class EnsembleWindow : ThemedWindow
         ImGui.SameLine();
         if (ImGuiUtil.IconButton(FontAwesomeIcon.WindowMinimize, "##popBtnWindowMinimize", Language.ensemble_action_minimize_clients, size: Style.Dimensions.ButtonLarge))
         {
-            Plugin.IpcProvider.ShowWindow(WindowsApi.nCmdShow.SW_MINIMIZE);
+            Plugin.IpcProvider.ShowWindow(WindowsApi.ShowWindowCommand.SW_MINIMIZE);
 
         }
         if (ImGui.IsItemClicked(ImGuiMouseButton.Right))
         {
-            Plugin.IpcProvider.ShowWindow(WindowsApi.nCmdShow.SW_RESTORE);
+            Plugin.IpcProvider.ShowWindow(WindowsApi.ShowWindowCommand.SW_RESTORE);
         }
 
         ImGui.SameLine();
@@ -393,7 +392,7 @@ public class EnsembleWindow : ThemedWindow
 
                     foreach (var dbTrack in fileConfig.Tracks)
                     {
-                        using (ImRaii.PushColor(ImGuiCol.Text, dbTrack.Enabled ? ThemeManager.CurrentTheme.Text : ThemeManager.CurrentTheme.TextDisabled))
+                        using (ImRaii.PushColor(ImGuiCol.Text, dbTrack.Enabled ? ImGui.GetStyle().Colors[(int)ImGuiCol.Text] : ImGui.GetStyle().Colors[(int)ImGuiCol.TextDisabled]))
                         {
                             ImGui.PushID(dbTrack.Index);
                             ImGui.TableNextRow();

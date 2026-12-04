@@ -1,12 +1,37 @@
-using System;
+﻿using System;
 using System.Numerics;
-using System.Text.RegularExpressions;
-using MidiBard.Extensions.Json;
-using MidiBard.Extensions.String;
+
+using Dalamud.Bindings.ImGui;
 
 namespace MidiBard;
 
-public class CustomThemeData : IUiTheme
+/// <summary>Built-in theme choice of configurations before <see cref="UiTheme"/> (kept to migrate them).</summary>
+public enum ThemeVariant
+{
+    Default = 0,
+    Dark = 1,
+    ModernDark = 2,
+    Light = 3,
+    OceanFishing = 4,
+    DeepBlue = 5,
+    Catnip = 6,
+    Chocobo = 7,
+    Dracula = 8,
+    Neon = 9,
+    Purple = 10,
+    Wine = 11,
+    BarbiePink = 12,
+    CottonCandy = 13,
+    Tropical = 14,
+    Sunset = 15,
+    Orange = 16,
+}
+
+/// <summary>
+/// Custom theme format of configurations before <see cref="UiTheme"/>. Only read, to migrate them
+/// (see <c>Configuration.MigrateThemes</c>); property names match <see cref="ImGuiCol"/> names.
+/// </summary>
+public class CustomThemeData
 {
     public string Id { get; set; } = Guid.NewGuid().ToString();
     public string Name { get; set; } = "Custom Theme";
@@ -67,122 +92,36 @@ public class CustomThemeData : IUiTheme
     public Vector4 DragDropTarget { get; set; }
     public Vector4 ModalWindowDimBg { get; set; }
 
-    // Style metrics - stored as fields so they can be passed by ref
     public float? WindowRounding;
     public float? FrameRounding;
     public float? ScrollbarRounding;
 
-    // IUiTheme interface implementation
-    float? IUiTheme.WindowRounding => WindowRounding;
-    float? IUiTheme.FrameRounding => FrameRounding;
-    float? IUiTheme.ScrollbarRounding => ScrollbarRounding;
-
-    public CustomThemeData() { }
-
-    public static CustomThemeData CreateFrom(IUiTheme source, string name)
+    /// <summary>
+    /// Reads a theme exported by older MidiBard versions (the JSON inside the export string); null when it is not one.
+    /// Used as <see cref="ThemeEditor.LegacyImport"/>.
+    /// </summary>
+    public static UiTheme? FromLegacyJson(string json)
     {
-        return new CustomThemeData
-        {
-            Id = Guid.NewGuid().ToString(),
-            Name = name,
-            Text = source.Text,
-            TextDisabled = source.TextDisabled,
-            TextSelectedBg = source.TextSelectedBg,
-            WindowBg = source.WindowBg,
-            MenuBarBg = source.MenuBarBg,
-            ChildBg = source.ChildBg,
-            PopupBg = source.PopupBg,
-            Border = source.Border,
-            BorderShadow = source.BorderShadow,
-            FrameBg = source.FrameBg,
-            FrameBgHovered = source.FrameBgHovered,
-            FrameBgActive = source.FrameBgActive,
-            TitleBg = source.TitleBg,
-            TitleBgActive = source.TitleBgActive,
-            TitleBgCollapsed = source.TitleBgCollapsed,
-            ScrollbarBg = source.ScrollbarBg,
-            ScrollbarGrab = source.ScrollbarGrab,
-            ScrollbarGrabHovered = source.ScrollbarGrabHovered,
-            ScrollbarGrabActive = source.ScrollbarGrabActive,
-            CheckMark = source.CheckMark,
-            SliderGrab = source.SliderGrab,
-            SliderGrabActive = source.SliderGrabActive,
-            Button = source.Button,
-            ButtonHovered = source.ButtonHovered,
-            ButtonActive = source.ButtonActive,
-            Header = source.Header,
-            HeaderHovered = source.HeaderHovered,
-            HeaderActive = source.HeaderActive,
-            Separator = source.Separator,
-            SeparatorHovered = source.SeparatorHovered,
-            SeparatorActive = source.SeparatorActive,
-            ResizeGrip = source.ResizeGrip,
-            ResizeGripHovered = source.ResizeGripHovered,
-            ResizeGripActive = source.ResizeGripActive,
-            Tab = source.Tab,
-            TabHovered = source.TabHovered,
-            TabActive = source.TabActive,
-            TabUnfocused = source.TabUnfocused,
-            TabUnfocusedActive = source.TabUnfocusedActive,
-            DockingPreview = source.DockingPreview,
-            DockingEmptyBg = source.DockingEmptyBg,
-            PlotLines = source.PlotLines,
-            PlotLinesHovered = source.PlotLinesHovered,
-            PlotHistogram = source.PlotHistogram,
-            PlotHistogramHovered = source.PlotHistogramHovered,
-            TableHeaderBg = source.TableHeaderBg,
-            TableBorderStrong = source.TableBorderStrong,
-            TableBorderLight = source.TableBorderLight,
-            TableRowBg = source.TableRowBg,
-            TableRowBgAlt = source.TableRowBgAlt,
-            NavHighlight = source.NavHighlight,
-            NavWindowingHighlight = source.NavWindowingHighlight,
-            NavWindowingDimBg = source.NavWindowingDimBg,
-            DragDropTarget = source.DragDropTarget,
-            ModalWindowDimBg = source.ModalWindowDimBg,
-            WindowRounding = source.WindowRounding,
-            FrameRounding = source.FrameRounding,
-            ScrollbarRounding = source.ScrollbarRounding,
-        };
+        var legacy = Newtonsoft.Json.JsonConvert.DeserializeObject<CustomThemeData>(json);
+        if (legacy == null || legacy.Text == default && legacy.WindowBg == default && legacy.Button == default)
+            return null;
+
+        return legacy.ToUiTheme();
     }
 
-    public CustomThemeData Clone(string newName) => CreateFrom(this, newName);
-
-    public string ExportToString()
+    /// <summary>Converts to a <see cref="UiTheme"/> with the same id, overriding every color.</summary>
+    public UiTheme ToUiTheme()
     {
-        return this.JsonSerialize().Compress();
-    }
-
-    public static CustomThemeData ImportFromString(string input)
-    {
-        if (string.IsNullOrWhiteSpace(input))
-            throw new ArgumentException("Theme import string is empty.");
-
-        input = input.Trim();
-        input = Regex.Replace(
-            input,
-            @"^```[a-zA-Z]*\r?\n?|```$",
-            string.Empty,
-            RegexOptions.Multiline).Trim();
-
-        string json;
-        if (input.StartsWith("{") && input.EndsWith("}"))
+        var theme = new UiTheme { Id = Id, Name = Name };
+        foreach (var property in typeof(CustomThemeData).GetProperties())
         {
-            json = input;
-        }
-        else
-        {
-            json = input.Decompress();
+            if (property.PropertyType == typeof(Vector4) && Enum.TryParse<ImGuiCol>(property.Name, out var col))
+                theme.Colors[col] = (Vector4)property.GetValue(this)!;
         }
 
-        var theme = json.JsonDeserialize<CustomThemeData>();
-        if (theme == null)
-            throw new ArgumentException("Invalid theme data.");
-
-        theme.Id = Guid.NewGuid().ToString();
-        if (string.IsNullOrWhiteSpace(theme.Name))
-            theme.Name = "Imported Theme";
-
+        if (WindowRounding is { } window) theme.StyleVars[ImGuiStyleVar.WindowRounding] = window;
+        if (FrameRounding is { } frame) theme.StyleVars[ImGuiStyleVar.FrameRounding] = frame;
+        if (ScrollbarRounding is { } scrollbar) theme.StyleVars[ImGuiStyleVar.ScrollbarRounding] = scrollbar;
         return theme;
     }
 }

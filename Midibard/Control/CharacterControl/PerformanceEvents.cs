@@ -18,7 +18,7 @@ internal class PerformanceEvents
     {
         if (Plugin.Config.AutoOpenPlayerWhenPerforming)
             if (!Plugin.InstrumentSwitcher.SwitchingInstrument)
-                Plugin.Ui.MainWindow.IsOpen = true;
+                Plugin.Windows.Open<MainWindow>(focus: false);
 
         if (Plugin.Config.AutoSetOffAFKSwitchingTime)
         {
@@ -48,7 +48,7 @@ internal class PerformanceEvents
     {
         if (Plugin.Config.AutoClosePlayerWhenPerforming)
             if (!Plugin.InstrumentSwitcher.SwitchingInstrument)
-                Plugin.Ui.MainWindow.IsOpen = false;
+                Plugin.Windows.Close<MainWindow>();
 
         if (Plugin.Config.AutoSetFps && savedFps.HasValue)
         {

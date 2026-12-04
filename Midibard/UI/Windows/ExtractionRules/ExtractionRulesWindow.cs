@@ -9,7 +9,6 @@ using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 using Dalamud.Interface.Windowing;
 
-using MidiBard.Extensions.List;
 using MidiBard.Playlist.Helpers;
 using MidiBard.Resources;
 

@@ -74,15 +74,15 @@ public partial class MidiEditorWindow
 
         if (_plugin.Config.useLegacyFileDialog)
         {
-            Win32.FileDialogs.OpenMidiFileDialog((result, paths) =>
+            ZuneCommon.Ui.NativeFileDialogs.OpenFile((result, _, paths) =>
             {
                 if (result == true && paths is { Length: > 0 })
                     OpenFile(paths[0]);
-            }, initDir);
+            }, initDir, multiselect: true, filter: MidiBard.Playlist.Services.MidiFileService.NativeDialogFilter);
         }
         else
         {
-            _plugin.Ui.FileDialogService.FileDialogManager.OpenFileDialog(
+            _plugin.FileDialogService.FileDialogManager.OpenFileDialog(
                 "Open MIDI File", MidiOpenDialogExtensions,
                 (result, paths) =>
                 {
@@ -102,7 +102,7 @@ public partial class MidiEditorWindow
 
         if (_plugin.Config.useLegacyFileDialog)
         {
-            Win32.FileDialogs.SaveFileDialog(
+            ZuneCommon.Ui.NativeFileDialogs.SaveFile(
                 (result, path) =>
                 {
                     if (result && !string.IsNullOrEmpty(path))
@@ -112,7 +112,7 @@ public partial class MidiEditorWindow
         }
         else
         {
-            _plugin.Ui.FileDialogService.FileDialogManager.SaveFileDialog(
+            _plugin.FileDialogService.FileDialogManager.SaveFileDialog(
                 "Save MIDI File As", "Midi files{.mid,.midi}",
                 defaultName, ".mid",
                 (result, path) =>
@@ -133,7 +133,7 @@ public partial class MidiEditorWindow
 
         if (_plugin.Config.useLegacyFileDialog)
         {
-            Win32.FileDialogs.SaveFileDialog(
+            ZuneCommon.Ui.NativeFileDialogs.SaveFile(
                 (result, path) =>
                 {
                     if (result && !string.IsNullOrEmpty(path))
@@ -143,7 +143,7 @@ public partial class MidiEditorWindow
         }
         else
         {
-            _plugin.Ui.FileDialogService.FileDialogManager.SaveFileDialog(
+            _plugin.FileDialogService.FileDialogManager.SaveFileDialog(
                 "Export LRC File", "LRC files{.lrc}",
                 defaultName, ".lrc",
                 (result, path) =>
@@ -195,15 +195,15 @@ public partial class MidiEditorWindow
 
         if (_plugin.Config.useLegacyFileDialog)
         {
-            Win32.FileDialogs.OpenMidiFileDialog((result, paths) =>
+            ZuneCommon.Ui.NativeFileDialogs.OpenFile((result, _, paths) =>
             {
                 if (result == true && paths is { Length: > 0 })
                     MergeSongFromFile(paths[0]);
-            }, initDir);
+            }, initDir, multiselect: true, filter: MidiBard.Playlist.Services.MidiFileService.NativeDialogFilter);
         }
         else
         {
-            _plugin.Ui.FileDialogService.FileDialogManager.OpenFileDialog(
+            _plugin.FileDialogService.FileDialogManager.OpenFileDialog(
                 "Merge MIDI File", MidiOpenDialogExtensions,
                 (result, paths) =>
                 {

@@ -28,6 +28,12 @@
         <DalamudLibPath>$([System.String]::Copy('$(DalamudLibPath)').Trim())</DalamudLibPath>
     </PropertyGroup>
 
+    <!-- Same ZuneCommon lookup as MidiBard2.csproj: submodule first, sibling checkout as fallback -->
+    <PropertyGroup>
+        <ZuneCommonDir Condition="'$(ZuneCommonDir)' == '' and Exists('$(MSBuildThisFileDirectory)..\ZuneCommon\ZuneCommon\ZuneCommon.csproj')">$(MSBuildThisFileDirectory)..\ZuneCommon\</ZuneCommonDir>
+        <ZuneCommonDir Condition="'$(ZuneCommonDir)' == ''">$(MSBuildThisFileDirectory)..\..\ZuneCommon\</ZuneCommonDir>
+    </PropertyGroup>
+
     <ItemGroup>
         <PackageReference Include="Shouldly" Version="4.2.1" />
         <PackageReference Include="Moq" Version="4.20.72" />
@@ -39,6 +45,9 @@
         </Reference>
         <Reference Include="Serilog">
             <HintPath>$(DalamudLibPath)Serilog.dll</HintPath>
+        </Reference>
+        <Reference Include="Dalamud.Bindings.ImGui">
+            <HintPath>$(DalamudLibPath)Dalamud.Bindings.ImGui.dll</HintPath>
         </Reference>
         <Reference Include="FFXIVClientStructs">
             <HintPath>$(DalamudLibPath)FFXIVClientStructs.dll</HintPath>
@@ -62,6 +71,8 @@
 
     <ItemGroup>
         <ProjectReference Include="..\Midibard\MidiBard2.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
+        <!-- ZuneCommon and its packages (TinyIpc, protobuf-net, System.Text.Json 11) are not in the HintPath above -->
+        <ProjectReference Include="$(ZuneCommonDir)ZuneCommon\ZuneCommon.csproj" />
         <Reference Include="ZuneBard">
             <HintPath>..\Midibard\bin\$(Configuration)\ZuneBard.dll</HintPath>
         </Reference>

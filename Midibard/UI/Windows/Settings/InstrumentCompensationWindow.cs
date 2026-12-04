@@ -5,8 +5,6 @@ using Dalamud.Interface.ImGuiNotification;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
-using MidiBard.Extensions.Dalamud;
-using MidiBard.Extensions.General;
 using MidiBard.Managers;
 using MidiBard.Util;
 

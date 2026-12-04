@@ -30,6 +30,10 @@ public class MidiFileService : IMidiFileService
         ".mmsong",
     };
 
+    /// <summary>Filter of <see cref="ZuneCommon.Ui.NativeFileDialogs"/> for every supported MIDI extension.</summary>
+    public const string NativeDialogFilter =
+        "MIDI files (*.mid;*.midi;*.smf;*.rmid;*.rmidi;*.riff;*.rmi;*.kar;*.mmsong)|*.mid;*.midi;*.smf;*.rmid;*.rmidi;*.riff;*.rmi;*.kar;*.mmsong";
+
     private readonly ReadingSettings _readingSettings;
 
     public MidiFileService(Configuration? config = null, ReadingSettings? readingSettings = null)

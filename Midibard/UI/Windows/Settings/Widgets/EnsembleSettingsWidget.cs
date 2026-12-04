@@ -11,10 +11,7 @@ using Dalamud.Interface.ImGuiNotification;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
-using MidiBard.Extensions.Dalamud;
 using MidiBard.Extensions.Dalamud.Party;
-using MidiBard.Extensions.List;
-using MidiBard.Extensions.String;
 using MidiBard.Resources;
 using MidiBard.Util;
 using MidiBard.Util.ImGuiExt;
@@ -334,7 +331,7 @@ public sealed class EnsembleSettingsWidget : Widget
         using (ImRaii.Disabled(cfg.CompensationMode != CompensationModes.ByInstrument))
         {
             if (ImGuiUtil.IconButton(FontAwesomeIcon.SlidersH, "##InstrumentCompensations", "Instrument Compensations"))
-                _plugin.Ui.InstrumentCompensationWindow.Toggle();
+                _plugin.Windows.Toggle<InstrumentCompensationWindow>();
         }
 
         ImGuiUtil.Spacing(3);
@@ -374,7 +371,7 @@ public sealed class EnsembleSettingsWidget : Widget
             ImGui.SameLine();
             if (ImGuiUtil.IconButton(FontAwesomeIcon.FolderPlus, "##BtnChangeDefaultPerformerFolder", Language.common_action_change_folder))
             {
-                _plugin.Ui.FileDialogService.FileDialogManager.OpenFolderDialog("Set Default Performer Folder", (result, filePath) =>
+                _plugin.FileDialogService.FileDialogManager.OpenFolderDialog("Set Default Performer Folder", (result, filePath) =>
                 {
                     if (!result) return;
                     _plugin.MidiFileConfigManager.SetDefaultPerformerFolder(filePath);
@@ -442,7 +439,7 @@ public sealed class EnsembleSettingsWidget : Widget
             ImGui.SameLine();
             if (ImGuiUtil.IconButton(FontAwesomeIcon.FolderPlus, "##BtnChangePlaylistFolder", Language.common_action_change_folder))
             {
-                _plugin.Ui.FileDialogService.FileDialogManager.OpenFolderDialog("Set Playlist Folder", (result, filePath) =>
+                _plugin.FileDialogService.FileDialogManager.OpenFolderDialog("Set Playlist Folder", (result, filePath) =>
                 {
                     if (result) _ = ChangeDatabaseFolderAsync(filePath);
                 }, _plugin.Config.defaultPlaylistFolder);
@@ -557,7 +554,7 @@ public sealed class EnsembleSettingsWidget : Widget
                 }
 
                 if (ImGuiUtil.PrimaryButton("Edit Global Track Assign Rules##OpenGlobalCaptureRules"))
-                    _plugin.Ui.TrackAssignmentRulesWindow.OpenForGlobalRules();
+                    _plugin.Windows.Get<TrackAssignmentRulesWindow>().OpenForGlobalRules();
 
                 ImGuiUtil.ToolTip("Rules that dynamically group tracks by a captured value and assign them to players in order");
             }
@@ -691,8 +688,8 @@ public sealed class EnsembleSettingsWidget : Widget
                         {
                             if (ImGuiUtil.IconButton(FontAwesomeIcon.SlidersH, $"##EditTrackRules_{i}", "Edit Individual Track Assignment Rules"))
                             {
-                                _plugin.Ui.TrackAssignmentRulesWindow.OpenForMember(member);
-                                _plugin.Ui.TrackAssignmentRulesWindow.IsOpen = true;
+                                _plugin.Windows.Get<TrackAssignmentRulesWindow>().OpenForMember(member);
+                                _plugin.Windows.Open<TrackAssignmentRulesWindow>(focus: false);
                             }
                         }
                     }

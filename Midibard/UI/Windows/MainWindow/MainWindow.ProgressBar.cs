@@ -1,9 +1,4 @@
-using System.Numerics;
-
-using Dalamud.Bindings.ImGui;
-using Dalamud.Interface.Utility;
-
-using MidiBard.Structs;
+using System;
 
 using Melanchall.DryWetMidi.Interaction;
 
@@ -15,36 +10,17 @@ public partial class MainWindow
 
     private void ProgressBar()
     {
-        MetricTimeSpan currentTime = new MetricTimeSpan(0);
-        MetricTimeSpan duration = new MetricTimeSpan(0);
-        ImGui.PushStyleColor(ImGuiCol.PlotHistogram, Plugin.FilePlayback.IsWaiting ? Style.Colors.White : Plugin.Config.themeColor);
-        ImGui.PushStyleColor(ImGuiCol.FrameBg, Plugin.Config.themeColorDark);
+        var playback = Plugin.CurrentBardPlayback;
+        var fill = Plugin.FilePlayback.IsWaiting ? Style.Colors.White : Plugin.Config.themeColor;
 
-        if (!Plugin.CurrentBardPlayback.IsLoaded)
+        if (!playback.IsLoaded)
         {
-            ImGui.ProgressBar(0, new Vector2(-1, ProgressBarHeight));
-
-            DrawTimeLabels(currentTime, duration);
-            ImGui.PopStyleColor(2);
+            ImUi.ProgressBarThin(0, fill, Plugin.Config.themeColorDark, ProgressBarHeight);
+            ImUi.TimeLabels(TimeSpan.Zero, TimeSpan.Zero);
             return;
         }
 
-        currentTime = Plugin.CurrentBardPlayback.GetCurrentTime<MetricTimeSpan>();
-        duration = Plugin.CurrentBardPlayback.GetDuration<MetricTimeSpan>();
-        var progress = Plugin.CurrentBardPlayback.GetPlaybackProgress();
-        ImGui.ProgressBar(progress, ImGuiHelpers.ScaledVector2(-1, ProgressBarHeight));
-
-        ImGui.PopStyleColor(2);
-
-        DrawTimeLabels(currentTime, duration);
-
-        if (AgentPerformanceMetronome.IsEnsembleModeRunning)
-        {
-            DrawEnsembleLabel();
-        }
-        else
-        {
-            DrawInstrumentLabel();
-        }
+        ImUi.ProgressBarThin(playback.GetPlaybackProgress(), fill, Plugin.Config.themeColorDark, ProgressBarHeight);
+        DrawTimeLabels(playback.GetCurrentTime<MetricTimeSpan>(), playback.GetDuration<MetricTimeSpan>());
     }
 }

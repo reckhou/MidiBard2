@@ -37,7 +37,8 @@ public class Plugin : IDalamudPlugin
     internal static readonly Version Version = typeof(Plugin).Assembly.GetName().Version;
 
     internal Configuration Config { get; }
-    internal PluginUi Ui { get; }
+    internal WindowManager Windows { get; }
+    internal FileDialogService FileDialogService { get; }
     internal PluginCommandManager PluginCommandManager { get; }
     internal BardPlayDevice BardPlayDevice { get; }
     internal EnsembleManager EnsembleManager { get; }
@@ -73,6 +74,8 @@ public class Plugin : IDalamudPlugin
     public Plugin(IDalamudPluginInterface pluginInterface)
     {
         pluginInterface.Create<DalamudApi>();
+        ZuneCommonServices.Initialize(pluginInterface);
+        Chat.PrintPrefix = "[MidiBard]";
         InstrumentHelper.Initialize();
         Config = pluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
         Config.Initialize(this, DalamudApi.PluginInterface);
@@ -92,15 +95,13 @@ public class Plugin : IDalamudPlugin
         Offsets.Setup();
 
         OnlineLibrary = new OnlineLibraryService(this); // Lazy: no HTTP client until the browser or a chat download uses it
-        Ui = new PluginUi(this);
+        ThemeManager.Initialize(Config, [MidiBardTheme.Theme], MidiBardTheme.Id);
+        FileDialogService = new FileDialogService(Config.PinnedImportFolders);
+        Windows = new WindowManager(Name, Config);
+        RegisterWindows();
         PluginCommandManager = new PluginCommandManager(this);
 
-        // Dalamud.Utility.Util.IsWine()
-        var platform = Dalamud.Utility.Util.GetHostPlatform();
-        IIpcTransport ipcTransport =
-            platform == OSPlatform.Linux || platform == OSPlatform.FreeBSD
-                ? new LinuxIpcTransport()
-                : new TinyIpcTransport();
+        var ipcTransport = IpcTransportFactory.CreateForHost("MidiBard.IPC", DalamudApi.PluginLog);
 
         IpcProvider = new IpcProvider(this, ipcTransport);
         // Listeners
@@ -133,15 +134,60 @@ public class Plugin : IDalamudPlugin
 
         OnLanguageChange(Config.UiLanguage ?? DalamudApi.PluginInterface.UiLanguage);
         DalamudApi.PluginInterface.LanguageChanged += OnLanguageChange;
-        DalamudApi.PluginInterface.UiBuilder.Draw += Ui.Draw;
-        DalamudApi.PluginInterface.UiBuilder.OpenConfigUi += Ui.SettingsWindow.Toggle;
-        DalamudApi.PluginInterface.UiBuilder.OpenMainUi += Ui.MainWindow.Toggle;
+        DalamudApi.PluginInterface.UiBuilder.Draw += DrawUi;
+        DalamudApi.PluginInterface.UiBuilder.OpenConfigUi += ToggleConfigUi;
+        DalamudApi.PluginInterface.UiBuilder.OpenMainUi += ToggleMainUi;
         DalamudApi.Framework.Update += OnFrameworkUpdate;
 
         if (Config.OpenOnStartup)
         {
-            Ui.MainWindow.IsOpen = true;
+            Windows.Open<MainWindow>(focus: false);
         }
+    }
+
+    /// <summary>
+    /// Windows are created on first use; register the ones other windows depend on before the eager ones.
+    /// </summary>
+    private void RegisterWindows()
+    {
+        Windows.Register(() => new SettingsWindow(this));
+        Windows.Register(() => new PianoRollWindow(this));
+        Windows.Register(() => new EnsembleWindow(this));
+        Windows.Register(() => new LyricsEditorWindow(this));
+        Windows.Register(() => new PlaylistWindow(this));
+        Windows.Register(() => new SongsWindow(this));
+        Windows.Register(() => new TagsWindow(this));
+        Windows.Register(() => new PlaylistSongEditWindow(this));
+        Windows.Register(() => new SongEditWindow(this));
+        Windows.Register(() => new ExtractionRulesWindow(this));
+        Windows.Register(() => new TrackAssignmentRulesWindow(this));
+        Windows.Register(() => new BardMusicLibraryWindow(this));
+        Windows.Register(() => new ExportWindow(this));
+        Windows.Register(() => new BackupWindow(this));
+        Windows.Register(() => new BulkReplaceWindow(this));
+        Windows.Register(() => new DebugWindow(this));
+        Windows.Register(() => new InstrumentCompensationWindow(this));
+        Windows.Register(() => new MidiEditorWindow(this));
+
+        // eager: the main window embeds the ensemble panel and is opened on startup
+        Windows.Register(() => new MainWindow(this), eager: true);
+    }
+
+    private void DrawUi()
+    {
+        FileDialogService.Draw();
+        Windows.Draw();
+    }
+
+    private void ToggleMainUi() => Windows.Toggle<MainWindow>();
+
+    private void ToggleConfigUi() => Windows.Toggle<SettingsWindow>();
+
+    /// <summary>Reloads the data of the open song/playlist windows (e.g. after the database was reopened).</summary>
+    internal void RefreshOpenWindows()
+    {
+        if (Windows.IsOpen<SongsWindow>()) _ = Windows.Get<SongsWindow>().LoadSongsAsync();
+        if (Windows.IsOpen<PlaylistWindow>()) _ = Windows.Get<PlaylistWindow>().LoadPlaylistsAsync();
     }
 
     private void InitDatabase()
@@ -190,7 +236,7 @@ public class Plugin : IDalamudPlugin
     {
         CloseDatabase();
         InitDatabase();
-        Ui.RefreshOpenWindows();
+        RefreshOpenWindows();
         DalamudApi.PluginLog.Information("[Database] Connection reopened.");
     }
 
@@ -199,7 +245,7 @@ public class Plugin : IDalamudPlugin
         PerformanceEvents.InPerformanceMode = AgentPerformanceMode.IsInPerformanceMode;
         UpdateRemoteControlStatusMonitor();
 
-        // if (Ui.MainWindow.IsOpen)
+        // if (Windows.IsOpen<MainWindow>())
         // {
         //     if (configSaverTick++ == 3600)
         //     {
@@ -406,9 +452,9 @@ public class Plugin : IDalamudPlugin
     public void Dispose()
     {
         DalamudApi.PluginInterface.LanguageChanged -= OnLanguageChange;
-        DalamudApi.PluginInterface.UiBuilder.Draw -= Ui.Draw;
-        DalamudApi.PluginInterface.UiBuilder.OpenConfigUi -= Ui.SettingsWindow.Toggle;
-        DalamudApi.PluginInterface.UiBuilder.OpenMainUi -= Ui.MainWindow.Toggle;
+        DalamudApi.PluginInterface.UiBuilder.Draw -= DrawUi;
+        DalamudApi.PluginInterface.UiBuilder.OpenConfigUi -= ToggleConfigUi;
+        DalamudApi.PluginInterface.UiBuilder.OpenMainUi -= ToggleMainUi;
         DalamudApi.Framework.Update -= OnFrameworkUpdate;
 
         RemoteControlServer?.Dispose();
@@ -434,7 +480,7 @@ public class Plugin : IDalamudPlugin
         DryWetMidiNativeResolver.Unregister();
         ServerBarProvider.Dispose();
 
-        Ui.Dispose();
+        Windows.Dispose();
         OnlineLibrary.Dispose();
 
         SaveConfig();

@@ -6,7 +6,6 @@ using Dalamud.Interface;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
-using MidiBard.Extensions.General;
 using MidiBard.Extensions.Time;
 using MidiBard.Resources;
 

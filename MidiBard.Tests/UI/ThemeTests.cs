@@ -1,85 +1,167 @@
 using System;
+using System.Linq;
 using System.Numerics;
+
+using Dalamud.Bindings.ImGui;
+
 using MidiBard;
+using MidiBard.Tests.Infrastructure;
+
+using ZuneCommon.Extensions;
+using ZuneCommon.Ui;
 
 namespace MidiBard.Tests.UI;
 
+/// <summary>
+/// Themes moved from MidiBard's ThemeVariant/CustomThemeData to ZuneCommon's UiTheme.
+/// Covers the configuration migration and importing theme strings exported by older versions.
+/// </summary>
 public class ThemeTests
 {
-    [Fact]
-    public void ExportAndImport_RoundTrip_PreservesThemeData()
+    private const string MidiBardThemeId = "builtin:midibard";
+
+    public ThemeTests() => DalamudTestSetup.Initialize();
+
+    private static CustomThemeData LegacyTheme(string name = "Vibrant Synthwave") => new()
     {
-        // Arrange
-        var original = new CustomThemeData
+        Name = name,
+        WindowBg = new Vector4(0.1f, 0.2f, 0.3f, 0.9f),
+        Text = new Vector4(1f, 1f, 1f, 1f),
+        Button = new Vector4(0.8f, 0.2f, 0.5f, 1f),
+        WindowRounding = 8f,
+        FrameRounding = 4f,
+        ScrollbarRounding = null,
+    };
+
+    [Fact]
+    public void ToUiTheme_MapsEveryColorAndRounding()
+    {
+        var legacy = LegacyTheme();
+
+        var theme = legacy.ToUiTheme();
+
+        theme.Id.ShouldBe(legacy.Id);
+        theme.Name.ShouldBe("Vibrant Synthwave");
+        theme.Colors.Count.ShouldBe(55);
+        theme.Colors[ImGuiCol.WindowBg].ShouldBe(legacy.WindowBg);
+        theme.Colors[ImGuiCol.Text].ShouldBe(legacy.Text);
+        theme.Colors[ImGuiCol.Button].ShouldBe(legacy.Button);
+        theme.StyleVars[ImGuiStyleVar.WindowRounding].ShouldBe(8f);
+        theme.StyleVars[ImGuiStyleVar.FrameRounding].ShouldBe(4f);
+        theme.StyleVars.ContainsKey(ImGuiStyleVar.ScrollbarRounding).ShouldBeFalse();
+    }
+
+    [Theory]
+    [InlineData(ThemeVariant.Default, MidiBardThemeId)]
+    [InlineData(ThemeVariant.Dracula, "builtin:dracula")]
+    [InlineData(ThemeVariant.BarbiePink, "builtin:barbie-pink")]
+    public void MigrateThemes_BuiltInVariant_SelectsMatchingTheme(ThemeVariant variant, string expectedId)
+    {
+        var config = new Configuration { CurrentTheme = variant };
+
+        config.MigrateThemes();
+
+        config.SelectedThemeId.ShouldBe(expectedId);
+        config.Themes.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void MigrateThemes_EveryVariant_ResolvesToAnExistingTheme()
+    {
+        ThemeManager.Initialize(new Configuration(), [MidiBardTheme.Theme], MidiBardTheme.Id);
+
+        foreach (var variant in Enum.GetValues<ThemeVariant>())
+            ThemeManager.Find(MidiBardTheme.FromLegacyVariant(variant)).ShouldNotBeNull(variant.ToString());
+    }
+
+    [Fact]
+    public void MigrateThemes_SelectedCustomTheme_IsConvertedAndSelected()
+    {
+        var legacy = LegacyTheme();
+        var config = new Configuration
         {
-            Name = "Vibrant Synthwave",
-            WindowBg = new Vector4(0.1f, 0.2f, 0.3f, 0.9f),
-            Text = new Vector4(1f, 1f, 1f, 1f),
-            Button = new Vector4(0.8f, 0.2f, 0.5f, 1f),
-            WindowRounding = 8f,
-            FrameRounding = 4f,
-            ScrollbarRounding = null,
+            CurrentTheme = ThemeVariant.Dracula,
+            SelectedCustomThemeId = legacy.Id,
+            LegacyCustomThemes = [legacy, LegacyTheme("Other")],
         };
 
-        // Act
-        string exported = original.ExportToString();
-        exported.ShouldNotBeNullOrWhiteSpace();
+        config.MigrateThemes();
 
-        var imported = CustomThemeData.ImportFromString(exported);
+        config.SelectedThemeId.ShouldBe(legacy.Id);
+        config.Themes.Select(t => t.Name).ShouldBe(["Vibrant Synthwave", "Other"]);
+        config.Themes[0].Colors[ImGuiCol.Button].ShouldBe(legacy.Button);
+    }
 
-        // Assert
-        imported.ShouldNotBeNull();
-        imported.Id.ShouldNotBe(original.Id); // fresh GUID assigned
+    [Fact]
+    public void MigrateThemes_AlreadyMigrated_DoesNothing()
+    {
+        var config = new Configuration
+        {
+            SelectedThemeId = "builtin:nord",
+            CurrentTheme = ThemeVariant.Dracula,
+            LegacyCustomThemes = [LegacyTheme()],
+        };
+
+        config.MigrateThemes();
+
+        config.SelectedThemeId.ShouldBe("builtin:nord");
+        config.Themes.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void MigrateThemes_LegacyConfigJson_LoadsAndMigrates()
+    {
+        // shape of a config saved by older versions (no SelectedThemeId / Themes)
+        var legacy = LegacyTheme();
+        var json = $$"""
+            {
+              "CurrentTheme": 8,
+              "SelectedCustomThemeId": "{{legacy.Id}}",
+              "CustomThemes": [{{Newtonsoft.Json.JsonConvert.SerializeObject(legacy)}}]
+            }
+            """;
+
+        var config = Newtonsoft.Json.JsonConvert.DeserializeObject<Configuration>(json)!;
+        config.MigrateThemes();
+
+        config.SelectedThemeId.ShouldBe(legacy.Id);
+        config.Themes.ShouldHaveSingleItem().Name.ShouldBe("Vibrant Synthwave");
+    }
+
+    [Fact]
+    public void Import_LegacyExportString_UsesLegacyImport()
+    {
+        var legacy = LegacyTheme();
+        var exported = Newtonsoft.Json.JsonConvert.SerializeObject(legacy).Compress(); // old ExportToString format
+        var editor = new ThemeEditor(new Configuration(), () => { }) { LegacyImport = CustomThemeData.FromLegacyJson };
+
+        var imported = editor.Import(exported);
+
+        imported.Id.ShouldNotBe(legacy.Id); // fresh id
         imported.Name.ShouldBe("Vibrant Synthwave");
-        imported.WindowBg.ShouldBe(original.WindowBg);
-        imported.Text.ShouldBe(original.Text);
-        imported.Button.ShouldBe(original.Button);
-        imported.WindowRounding.ShouldBe(8f);
-        imported.FrameRounding.ShouldBe(4f);
-        imported.ScrollbarRounding.ShouldBeNull();
+        imported.Colors[ImGuiCol.WindowBg].ShouldBe(legacy.WindowBg);
+        imported.StyleVars[ImGuiStyleVar.WindowRounding].ShouldBe(8f);
     }
 
     [Fact]
-    public void ImportFromString_RawJson_ImportsCorrectly()
+    public void Import_UiThemeExportString_RoundTrips()
     {
-        var rawJson = "{\"Name\":\"Raw Theme\",\"WindowBg\":{\"X\":0.5,\"Y\":0.5,\"Z\":0.5,\"W\":1.0},\"WindowRounding\":5.0}";
+        var theme = new UiTheme { Name = "New Format" };
+        theme.Colors[ImGuiCol.Text] = new Vector4(0.5f, 0.5f, 0.5f, 1f);
+        var editor = new ThemeEditor(new Configuration(), () => { }) { LegacyImport = CustomThemeData.FromLegacyJson };
 
-        var imported = CustomThemeData.ImportFromString(rawJson);
+        var imported = editor.Import($"```\n{theme.ExportToString()}\n```");
 
-        imported.ShouldNotBeNull();
-        imported.Name.ShouldBe("Raw Theme");
-        imported.WindowBg.ShouldBe(new Vector4(0.5f, 0.5f, 0.5f, 1f));
-        imported.WindowRounding.ShouldBe(5f);
+        imported.Name.ShouldBe("New Format");
+        imported.Colors.ShouldHaveSingleItem().Value.ShouldBe(new Vector4(0.5f, 0.5f, 0.5f, 1f));
     }
 
     [Fact]
-    public void ImportFromString_MarkdownCodeFences_StripsAndImports()
+    public void Import_EmptyOrInvalid_Throws()
     {
-        var original = new CustomThemeData
-        {
-            Name = "Fenced Theme",
-            WindowBg = new Vector4(0.2f, 0.3f, 0.4f, 1.0f),
-        };
-        string base64 = original.ExportToString();
-        string fenced = $"```\n{base64}\n```";
+        var editor = new ThemeEditor(new Configuration(), () => { }) { LegacyImport = CustomThemeData.FromLegacyJson };
 
-        var imported = CustomThemeData.ImportFromString(fenced);
-
-        imported.ShouldNotBeNull();
-        imported.Name.ShouldBe("Fenced Theme");
-        imported.WindowBg.ShouldBe(original.WindowBg);
-    }
-
-    [Fact]
-    public void ImportFromString_EmptyOrWhitespace_ThrowsArgumentException()
-    {
-        Should.Throw<ArgumentException>(() => CustomThemeData.ImportFromString(""));
-        Should.Throw<ArgumentException>(() => CustomThemeData.ImportFromString("   "));
-    }
-
-    [Fact]
-    public void ImportFromString_InvalidData_ThrowsException()
-    {
-        Should.Throw<Exception>(() => CustomThemeData.ImportFromString("not-valid-base64-or-json!@#$%"));
+        Should.Throw<ArgumentException>(() => editor.Import("   "));
+        Should.Throw<Exception>(() => editor.Import("not-valid-base64-or-json!@#$%"));
     }
 }

@@ -10,7 +10,6 @@ using Dalamud.Interface.Utility.Raii;
 
 using MidiBard.Extensions.Time;
 using MidiBard.Extensions.Dalamud.Party;
-using MidiBard.Util;
 using MidiBard.Util.Lyrics;
 using MidiBard.Playlist;
 using MidiBard.Resources;
@@ -313,14 +312,14 @@ public partial class MainWindow
             if (ImGui.MenuItem("Edit MIDI"))
             {
                 var entry = Plugin.PlaylistManager.CurrentPlaylist?.Songs?[songIndex];
-                Plugin.Ui.MidiEditorWindow.OpenFromFile(entry.GetFilePath());
+                Plugin.Windows.Get<MidiEditorWindow>().OpenFromFile(entry.GetFilePath());
             }
 
             if (ImGui.MenuItem("Edit Lyric"))
             {
                 var entry = Plugin.PlaylistManager.CurrentPlaylist?.Songs?[songIndex];
-                Plugin.Ui.LyricsEditorWindow.LoadLrcToEditor(new Lyrics(entry.GetFilePath()));
-                Plugin.Ui.LyricsEditorWindow.IsOpen = true;
+                Plugin.Windows.Get<LyricsEditorWindow>().LoadLrcToEditor(new Lyrics(entry.GetFilePath()));
+                Plugin.Windows.Open<LyricsEditorWindow>(focus: false);
             }
 
             if (ImGui.MenuItem(Language.common_action_open_in_explorer))

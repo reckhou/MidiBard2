@@ -5,7 +5,7 @@ using ProtoBuf;
 namespace MidiBard.Ipc;
 
 [ProtoContract]
-internal class IpcMessage
+internal class IpcMessage : IIpcMessage<IpcMessageType>
 {
     [ProtoMember(1)] public IpcMessageType MessageType { get; init; }
     [ProtoMember(2)] public long BroadcasterId { get; init; }

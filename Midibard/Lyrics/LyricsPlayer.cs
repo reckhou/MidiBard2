@@ -7,9 +7,7 @@ using System.Text.RegularExpressions;
 using Dalamud.Plugin.Services;
 
 using MidiBard.Control.MidiControl;
-using MidiBard.Extensions.Dalamud;
 using MidiBard.Extensions.Dalamud.Party;
-using MidiBard.Extensions.String;
 
 namespace MidiBard.Util.Lyrics;
 
@@ -91,7 +89,7 @@ public class LyricsPlayer : IDisposable
         try
         {
             CurrentLyrics = new Lyrics(lrcFilePath);
-            Plugin.Ui.LyricsEditorWindow.LoadLrcToEditor(CurrentLyrics);
+            Plugin.Windows.Get<LyricsEditorWindow>().LoadLrcToEditor(CurrentLyrics);
         }
         catch
         {

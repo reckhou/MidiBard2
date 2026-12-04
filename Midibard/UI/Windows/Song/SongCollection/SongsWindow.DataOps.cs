@@ -132,8 +132,8 @@ public partial class SongsWindow
             await ServiceContainer.SongService.DeleteAsync(id);
         _selectedSongIds.Clear();
         await LoadSongsAsync();
-        if (Plugin.Ui.PlaylistWindow.IsOpen)
-            await Plugin.Ui.PlaylistWindow.LoadPlaylistsAsync();
+        if (Plugin.Windows.IsOpen<PlaylistWindow>())
+            if (Plugin.Windows.TryGet<PlaylistWindow>(out var playlistWindow)) await playlistWindow.LoadPlaylistsAsync(); // reloads on open otherwise
     }
 
     private async Task DeleteSongAsync(int songId)
@@ -141,8 +141,8 @@ public partial class SongsWindow
         await ServiceContainer.SongService.DeleteAsync(songId);
 
         await LoadSongsAsync();
-        if (Plugin.Ui.PlaylistWindow.IsOpen)
-            await Plugin.Ui.PlaylistWindow.LoadPlaylistsAsync();
+        if (Plugin.Windows.IsOpen<PlaylistWindow>())
+            if (Plugin.Windows.TryGet<PlaylistWindow>(out var playlistWindow)) await playlistWindow.LoadPlaylistsAsync(); // reloads on open otherwise
     }
 
     private async Task DeleteAllSongsAsync()
@@ -159,8 +159,8 @@ public partial class SongsWindow
         }
 
         await LoadSongsAsync();
-        if (Plugin.Ui.PlaylistWindow.IsOpen)
-            await Plugin.Ui.PlaylistWindow.LoadPlaylistsAsync();
+        if (Plugin.Windows.IsOpen<PlaylistWindow>())
+            if (Plugin.Windows.TryGet<PlaylistWindow>(out var playlistWindow)) await playlistWindow.LoadPlaylistsAsync(); // reloads on open otherwise
     }
 
     public void SelectAllSongs()

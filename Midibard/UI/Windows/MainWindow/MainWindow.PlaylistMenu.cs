@@ -90,7 +90,7 @@ public partial class MainWindow
                 size: Style.Dimensions.ButtonLarge)
             )
             {
-                Plugin.Ui.PlaylistWindow.Toggle();
+                Plugin.Windows.Toggle<PlaylistWindow>();
             }
             //-------------------
 
@@ -101,7 +101,7 @@ public partial class MainWindow
                 size: Style.Dimensions.ButtonLarge)
             )
             {
-                Plugin.Ui.SongsWindow.Toggle();
+                Plugin.Windows.Toggle<SongsWindow>();
             }
 
             //-------------------
@@ -171,39 +171,39 @@ public partial class MainWindow
 
         // if (ImGui.MenuItem("Playlist Editor"))
         // {
-        //     Plugin.Ui.PlaylistWindow.Toggle();
+        //     Plugin.Windows.Toggle<PlaylistWindow>();
         // }
 
         // if (ImGui.MenuItem("Song Collection"))
         // {
-        //     Plugin.Ui.SongsWindow.Toggle();
+        //     Plugin.Windows.Toggle<SongsWindow>();
         // }
 
         if (ImGui.MenuItem("Tags"))
         {
-            Plugin.Ui.TagsWindow.Toggle();
+            Plugin.Windows.Toggle<TagsWindow>();
         }
 
         if (ImGui.MenuItem("Import Rules"))
         {
-            Plugin.Ui.ExtractionRulesWindow.Toggle();
+            Plugin.Windows.Toggle<ExtractionRulesWindow>();
         }
 
         if (ImGui.MenuItem("Midi Editor"))
         {
-            Plugin.Ui.MidiEditorWindow.Toggle();
+            Plugin.Windows.Toggle<MidiEditorWindow>();
         }
 
         if (ImGui.MenuItem("Backup"))
         {
-            Plugin.Ui.BackupWindow.Toggle();
+            Plugin.Windows.Toggle<BackupWindow>();
         }
 
         ImGui.Separator();
 
         if (ImGui.MenuItem(Language.window_online_midi_browser))
         {
-            Plugin.Ui.BardMusicLibraryWindow.Toggle();
+            Plugin.Windows.Toggle<BardMusicLibraryWindow>();
         }
     }
 }

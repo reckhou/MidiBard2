@@ -4,9 +4,7 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Utility.Raii;
 
-using MidiBard.Extensions.List;
 using MidiBard.Resources;
-using MidiBard.Util;
 
 namespace MidiBard;
 
@@ -164,7 +162,7 @@ public sealed class InterfaceSettingsWidget : Widget
                                 {
                                     cfg.PinnedImportFolders.MoveItemToIndex(originalIndex, originalIndex + offset);
                                     _plugin.IpcProvider.SyncAllSettings();
-                                    _plugin.Ui.FileDialogService.OverwriteCustomPinnedFolders(cfg.PinnedImportFolders);
+                                    _plugin.FileDialogService.OverwriteCustomPinnedFolders(cfg.PinnedImportFolders);
                                 }
                             }
                             ImGui.EndDragDropTarget();
@@ -181,7 +179,7 @@ public sealed class InterfaceSettingsWidget : Widget
                         if (ImGui.GetIO().KeyCtrl)
                         {
                             cfg.PinnedImportFolders.SafeRemoveAt(i);
-                            _plugin.Ui.FileDialogService.OverwriteCustomPinnedFolders(cfg.PinnedImportFolders);
+                            _plugin.FileDialogService.OverwriteCustomPinnedFolders(cfg.PinnedImportFolders);
                         }
                     }
 
@@ -195,14 +193,14 @@ public sealed class InterfaceSettingsWidget : Widget
     private void AddPinnedFolderDialog()
     {
         var cfg = _plugin.Config;
-        _plugin.Ui.FileDialogService.FileDialogManager.OpenFolderDialog(
+        _plugin.FileDialogService.FileDialogManager.OpenFolderDialog(
             "Select pinned folder",
             (result, filePath) =>
             {
                 if (!result) return;
                 cfg.PinnedImportFolders.Add(filePath);
                 _plugin.IpcProvider.SyncAllSettings();
-                _plugin.Ui.FileDialogService.OverwriteCustomPinnedFolders(cfg.PinnedImportFolders);
+                _plugin.FileDialogService.OverwriteCustomPinnedFolders(cfg.PinnedImportFolders);
             },
             cfg.lastOpenedFolderPath);
     }

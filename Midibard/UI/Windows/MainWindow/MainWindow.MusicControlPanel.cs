@@ -3,7 +3,6 @@ using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
 using MidiBard.Control;
-using MidiBard.Extensions.General;
 using MidiBard.Extensions.DryWetMidi;
 using MidiBard.Resources;
 using MidiBard.Structs;

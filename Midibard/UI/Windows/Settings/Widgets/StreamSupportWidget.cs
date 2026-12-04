@@ -7,7 +7,6 @@ using Dalamud.Interface;
 using Dalamud.Interface.Utility.Raii;
 
 using MidiBard.Resources;
-using MidiBard.Util;
 
 namespace MidiBard;
 
@@ -65,7 +64,7 @@ public sealed class StreamSupportWidget : Widget
         var tcs = new TaskCompletionSource<string?>();
         var currentFolder = Path.GetDirectoryName(_plugin.Config.NowPlayingFilePath) ?? "";
 
-        _plugin.Ui.FileDialogService.FileDialogManager.OpenFolderDialog(
+        _plugin.FileDialogService.FileDialogManager.OpenFolderDialog(
             "Select Now Playing Output Folder",
             (result, path) => tcs.TrySetResult(result && Directory.Exists(path) ? path : null),
             currentFolder);

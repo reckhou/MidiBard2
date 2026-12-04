@@ -6,7 +6,6 @@ using System.Threading.Tasks;
 using Melanchall.DryWetMidi.Interaction;
 
 using MidiBard.Control.MidiControl.PlaybackInstance;
-using MidiBard.Extensions.General;
 
 namespace MidiBard.Control.MidiControl;
 

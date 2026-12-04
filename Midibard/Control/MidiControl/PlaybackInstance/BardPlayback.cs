@@ -11,8 +11,6 @@ using Melanchall.DryWetMidi.Multimedia;
 
 using MidiBard.Extensions.Dalamud.Party;
 using MidiBard.Extensions.DryWetMidi;
-using MidiBard.Extensions.Enumerable;
-using MidiBard.Extensions.General;
 using MidiBard.Extensions.Time;
 using MidiBard.Managers;
 using MidiBard.Util;

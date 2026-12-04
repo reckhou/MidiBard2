@@ -12,7 +12,6 @@ using Dalamud.Interface.Utility.Raii;
 using Dalamud.Interface.Windowing;
 
 using MidiBard.Resources;
-using MidiBard.Util;
 
 namespace MidiBard;
 
@@ -413,7 +412,7 @@ public class BackupWindow : ThemedWindow
 
     private void PickImportFile()
     {
-        Plugin.Ui.FileDialogService.FileDialogManager.OpenFileDialog(
+        Plugin.FileDialogService.FileDialogManager.OpenFileDialog(
             Language.backup_dialog_import, ".db",
             (result, paths) =>
             {
@@ -446,7 +445,7 @@ public class BackupWindow : ThemedWindow
     {
         var tcs = new TaskCompletionSource<string?>();
 
-        Plugin.Ui.FileDialogService.FileDialogManager.OpenFolderDialog(
+        Plugin.FileDialogService.FileDialogManager.OpenFolderDialog(
             Language.backup_dialog_pick_folder,
             (result, path) => tcs.TrySetResult(result && Directory.Exists(path) ? path : null),
             Plugin.Config.DefaultBackupFolder);

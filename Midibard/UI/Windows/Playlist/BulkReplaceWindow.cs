@@ -57,11 +57,7 @@ public class BulkReplaceWindow : ThemedWindow
     {
         if (_importHelper.IsImporting)
         {
-            using (ImRaii.PushColor(ImGuiCol.PlotHistogram, Style.Colors.GrassGreen))
-            {
-                ImGui.ProgressBar(_importHelper.GetProgressValue(), ImGuiHelpers.ScaledVector2(-1, 20),
-                    string.Format(Language.playlist_bulk_replacing_progress, _importHelper.CurrentCount, _importHelper.TotalCount));
-            }
+            ZuneCommon.Ui.ImUi.ProgressBarLabeled(_importHelper.GetProgressValue(), string.Format(Language.playlist_bulk_replacing_progress, _importHelper.CurrentCount, _importHelper.TotalCount), Style.Colors.GrassGreen);
         }
         else
         {
@@ -135,7 +131,7 @@ public class BulkReplaceWindow : ThemedWindow
         var current = isOldPrefix ? _oldPrefix : _newPrefix;
         var startPath = Directory.Exists(current) ? current : Plugin.Config.lastOpenedFolderPath;
 
-        Plugin.Ui.FileDialogService.FileDialogManager.OpenFolderDialog(
+        Plugin.FileDialogService.FileDialogManager.OpenFolderDialog(
             "Select Folder",
             (result, path) =>
             {
@@ -158,7 +154,7 @@ public class BulkReplaceWindow : ThemedWindow
         var count = matchingSongs.Count;
         _importHelper.OnSyncCompleted = () =>
         {
-            Plugin.Ui.RefreshOpenWindows();
+            Plugin.RefreshOpenWindows();
             _previewCount = -1;
             _messageDisplay.ShowSuccess(string.Format(Language.playlist_bulk_songs_updated_success, count));
         };

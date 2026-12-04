@@ -5,7 +5,6 @@ using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility;
 
-using MidiBard.Util;
 
 using MidiBard.Control;
 using MidiBard.Resources;
@@ -82,9 +81,9 @@ public partial class MainWindow
             ImGui.SetCursorPosX(0);
             var isEnabled = Plugin.Config.TrackStatus[i].Enabled;
             var isSolo = soloingTrack == i;
-            var textColor = isEnabled ? ThemeManager.CurrentTheme.Text : ThemeManager.CurrentTheme.TextDisabled;
-            var checkmarkColor = isEnabled ? ThemeManager.CurrentTheme.CheckMark : ThemeManager.CurrentTheme.TextDisabled;
-            if (soloing) textColor = isSolo ? Plugin.Config.themeColor : ThemeManager.CurrentTheme.TextDisabled;
+            var textColor = isEnabled ? ImGui.GetStyle().Colors[(int)ImGuiCol.Text] : ImGui.GetStyle().Colors[(int)ImGuiCol.TextDisabled];
+            var checkmarkColor = isEnabled ? ImGui.GetStyle().Colors[(int)ImGuiCol.CheckMark] : ImGui.GetStyle().Colors[(int)ImGuiCol.TextDisabled];
+            if (soloing) textColor = isSolo ? Plugin.Config.themeColor : ImGui.GetStyle().Colors[(int)ImGuiCol.TextDisabled];
 
             using (
                 ImRaii.PushColor(ImGuiCol.Text, textColor)

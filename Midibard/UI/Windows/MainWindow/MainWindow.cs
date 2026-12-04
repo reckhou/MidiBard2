@@ -10,22 +10,19 @@ using MidiBard.Extensions.Dalamud.Party;
 using MidiBard.Extensions.DryWetMidi;
 using MidiBard.Resources;
 using MidiBard.Structs;
-using MidiBard.Util;
 
 namespace MidiBard;
 
 public partial class MainWindow : ThemedWindow
 {
     private Plugin Plugin { get; }
-    private PluginUi Ui { get; }
     private readonly SongImportHelper _importHelper;
 
     private static readonly Version Version = typeof(MainWindow).Assembly.GetName().Version;
 
-    internal MainWindow(Plugin plugin, PluginUi ui) : base($"{Plugin.Name} {Version}###MainWindow")
+    internal MainWindow(Plugin plugin) : base($"{Plugin.Name} {Version}###MainWindow")
     {
         Plugin = plugin;
-        Ui = ui;
         _importHelper = new SongImportHelper(plugin);
         Size = ImGuiHelpers.ScaledVector2(350, 630);
         SizeCondition = ImGuiCond.FirstUseEver;
@@ -141,7 +138,7 @@ public partial class MainWindow : ThemedWindow
                 AvailableClickthrough = false,
                 Icon = FontAwesomeIcon.Cog,
                 ShowTooltip = () => ImGuiUtil.ToolTip(Language.window_settings),
-                Click = _ => Ui.SettingsWindow.Toggle()
+                Click = _ => Plugin.Windows.Toggle<SettingsWindow>()
             });
         }
 
@@ -162,7 +159,7 @@ public partial class MainWindow : ThemedWindow
             IconColor = Style.Colors.Green,
             // Priority = int.MinValue,
             ShowTooltip = () => ImGuiUtil.ToolTip("Debug"),
-            Click = _ => Plugin.Ui.DebugWindow.Toggle()
+            Click = _ => Plugin.Windows.Toggle<DebugWindow>()
         });
 #endif
     }

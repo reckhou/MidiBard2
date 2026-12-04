@@ -327,10 +327,10 @@ public class TagsWindow : ThemedWindow
 
     private void NotifyOpenWindows()
     {
-        Plugin.Ui.RefreshOpenWindows();
-        if (Plugin.Ui.SongEditWindow.IsOpen)
-            _ = Plugin.Ui.SongEditWindow.RefreshTagsAsync();
-        if (Plugin.Ui.PlaylistSongEditWindow.IsOpen)
-            _ = Plugin.Ui.PlaylistSongEditWindow.RefreshTagsAsync();
+        Plugin.RefreshOpenWindows();
+        if (Plugin.Windows.IsOpen<SongEditWindow>())
+            _ = Plugin.Windows.Get<SongEditWindow>().RefreshTagsAsync();
+        if (Plugin.Windows.IsOpen<PlaylistSongEditWindow>())
+            _ = Plugin.Windows.Get<PlaylistSongEditWindow>().RefreshTagsAsync();
     }
 }

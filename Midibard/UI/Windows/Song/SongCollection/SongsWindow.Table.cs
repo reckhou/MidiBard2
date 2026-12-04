@@ -7,7 +7,6 @@ using Dalamud.Interface.Utility.Raii;
 
 using MidiBard.Resources;
 using MidiBard.Playlist;
-using MidiBard.Util;
 using MidiBard.Util.Lyrics;
 
 namespace MidiBard;
@@ -290,7 +289,7 @@ public partial class SongsWindow
             ImGui.SameLine();
             if (ImGuiUtil.IconButton(FontAwesomeIcon.Edit, $"##EditSongBtn_{songIndex}", Language.common_action_edit))
             {
-                Plugin.Ui.SongEditWindow.EditSong(song.Id);
+                Plugin.Windows.Get<SongEditWindow>().EditSong(song.Id);
             }
 
             if (Plugin.Config.SongsWindowColumns.Name)
@@ -402,12 +401,12 @@ public partial class SongsWindow
         ImGui.Separator();
 
         if (ImGui.MenuItem(Language.playlist_menu_edit_midi))
-            Plugin.Ui.MidiEditorWindow.OpenFromFile(song.FilePath);
+            Plugin.Windows.Get<MidiEditorWindow>().OpenFromFile(song.FilePath);
 
         if (ImGui.MenuItem(Language.playlist_menu_edit_lyric))
         {
-            Plugin.Ui.LyricsEditorWindow.LoadLrcToEditor(new Lyrics(song.FilePath));
-            Plugin.Ui.LyricsEditorWindow.IsOpen = true;
+            Plugin.Windows.Get<LyricsEditorWindow>().LoadLrcToEditor(new Lyrics(song.FilePath));
+            Plugin.Windows.Open<LyricsEditorWindow>(focus: false);
         }
 
         if (ImGui.MenuItem(Language.common_action_open_in_explorer))

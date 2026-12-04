@@ -55,7 +55,7 @@ public partial class SongsWindow
 
                 if (ImGui.MenuItem(Language.playlist_menu_tags))
                 {
-                    Plugin.Ui.TagsWindow.Toggle();
+                    Plugin.Windows.Toggle<TagsWindow>();
                 }
 
                 if (ImGui.MenuItem(Language.playlist_menu_columns))
@@ -75,7 +75,7 @@ public partial class SongsWindow
         ImGui.SameLine();
         if (ImGui.Selectable(Language.playlist_menu_import_rules))
         {
-            Plugin.Ui.ExtractionRulesWindow.Toggle();
+            Plugin.Windows.Toggle<ExtractionRulesWindow>();
         }
         ImGuiUtil.ToolTip(Language.playlist_menu_import_rules_tooltip);
 
@@ -83,14 +83,14 @@ public partial class SongsWindow
         ImGui.SameLine();
         if (ImGui.Selectable(Language.playlist_menu_export))
         {
-            Plugin.Ui.ExportWindow.OpenForSongs(_songs);
+            Plugin.Windows.Get<ExportWindow>().OpenForSongs(_songs);
         }
 
         ImGuiUtil.TextIcon(FontAwesomeIcon.Database);
         ImGui.SameLine();
         if (ImGui.Selectable("Backup"))
         {
-            Plugin.Ui.BackupWindow.Toggle();
+            Plugin.Windows.Toggle<BackupWindow>();
         }
     }
 
@@ -128,7 +128,7 @@ public partial class SongsWindow
         ImGui.SameLine();
         if (ImGui.Selectable(Language.songs_bulk_replace_path))
         {
-            Plugin.Ui.BulkReplaceWindow.Open(_songs);
+            Plugin.Windows.Get<BulkReplaceWindow>().Open(_songs);
         }
         ImGuiUtil.ToolTip(Language.songs_bulk_replace_path_tooltip);
 
@@ -165,10 +165,7 @@ public partial class SongsWindow
 
     private void DrawImportProgress()
     {
-        using (ImRaii.PushColor(ImGuiCol.PlotHistogram, Style.Colors.GrassGreen))
-        {
-            ImGui.ProgressBar(_importHelper.GetProgressValue(), ImGuiHelpers.ScaledVector2(-1, 20), _importHelper.GetProgressText());
-        }
+        ZuneCommon.Ui.ImUi.ProgressBarLabeled(_importHelper.GetProgressValue(), _importHelper.GetProgressText(), Style.Colors.GrassGreen);
 
         if (ImGuiUtil.DangerButton(Language.common_action_cancel))
         {
@@ -258,7 +255,7 @@ public partial class SongsWindow
             // ImGui.SameLine();
             // if (ImGuiUtil.IconButton(FontAwesomeIcon.FileImport, "##SongsImportSettingsBtn", "Import Rules\nDefine rules to extract info from file name", size: Style.Dimensions.ButtonLarge))
             // {
-            //     Plugin.Ui.ExtractionRulesWindow.Toggle();
+            //     Plugin.Windows.Toggle<ExtractionRulesWindow>();
             // }
 
             // ImGui.SameLine();
@@ -284,24 +281,24 @@ public partial class SongsWindow
 
             // ImGui.SameLine();
             // if (ImGuiUtil.IconButton(FontAwesomeIcon.ExchangeAlt, "##SongsBulkReplacePathBtn", "Bulk Replace File Path Prefix\nUse this option if you move the songs folder", size: Style.Dimensions.ButtonLarge))
-            //     Plugin.Ui.BulkReplaceWindow.Open(_songs);
+            //     Plugin.Windows.Get<BulkReplaceWindow>().Open(_songs);
 
             // ImGui.SameLine();
             // if (ImGuiUtil.IconButton(FontAwesomeIcon.FileExport, "##SongsExportBtn", "Export", size: Style.Dimensions.ButtonLarge))
             // {
-            //     Plugin.Ui.ExportWindow.OpenForSongs(_songs);
+            //     Plugin.Windows.Get<ExportWindow>().OpenForSongs(_songs);
             // }
 
             // ImGui.SameLine();
             // if (ImGuiUtil.IconButton(FontAwesomeIcon.Database, "##SongsBackupBtn", "Backup", size: Style.Dimensions.ButtonLarge))
             // {
-            //     Plugin.Ui.BackupWindow.Toggle();
+            //     Plugin.Windows.Toggle<BackupWindow>();
             // }
 
             // ImGui.SameLine();
             // if (ImGuiUtil.IconButton(FontAwesomeIcon.Tags, "#TagsWindowBtn", "Tags", size: Style.Dimensions.ButtonLarge))
             // {
-            //     Plugin.Ui.TagsWindow.Toggle();
+            //     Plugin.Windows.Toggle<TagsWindow>();
             // }
             DrawViewColumnsPopup();
             DrawStampIdsPopup();

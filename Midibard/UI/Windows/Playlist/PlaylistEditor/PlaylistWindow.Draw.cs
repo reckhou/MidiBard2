@@ -79,10 +79,10 @@ public partial class PlaylistWindow
                 DrawFileMenu();
 
                 if (ImGui.MenuItem(Language.playlist_menu_song_collection))
-                    Plugin.Ui.SongsWindow.Toggle();
+                    Plugin.Windows.Toggle<SongsWindow>();
 
                 if (ImGui.MenuItem(Language.playlist_menu_tags))
-                    Plugin.Ui.TagsWindow.Toggle();
+                    Plugin.Windows.Toggle<TagsWindow>();
 
                 if (ImGui.MenuItem(Language.playlist_menu_columns))
                     OpenPopup("PlaylistColumnsPopup");
@@ -111,7 +111,7 @@ public partial class PlaylistWindow
         ImGuiUtil.TextIcon(FontAwesomeIcon.FileImport);
         ImGui.SameLine();
         if (ImGui.Selectable(Language.playlist_menu_import_rules))
-            Plugin.Ui.ExtractionRulesWindow.Toggle();
+            Plugin.Windows.Toggle<ExtractionRulesWindow>();
         ImGuiUtil.ToolTip(Language.playlist_menu_import_rules_tooltip);
 
         ImGuiUtil.TextIcon(FontAwesomeIcon.FileExport);
@@ -119,7 +119,7 @@ public partial class PlaylistWindow
         if (ImGui.Selectable(Language.playlist_menu_export))
         {
             if (_selectedPlaylist != null)
-                Plugin.Ui.ExportWindow.OpenForPlaylist(_selectedPlaylist.Name, PlaylistSongs);
+                Plugin.Windows.Get<ExportWindow>().OpenForPlaylist(_selectedPlaylist.Name, PlaylistSongs);
         }
 
         ImGui.Separator();
@@ -132,10 +132,7 @@ public partial class PlaylistWindow
 
     private void DrawImportProgress()
     {
-        using (ImRaii.PushColor(ImGuiCol.PlotHistogram, Style.Colors.GrassGreen))
-        {
-            ImGui.ProgressBar(_importHelper.GetProgressValue(), ImGuiHelpers.ScaledVector2(-1, 20), _importHelper.GetProgressText());
-        }
+        ZuneCommon.Ui.ImUi.ProgressBarLabeled(_importHelper.GetProgressValue(), _importHelper.GetProgressText(), Style.Colors.GrassGreen);
 
         if (ImGuiUtil.DangerButton(Language.common_action_cancel))
             CancelImport();

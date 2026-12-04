@@ -42,7 +42,7 @@ public class PluginCommandManager : IDisposable
                     PerformActions.DoPerformActionOnTick(0);
                     break;
                 case "editor":
-                    Plugin.Ui.MidiEditorWindow.Toggle();
+                    Plugin.Windows.Toggle<MidiEditorWindow>();
                     break;
                 case "perform":
                     try
@@ -127,7 +127,7 @@ public class PluginCommandManager : IDisposable
                     Plugin.MidiPlayerControl.Prev();
                     break;
                 case "visual":
-                    Plugin.Ui.PianoRollWindow.Toggle();
+                    Plugin.Windows.Toggle<PianoRollWindow>();
                     break;
                 case "rewind":
                     {
@@ -180,18 +180,18 @@ public class PluginCommandManager : IDisposable
                     }
                     break;
                 case "debug":
-                    Plugin.Ui.DebugWindow.Toggle();
+                    Plugin.Windows.Toggle<DebugWindow>();
                     break;
                 case "resetwindow":
                     {
-                        Plugin.Ui.MainWindow.Position = new Vector2(10, 10);
-                        Plugin.Ui.PlaylistWindow.Position = new Vector2(10, 10);
-                        Plugin.Ui.SongsWindow.Position = new Vector2(10, 10);
+                        Plugin.Windows.Get<MainWindow>().Position = new Vector2(10, 10);
+                        Plugin.Windows.Get<PlaylistWindow>().Position = new Vector2(10, 10);
+                        Plugin.Windows.Get<SongsWindow>().Position = new Vector2(10, 10);
                         DalamudApi.Framework.RunOnTick(() =>
                         {
-                            Plugin.Ui.MainWindow.Position = null;
-                            Plugin.Ui.PlaylistWindow.Position = null;
-                            Plugin.Ui.SongsWindow.Position = null;
+                            Plugin.Windows.Get<MainWindow>().Position = null;
+                            Plugin.Windows.Get<PlaylistWindow>().Position = null;
+                            Plugin.Windows.Get<SongsWindow>().Position = null;
                         }, delayTicks: 3);
                     }
                     break;
@@ -199,7 +199,7 @@ public class PluginCommandManager : IDisposable
         }
         else
         {
-            Plugin.Ui.MainWindow.Toggle();
+            Plugin.Windows.Toggle<MainWindow>();
         }
     }
 

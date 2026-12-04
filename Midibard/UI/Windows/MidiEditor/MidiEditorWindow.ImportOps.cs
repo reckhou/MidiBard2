@@ -16,8 +16,6 @@ public partial class MidiEditorWindow
 {
     private const string ImportPopupStateKey = "import.options.popup";
     private const string MidiOpenDialogExtensions = ".mid,.midi,.smf,.rmid,.rmidi,.riff,.rmi,.kar,.mmsong";
-    private const string MidiOpenDialogWin32Filter =
-        "MIDI files (*.mid;*.midi;*.smf;*.rmid;*.rmidi;*.riff;*.rmi;*.kar;*.mmsong)|*.mid;*.midi;*.smf;*.rmid;*.rmidi;*.riff;*.rmi;*.kar;*.mmsong";
     private const string GuitarTabOpenDialogExtensions = ".gp,.gp3,.gp4,.gp5,.gpx";
     private const string GuitarTabOpenDialogWin32Filter =
         "Guitar Pro files (*.gp;*.gp3;*.gp4;*.gp5;*.gpx)|*.gp;*.gp3;*.gp4;*.gp5;*.gpx";
@@ -182,15 +180,15 @@ public partial class MidiEditorWindow
 
         if (_plugin.Config.useLegacyFileDialog)
         {
-            Win32.FileDialogs.OpenFileDialog((result, path, paths) =>
+            ZuneCommon.Ui.NativeFileDialogs.OpenFile((result, path, paths) =>
             {
                 if (result && !string.IsNullOrEmpty(path))
                     OpenFileWithOptions(path, options);
-            }, initDir, multiselect: false, filter: MidiOpenDialogWin32Filter);
+            }, initDir, multiselect: false, filter: MidiBard.Playlist.Services.MidiFileService.NativeDialogFilter);
         }
         else
         {
-            _plugin.Ui.FileDialogService.FileDialogManager.OpenFileDialog(
+            _plugin.FileDialogService.FileDialogManager.OpenFileDialog(
                 "Open MIDI File With Options", MidiOpenDialogExtensions,
                 (result, paths) =>
                 {
@@ -210,7 +208,7 @@ public partial class MidiEditorWindow
 
         if (_plugin.Config.useLegacyFileDialog)
         {
-            Win32.FileDialogs.OpenFileDialog((result, path, paths) =>
+            ZuneCommon.Ui.NativeFileDialogs.OpenFile((result, path, paths) =>
             {
                 if (result && !string.IsNullOrEmpty(path))
                 {
@@ -223,7 +221,7 @@ public partial class MidiEditorWindow
         }
         else
         {
-            _plugin.Ui.FileDialogService.FileDialogManager.OpenFileDialog(
+            _plugin.FileDialogService.FileDialogManager.OpenFileDialog(
                 "Import Guitar Tab", GuitarTabOpenDialogExtensions,
                 (result, paths) =>
                 {

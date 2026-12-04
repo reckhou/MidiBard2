@@ -11,11 +11,10 @@ using Dalamud.Game.Text;
 using Dalamud.Plugin;
 
 using MidiBard.Control.MidiControl.Editing;
-using MidiBard.Extensions.Json;
 
 namespace MidiBard;
 
-public class Configuration : IPluginConfiguration
+public class Configuration : IPluginConfiguration, IDetachedPageStore, IEditableThemeStore
 {
     public int Version { get; set; } = 1;
     public event Action? OnConfigurationChanged;
@@ -39,6 +38,10 @@ public class Configuration : IPluginConfiguration
 
     // folder / file dialogs
     public List<string> PinnedImportFolders { get; set; } = new();
+
+    /// <summary>Window pages the user moved to their own window (<see cref="IDetachedPageStore"/>).</summary>
+    public List<string> DetachedPages { get; set; } = new();
+    ICollection<string> IDetachedPageStore.DetachedPages => DetachedPages;
     public string lastOpenedFolderPath = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
     public string defaultPerformerFolder = DalamudApi.PluginInterface.ConfigDirectory.FullName;
     public string defaultPlaylistFolder = DalamudApi.PluginInterface.ConfigDirectory.FullName;
@@ -181,12 +184,19 @@ public class Configuration : IPluginConfiguration
     public Vector4 themeColorDark => themeColor * new Vector4(0.25f, 0.25f, 0.25f, 1);
     public Vector4 themeColorTransparent => themeColor * new Vector4(1, 1, 1, 0.33f);
     public Vector4 playedSongColor = new Vector4(0.0f, 0.9804f, 1.0f, 1.0f);
-    public ThemeVariant CurrentTheme = ThemeVariant.Default;
-    /// <summary>ID of the active custom theme. Null/empty means a built-in variant is active.</summary>
-    public string? SelectedCustomThemeId = null;
+    /// <summary>Selected <see cref="UiTheme"/> id (built-in or custom). Empty until the legacy theme fields are migrated.</summary>
+    public string SelectedThemeId { get; set; } = string.Empty;
     /// <summary>User-created custom themes.</summary>
     [Newtonsoft.Json.JsonProperty(ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace)]
-    public List<CustomThemeData> CustomThemes = new();
+    public List<UiTheme> Themes { get; set; } = new();
+    IReadOnlyList<UiTheme> IThemeStore.CustomThemes => Themes;
+    IList<UiTheme> IEditableThemeStore.CustomThemes => Themes;
+
+    // Legacy theme fields: read once by MigrateThemes. Kept for one version so a downgrade keeps the old choice.
+    public ThemeVariant CurrentTheme = ThemeVariant.Default;
+    public string? SelectedCustomThemeId = null;
+    [Newtonsoft.Json.JsonProperty("CustomThemes", ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace)]
+    public List<CustomThemeData> LegacyCustomThemes = new();
 
     // search
     public bool enableSearching = false;
@@ -243,6 +253,27 @@ public class Configuration : IPluginConfiguration
         MigrateEnsembleIndicatorDelay();
         MigrateInstrumentCompensation();
         MigrateTunnelCommandLoopback();
+        MigrateThemes();
+    }
+
+    /// <summary>
+    /// <see cref="ThemeVariant"/> + <see cref="CustomThemeData"/> → <see cref="UiTheme"/> ids and themes.
+    /// Runs while <see cref="SelectedThemeId"/> is empty (configs saved before the move to ZuneCommon themes).
+    /// </summary>
+    public void MigrateThemes()
+    {
+        if (!string.IsNullOrEmpty(SelectedThemeId))
+            return;
+
+        foreach (var legacy in LegacyCustomThemes)
+        {
+            if (!Themes.Exists(t => t.Id == legacy.Id))
+                Themes.Add(legacy.ToUiTheme());
+        }
+
+        SelectedThemeId = !string.IsNullOrEmpty(SelectedCustomThemeId) && Themes.Exists(t => t.Id == SelectedCustomThemeId)
+            ? SelectedCustomThemeId
+            : MidiBardTheme.FromLegacyVariant(CurrentTheme);
     }
 
     /// <summary>
@@ -514,6 +545,7 @@ public class Configuration : IPluginConfiguration
             return;
 
         UpdateFrom(incoming);
+        MigrateThemes(); // the sender may run a version that only has the legacy theme fields
     }
 
     public void ToggleSearchFilterPlayedOption()

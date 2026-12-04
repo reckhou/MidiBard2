@@ -13,10 +13,8 @@ using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 using Dalamud.Utility;
 
-using MidiBard.Extensions.String;
 using MidiBard.OnlineLibrary;
 using MidiBard.Resources;
-using MidiBard.Util;
 
 namespace MidiBard;
 
@@ -277,7 +275,7 @@ public class BardMusicLibraryWindow : ThemedWindow, IDisposable
             startPath = Directory.Exists(Configuration.DefaultOnlineLibraryDownloadFolder) ? Configuration.DefaultOnlineLibraryDownloadFolder : null;
         }
 
-        Plugin.Ui.FileDialogService.FileDialogManager.OpenFolderDialog(
+        Plugin.FileDialogService.FileDialogManager.OpenFolderDialog(
             "Select download folder",
             (ok, path) => tcs.TrySetResult(ok && Directory.Exists(path) ? path : null),
             startPath);

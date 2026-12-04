@@ -1,7 +1,5 @@
 using MidiBard.Extensions.Dalamud.Party;
-using MidiBard.Extensions.Json;
 using MidiBard.Managers;
-using MidiBard.Util;
 
 namespace MidiBard.Ipc;
 
@@ -25,7 +23,6 @@ internal partial class IpcProvider
         var previousPlayMode = (PlayMode)Plugin.Config.PlayMode;
         Plugin.Config.UpdateFromJson(message.StringData[0]);
         Plugin.MidiPlayerControl?.OnPlayModeChanged(previousPlayMode, (PlayMode)Plugin.Config.PlayMode);
-        ThemeManager.ApplyFromConfig(Plugin.Config);
         if (bool.TryParse(message.StringData[1], out var save) && save)
             Plugin.Config.Save();
 
@@ -59,7 +56,7 @@ internal partial class IpcProvider
         DalamudApi.GameConfig.System.Set(message.StringData[0], uint.Parse(message.StringData[1]));
     }
 
-    public void ShowWindow(WindowsApi.nCmdShow option)
+    public void ShowWindow(WindowsApi.ShowWindowCommand option)
     {
         var message = IpcMessage.Create(IpcMessageType.ShowWindow, option).Serialize();
         BroadCast(message);
@@ -68,17 +65,17 @@ internal partial class IpcProvider
     [IpcHandle(IpcMessageType.ShowWindow)]
     private void HandleShowWindow(IpcMessage message)
     {
-        var nCmdShow = message.DataStruct<WindowsApi.nCmdShow>();
+        var nCmdShow = message.DataStruct<WindowsApi.ShowWindowCommand>();
         var hWnd = DalamudApi.PluginInterface.UiBuilder.WindowHandlePtr;
         var isIconic = WindowsApi.IsIconic(hWnd);
         switch (nCmdShow)
         {
-            case WindowsApi.nCmdShow.SW_RESTORE when isIconic:
-                Plugin.Ui.MainWindow.IsOpen = true;
+            case WindowsApi.ShowWindowCommand.SW_RESTORE when isIconic:
+                Plugin.Windows.Open<MainWindow>(focus: false);
                 WindowsApi.ShowWindow(hWnd, nCmdShow);
                 break;
-            case WindowsApi.nCmdShow.SW_MINIMIZE when !isIconic:
-                Plugin.Ui.MainWindow.IsOpen = false;
+            case WindowsApi.ShowWindowCommand.SW_MINIMIZE when !isIconic:
+                Plugin.Windows.Close<MainWindow>();
                 WindowsApi.ShowWindow(hWnd, nCmdShow);
                 break;
         }

@@ -1,79 +1,52 @@
 using System;
-using System.Collections.Generic;
-using System.Linq;
 
 using Dalamud.Game.Text;
-using Dalamud.Game.Chat;
 
-using MidiBard.Extensions.Dalamud;
 using MidiBard.Extensions.Dalamud.Party;
-using MidiBard.Util;
 
 namespace MidiBard;
 
 internal class ChatWatcher : IDisposable
 {
     private Plugin Plugin { get; }
-    private readonly Dictionary<string, Action<string[]>> CommandHandlers;
+    private readonly ChatCommandRouter _router;
 
     public ChatWatcher(Plugin plugin)
     {
         Plugin = plugin;
 
-        CommandHandlers =
-        new(StringComparer.OrdinalIgnoreCase)
+        // party chat only; commands are "<command> <args...>", split on whitespace
+        _router = new ChatCommandRouter(DalamudApi.ChatGui, DalamudApi.PluginLog)
         {
-            ["pmd"] = HandlePlayOnMultipleDevices,
-            ["switchto"] = HandleSwitchTo,
-            ["startensemble"] = HandleStartEnsemble,
-            ["stopensemble"] = HandleStopEnsemble,
-            ["usechatplaylistsync"] = HandleSendUseChatPlaylistSync,
-            ["playlistremove"] = HandleRemoveSong,
-            ["playlistmove"] = HandleChangeSongOrder,
-            ["reloadplaylist"] = HandleReloadPlaylist,
-            ["updatedefaultperformer"] = HandleUpdateDefaultPerformer,
-            ["updateinstrument"] = HandleUpdateInstrument,
-            ["close"] = HandleClose,
-            ["speed"] = HandleChangeSpeed,
-            ["transpose"] = HandleSetGlobalTranspose,
-            ["downloadsong"] = HandleDownloadSong,
-            ["play"] = HandlePlay,
-            ["stop"] = HandleStop,
-            ["armsync"] = HandleArmSync,
+            ChannelFilter = type => type == XivChatType.Party,
+            TextSelector = message => message.Message.ToString(),
         };
 
-        DalamudApi.ChatGui.ChatMessage += OnChatMessage;
+        Register("pmd", HandlePlayOnMultipleDevices);
+        Register("switchto", HandleSwitchTo);
+        Register("startensemble", HandleStartEnsemble);
+        Register("stopensemble", HandleStopEnsemble);
+        Register("usechatplaylistsync", HandleSendUseChatPlaylistSync);
+        Register("playlistremove", HandleRemoveSong);
+        Register("playlistmove", HandleChangeSongOrder);
+        Register("reloadplaylist", HandleReloadPlaylist);
+        Register("updatedefaultperformer", HandleUpdateDefaultPerformer);
+        Register("updateinstrument", HandleUpdateInstrument);
+        Register("close", HandleClose);
+        Register("speed", HandleChangeSpeed);
+        Register("transpose", HandleSetGlobalTranspose);
+        Register("downloadsong", HandleDownloadSong);
+        Register("play", HandlePlay);
+        Register("stop", HandleStop);
+        Register("armsync", HandleArmSync);
     }
+
+    private void Register(string command, Action<string[]> handler) =>
+        _router.Register(command, ctx => handler(ctx.Args));
 
     public void Dispose()
     {
-        DalamudApi.ChatGui.ChatMessage -= OnChatMessage;
-    }
-
-    internal void OnChatMessage(IHandleableChatMessage message)
-    {
-        if (message.IsHandled || message.LogKind != XivChatType.Party)
-            return;
-
-        var messageString = message.Message.ToString();
-        if (!CommandHandlers.Keys.Any(cmd => messageString.StartsWith(cmd, StringComparison.OrdinalIgnoreCase)))
-            return;
-
-        string[] parts = messageString.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        if (parts.Length < 1)
-            return;
-
-        string cmd = parts[0].ToLower();
-        string[] args = parts.Skip(1).ToArray();
-
-#if DEBUG
-        DalamudApi.PluginLog.Debug($"OnChatMessage [{cmd}] ({string.Join(", ", args)})");
-#endif
-
-        if (CommandHandlers.TryGetValue(cmd, out var action))
-        {
-            action.Invoke(args);
-        }
+        _router.Dispose();
     }
 
     internal void SendPlayOnMultipleDevices(bool isOn)
@@ -147,7 +120,7 @@ internal class ChatWatcher : IDisposable
         {
             Plugin.MidiPlayerControl.StopLrc();
             Plugin.PlaylistManager.LoadPlayback(songIndex - 1);
-            Plugin.Ui.MainWindow.IsOpen = true;
+            Plugin.Windows.Open<MainWindow>(focus: false);
         }
     }
 

@@ -5,7 +5,6 @@ using System.Threading.Tasks;
 using Melanchall.DryWetMidi.Interaction;
 
 using MidiBard.Extensions.Dalamud.Party;
-using MidiBard.Extensions.Json;
 using MidiBard.Managers;
 
 namespace MidiBard.Ipc;

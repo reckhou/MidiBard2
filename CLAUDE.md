@@ -30,7 +30,8 @@ dotnet build MidiBard2.sln -c Debug
 ### Core Components
 
 - **Plugin.cs**: Main plugin entry point implementing IDalamudPlugin
-- **PluginUi.cs**: Ui Window Manager System
+- **Windows** (`Plugin.Windows`): `ZuneCommon.Ui.WindowManager`; windows are registered in `Plugin.RegisterWindows()` and created on first use (`Windows.Get/Open/Toggle<T>()`)
+- **ZuneCommon** (`ZuneCommon/` submodule): shared library with MasterOfPuppets (IPC bus, UI infra, extensions, Chat, WindowsApi, file dialogs)
 - **/DalamudApi/DalamudApi.cs**: Dalamud services
 
 

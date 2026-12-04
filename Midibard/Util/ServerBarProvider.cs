@@ -31,11 +31,11 @@ internal sealed class ServerBarProvider : IDisposable
     {
         if (ev.ClickType == MouseClickType.Left)
         {
-            Plugin.Ui.MainWindow.Toggle();
+            Plugin.Windows.Toggle<MainWindow>();
         }
         else if (ev.ClickType == MouseClickType.Right)
         {
-            Plugin.Ui.SettingsWindow.Toggle();
+            Plugin.Windows.Toggle<SettingsWindow>();
         }
     }
 

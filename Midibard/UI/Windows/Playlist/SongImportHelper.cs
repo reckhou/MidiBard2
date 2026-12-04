@@ -602,7 +602,7 @@ public class SongImportHelper
     {
         var tcs = new TaskCompletionSource<bool>();
 
-        MidiBard.Win32.FileDialogs.OpenMidiFileDialog((result, filePaths) =>
+        ZuneCommon.Ui.NativeFileDialogs.OpenFile((result, _, filePaths) =>
         {
             if (result == true && filePaths is { Length: > 0 })
             {
@@ -614,7 +614,7 @@ public class SongImportHelper
             {
                 tcs.TrySetResult(false);
             }
-        }, plugin.Config.lastOpenedFolderPath);
+        }, plugin.Config.lastOpenedFolderPath, multiselect: true, filter: MidiFileService.NativeDialogFilter);
 
         await tcs.Task;
     }
@@ -625,7 +625,7 @@ public class SongImportHelper
     {
         var tcs = new TaskCompletionSource<bool>();
 
-        plugin.Ui.FileDialogService.FileDialogManager.OpenFileDialog(
+        plugin.FileDialogService.FileDialogManager.OpenFileDialog(
             "Open MIDI Files",
             ".mid,.midi",
             (result, filePaths) =>
@@ -653,7 +653,7 @@ public class SongImportHelper
     {
         var tcs = new TaskCompletionSource<bool>();
 
-        MidiBard.Win32.FileDialogs.FolderPicker((result, folderPath) =>
+        ZuneCommon.Ui.NativeFileDialogs.PickFolder((result, folderPath) =>
         {
             if (result == true && !string.IsNullOrWhiteSpace(folderPath) && Directory.Exists(folderPath))
             {
@@ -677,7 +677,7 @@ public class SongImportHelper
     {
         var tcs = new TaskCompletionSource<bool>();
 
-        plugin.Ui.FileDialogService.FileDialogManager.OpenFolderDialog(
+        plugin.FileDialogService.FileDialogManager.OpenFolderDialog(
             "Open folder",
             (result, folderPath) =>
             {
@@ -774,7 +774,7 @@ public class SongImportHelper
     {
         var tcs = new TaskCompletionSource<IEnumerable<string>?>();
 
-        MidiBard.Win32.FileDialogs.OpenMidiFileDialog((result, filePaths) =>
+        ZuneCommon.Ui.NativeFileDialogs.OpenFile((result, _, filePaths) =>
         {
             if (result == true && filePaths is { Length: > 0 })
             {
@@ -785,7 +785,7 @@ public class SongImportHelper
             {
                 tcs.TrySetResult(null);
             }
-        }, plugin.Config.lastOpenedFolderPath);
+        }, plugin.Config.lastOpenedFolderPath, multiselect: true, filter: MidiFileService.NativeDialogFilter);
 
         return await tcs.Task;
     }
@@ -794,7 +794,7 @@ public class SongImportHelper
     {
         var tcs = new TaskCompletionSource<IEnumerable<string>?>();
 
-        plugin.Ui.FileDialogService.FileDialogManager.OpenFileDialog(
+        plugin.FileDialogService.FileDialogManager.OpenFileDialog(
             "Open MIDI Files",
             ".mid,.midi",
             (result, filePaths) =>
@@ -819,7 +819,7 @@ public class SongImportHelper
     {
         var tcs = new TaskCompletionSource<IEnumerable<string>?>();
 
-        MidiBard.Win32.FileDialogs.FolderPicker((result, folderPath) =>
+        ZuneCommon.Ui.NativeFileDialogs.PickFolder((result, folderPath) =>
         {
             if (result == true && !string.IsNullOrWhiteSpace(folderPath) && Directory.Exists(folderPath))
             {
@@ -840,7 +840,7 @@ public class SongImportHelper
     {
         var tcs = new TaskCompletionSource<IEnumerable<string>?>();
 
-        plugin.Ui.FileDialogService.FileDialogManager.OpenFolderDialog(
+        plugin.FileDialogService.FileDialogManager.OpenFolderDialog(
             "Open folder",
             (result, folderPath) =>
             {
@@ -885,7 +885,7 @@ public class SongImportHelper
     {
         var tcs = new TaskCompletionSource<string?>();
 
-        MidiBard.Win32.FileDialogs.OpenMidiFileDialog((result, filePaths) =>
+        ZuneCommon.Ui.NativeFileDialogs.OpenFile((result, _, filePaths) =>
         {
             if (result == true && filePaths is { Length: > 0 })
             {
@@ -896,7 +896,7 @@ public class SongImportHelper
             {
                 tcs.TrySetResult(null);
             }
-        }, startDir);
+        }, startDir, multiselect: true, filter: MidiFileService.NativeDialogFilter);
 
         return await tcs.Task;
     }
@@ -905,7 +905,7 @@ public class SongImportHelper
     {
         var tcs = new TaskCompletionSource<string?>();
 
-        plugin.Ui.FileDialogService.FileDialogManager.OpenFileDialog(
+        plugin.FileDialogService.FileDialogManager.OpenFileDialog(
             "Open MIDI File",
             ".mid,.midi",
             (result, filePaths) =>
@@ -937,16 +937,16 @@ public class SongImportHelper
         if (plugin.Config.useLegacyFileDialog)
         {
             var tcs = new TaskCompletionSource<string?>();
-            MidiBard.Win32.FileDialogs.OpenPlaylistDialog((result, path) =>
+            ZuneCommon.Ui.NativeFileDialogs.OpenFile((result, path, _) =>
             {
                 tcs.TrySetResult(result == true ? path : null);
-            }, plugin.Config.lastOpenedFolderPath);
+            }, plugin.Config.lastOpenedFolderPath, multiselect: false, filter: "Midibard playlist (*.mpl)|*.mpl");
             return await tcs.Task;
         }
         else
         {
             var tcs = new TaskCompletionSource<string?>();
-            plugin.Ui.FileDialogService.FileDialogManager.OpenFileDialog(
+            plugin.FileDialogService.FileDialogManager.OpenFileDialog(
                 "Open Playlist File",
                 ".mpl",
                 (result, filePaths) =>

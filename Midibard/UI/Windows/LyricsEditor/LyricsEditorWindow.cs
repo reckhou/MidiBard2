@@ -13,7 +13,6 @@ using Dalamud.Interface.Utility;
 
 using MidiBard.Control.MidiControl.PlaybackInstance;
 using MidiBard.Util.Lyrics;
-using MidiBard.Extensions.Json;
 using MidiBard.Extensions.DryWetMidi;
 using MidiBard.Playlist;
 
@@ -115,7 +114,7 @@ public class LyricsEditorWindow : ThemedWindow
         ImGui.SameLine();
         if (ImGui.Button("Open"))
         {
-            Plugin.Ui.FileDialogService.FileDialogManager.OpenFileDialog(
+            Plugin.FileDialogService.FileDialogManager.OpenFileDialog(
             title: "Open",
             filters: LrcFileFilter,
             selectionCountMax: 1,
@@ -513,7 +512,7 @@ public class LyricsEditorWindow : ThemedWindow
 
     private void OpenExportFileDialog(string defalutPath = null)
     {
-        Plugin.Ui.FileDialogService.FileDialogManager.SaveFileDialog(
+        Plugin.FileDialogService.FileDialogManager.SaveFileDialog(
         "Save", "All files (*.*)|*.*",
         Plugin.CurrentBardPlayback?.DisplayName,
         ".lrc",

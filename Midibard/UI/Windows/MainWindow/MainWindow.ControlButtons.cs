@@ -121,11 +121,11 @@ public partial class MainWindow
     private void DrawButtonShowSettingsWindow()
     {
         ImGui.SameLine();
-        Vector4? btnColor = Plugin.Ui.SettingsWindow.IsOpen ? Plugin.Config.themeColor : null;
+        Vector4? btnColor = Plugin.Windows.IsOpen<SettingsWindow>() ? Plugin.Config.themeColor : null;
 
         if (ImGuiUtil.IconButton(FontAwesomeIcon.Cog, "##btnSettingsWindow", color: btnColor, size: Style.Dimensions.ButtonLarge))
         {
-            Plugin.Ui.SettingsWindow.Toggle();
+            Plugin.Windows.Toggle<SettingsWindow>();
         }
         ImGuiUtil.ToolTip(Language.main_btn_settings_panel);
     }
@@ -134,10 +134,10 @@ public partial class MainWindow
     private void DrawButtonPianoRollVisualization()
     {
         ImGui.SameLine();
-        Vector4? color = Plugin.Ui.PianoRollWindow.IsOpen ? Plugin.Config.themeColor : null;
+        Vector4? color = Plugin.Windows.IsOpen<PianoRollWindow>() ? Plugin.Config.themeColor : null;
         if (ImGuiUtil.IconButton(FontAwesomeIcon.Film, "##btnPianoRollVisualizerToggle", Language.main_btn_track_visualization, color, size: Style.Dimensions.ButtonLarge))
         {
-            Plugin.Ui.PianoRollWindow.Toggle();
+            Plugin.Windows.Toggle<PianoRollWindow>();
         }
     }
 
@@ -204,9 +204,9 @@ public partial class MainWindow
         }
         else
         {
-            Vector4? btnColor = Plugin.Ui.EnsembleWindow.IsOpen ? Plugin.Config.themeColor : null;
+            Vector4? btnColor = Plugin.Windows.IsOpen<EnsembleWindow>() ? Plugin.Config.themeColor : null;
             if (ImGuiUtil.IconButton(FontAwesomeIcon.Users, "##btnEnsemble", color: btnColor, size: Style.Dimensions.ButtonLarge))
-                Plugin.Ui.EnsembleWindow.Toggle();
+                Plugin.Windows.Toggle<EnsembleWindow>();
         }
 
         ImGui.EndDisabled();

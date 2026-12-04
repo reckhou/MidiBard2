@@ -81,13 +81,10 @@ Supported by FFXIV Bards & Bands Community: ffbard.com
   <ItemGroup>
     <PackageReference Include="Fody" Version="6.9.3" PrivateAssets="all" />
     <PackageReference Include="Resourcer.Fody" Version="1.8.1" PrivateAssets="all" />
-    <!-- IPC -->
-    <PackageReference Include="TinyIpc" Version="5.2.2" />
-    <PackageReference Include="protobuf-net" Version="3.4.30" />
-    <!-- linux wrapper for TinyIpc -->
-    <PackageReference Include="XivIpc" Version="0.0.8" />
+    <!-- IPC (transports TinyIpc/XivIpc come from ZuneCommon) -->
+    <PackageReference Include="protobuf-net" Version="3.4.51" />
     <!-- DI -->
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.13" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.0" />
     <!-- MIDI -->
     <PackageReference Include="Melanchall.DryWetMidi" Version="8.0.3" />
     <PackageReference Include="AlphaTab" Version="1.8.2" />
@@ -95,6 +92,20 @@ Supported by FFXIV Bards & Bands Community: ffbard.com
     <PackageReference Include="LiteDB" Version="5.0.21" />
     <!-- <PackageReference Update="DotNet.ReproducibleBuilds" Version="1.2.39" /> -->
   </ItemGroup>
+  <!-- Shared library: git submodule at <repo>/ZuneCommon. Initialize it with: git submodule update, init option.
+       Without the submodule, falls back to a sibling checkout (<workspace>/ZuneCommon) with a build warning.
+       Override ZuneCommonDir to build against another checkout: -p:ZuneCommonDir=D:/workspace/ZuneCommon/ -->
+  <PropertyGroup>
+    <ZuneCommonDir Condition="'$(ZuneCommonDir)' == '' and Exists('$(MSBuildThisFileDirectory)..\ZuneCommon\ZuneCommon\ZuneCommon.csproj')">$(MSBuildThisFileDirectory)..\ZuneCommon\</ZuneCommonDir>
+    <ZuneCommonFallback Condition="'$(ZuneCommonDir)' == ''">true</ZuneCommonFallback>
+    <ZuneCommonDir Condition="'$(ZuneCommonDir)' == ''">$(MSBuildThisFileDirectory)..\..\ZuneCommon\</ZuneCommonDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(ZuneCommonDir)ZuneCommon\ZuneCommon.csproj" />
+  </ItemGroup>
+  <Target Name="WarnZuneCommonFallback" BeforeTargets="Build" Condition="'$(ZuneCommonFallback)' == 'true'">
+    <Warning Text="ZuneCommon submodule not found; building against the sibling checkout $(ZuneCommonDir). Run 'git submodule update --init' to use the pinned version." />
+  </Target>
   <ItemGroup>
     <EmbeddedResource Include="RemoteControl\Web\**\*" />
     <EmbeddedResource Include="..\Assets\icon-midi-bard-256.png" LogicalName="RemoteControl.Web.plugin-icon.png" />

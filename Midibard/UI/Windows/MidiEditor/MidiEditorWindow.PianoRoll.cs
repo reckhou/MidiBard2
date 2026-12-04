@@ -9,7 +9,6 @@ using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
 using Melanchall.DryWetMidi.Core;
-using Melanchall.DryWetMidi.Interaction;
 
 using MidiBard.Control.MidiControl.Editing.Commands;
 using MidiBard.Control.MidiControl.Editing.Commands.Preview;
@@ -146,7 +145,7 @@ public partial class MidiEditorWindow
         float pianoRollWidth = contentRegion.X - trackPanelWidth - effectiveSplitter - pianoKeyWidth;
         float pianoRollHeight = contentRegion.Y;
 
-        var pianoRoll = _plugin.Ui.PianoRollWindow;
+        var pianoRoll = _plugin.Windows.Get<PianoRollWindow>();
 
         if (_previewState.ShowLeftPanel)
         {

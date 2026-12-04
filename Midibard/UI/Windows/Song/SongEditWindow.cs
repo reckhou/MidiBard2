@@ -332,7 +332,7 @@ public class SongEditWindow : ThemedWindow
                 DalamudApi.PluginLog.Information($"[SongEditWindow] Saved changes for song {_songId}");
             }
 
-            Plugin.Ui.RefreshOpenWindows();
+            Plugin.RefreshOpenWindows();
 
             this.IsOpen = false;
         }

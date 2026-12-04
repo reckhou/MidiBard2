@@ -10,7 +10,6 @@ using Dalamud.Interface.Utility.Raii;
 using MidiBard.Resources;
 using MidiBard.Playlist;
 using MidiBard.Structs;
-using MidiBard.Util;
 using MidiBard.Util.Lyrics;
 
 namespace MidiBard;
@@ -336,7 +335,7 @@ public partial class PlaylistWindow
             {
                 _selectedSongIndex = songIndex;
                 _selectedSong = song;
-                Plugin.Ui.PlaylistSongEditWindow.EditPlaylistSong(_selectedPlaylist.Id, song.Id);
+                Plugin.Windows.Get<PlaylistSongEditWindow>().EditPlaylistSong(_selectedPlaylist.Id, song.Id);
             }
 
             ImGui.SameLine();
@@ -535,12 +534,12 @@ public partial class PlaylistWindow
         ImGui.Spacing();
 
         if (ImGui.MenuItem(Language.playlist_menu_edit_midi))
-            Plugin.Ui.MidiEditorWindow.OpenFromFile(song.FilePath);
+            Plugin.Windows.Get<MidiEditorWindow>().OpenFromFile(song.FilePath);
 
         if (ImGui.MenuItem(Language.playlist_menu_edit_lyric))
         {
-            Plugin.Ui.LyricsEditorWindow.LoadLrcToEditor(new Lyrics(song.FilePath));
-            Plugin.Ui.LyricsEditorWindow.IsOpen = true;
+            Plugin.Windows.Get<LyricsEditorWindow>().LoadLrcToEditor(new Lyrics(song.FilePath));
+            Plugin.Windows.Open<LyricsEditorWindow>(focus: false);
         }
 
         if (ImGui.MenuItem(Language.common_action_open_in_explorer))
@@ -551,7 +550,7 @@ public partial class PlaylistWindow
         ImGui.Spacing();
 
         if (ImGui.MenuItem(Language.playlist_menu_edit_data))
-            Plugin.Ui.PlaylistSongEditWindow.EditPlaylistSong(_selectedPlaylist!.Id, song.Id);
+            Plugin.Windows.Get<PlaylistSongEditWindow>().EditPlaylistSong(_selectedPlaylist!.Id, song.Id);
 
         ImGui.Spacing();
         ImGui.Separator();

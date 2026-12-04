@@ -169,8 +169,8 @@ public partial class SongsWindow
 
         // Keep other windows/clients in sync.
         Plugin.IpcProvider.LoadPlaylist(target.Id);
-        if (Plugin.Ui.PlaylistWindow.IsOpen)
-            await Plugin.Ui.PlaylistWindow.LoadPlaylistsAsync();
+        if (Plugin.Windows.IsOpen<PlaylistWindow>())
+            if (Plugin.Windows.TryGet<PlaylistWindow>(out var playlistWindow)) await playlistWindow.LoadPlaylistsAsync(); // reloads on open otherwise
 
         _closeAddToPlaylistPopup = true;
     }

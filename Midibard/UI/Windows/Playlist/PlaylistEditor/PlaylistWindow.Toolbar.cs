@@ -63,20 +63,20 @@ public partial class PlaylistWindow
             // ImGui.SameLine();
             // if (ImGuiUtil.IconButton(FontAwesomeIcon.FileImport, "##SongsImportSettingsBtn", "Import Rules\nDefine rules to extract info from file name", size: Style.Dimensions.ButtonLarge))
             // {
-            //     Plugin.Ui.ExtractionRulesWindow.Toggle();
+            //     Plugin.Windows.Toggle<ExtractionRulesWindow>();
             // }
 
             // ImGui.SameLine();
             // if (ImGuiUtil.IconButton(FontAwesomeIcon.FileExport, "##PlaylistExportBtn", "Export", size: Style.Dimensions.ButtonLarge))
             // {
             //     if (_selectedPlaylist != null)
-            //         Plugin.Ui.ExportWindow.OpenForPlaylist(_selectedPlaylist.Name, PlaylistSongs);
+            //         Plugin.Windows.Get<ExportWindow>().OpenForPlaylist(_selectedPlaylist.Name, PlaylistSongs);
             // }
 
             // ImGui.SameLine();
             // if (ImGuiUtil.IconButton(FontAwesomeIcon.Tags, "#TagsWindowBtn", "Tags", size: Style.Dimensions.ButtonLarge))
             // {
-            //     Plugin.Ui.TagsWindow.Toggle();
+            //     Plugin.Windows.Toggle<TagsWindow>();
             // }
 
             // ImGui.SameLine();

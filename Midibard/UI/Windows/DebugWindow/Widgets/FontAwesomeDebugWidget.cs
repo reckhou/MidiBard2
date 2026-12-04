@@ -7,7 +7,6 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Utility;
 
-using MidiBard.Extensions.String;
 
 namespace MidiBard;
 

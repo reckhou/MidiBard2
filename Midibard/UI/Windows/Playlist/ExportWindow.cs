@@ -132,7 +132,7 @@ public class ExportWindow : ThemedWindow
             ? DalamudApi.PluginInterface.ConfigDirectory.FullName
             : Plugin.Config.defaultPlaylistFolder;
 
-        Plugin.Ui.FileDialogService.FileDialogManager.SaveFileDialog(
+        Plugin.FileDialogService.FileDialogManager.SaveFileDialog(
             isJson ? Language.playlist_export_title_json : Language.playlist_export_title_csv,
             extension,
             baseName + extension,

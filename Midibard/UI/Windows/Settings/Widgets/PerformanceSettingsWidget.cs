@@ -9,8 +9,7 @@ using Dalamud.Interface.Utility.Raii;
 
 using MidiBard.Resources;
 using MidiBard.Util;
-using MidiBard.Extensions.General;
-using MidiBard.Extensions.Dalamud;
+
 using Dalamud.Interface.ImGuiNotification;
 using System.Linq;
 

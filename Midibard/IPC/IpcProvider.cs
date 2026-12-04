@@ -1,37 +1,22 @@
 using System;
-using System.Reflection;
 
 namespace MidiBard.Ipc;
 
 /// <summary>
 /// Coordinates all IPC handler partials. Transport-agnostic - depends only on
-/// <see cref="IpcBus"/> which accepts any <see cref="IIpcTransport"/> implementation.
+/// <see cref="IpcBus{TMessage, TType}"/> which accepts any <see cref="IIpcTransport"/> implementation.
 /// </summary>
 internal partial class IpcProvider : IDisposable
 {
-    private readonly IpcBus _bus;
+    private readonly IpcBus<IpcMessage, IpcMessageType> _bus;
 
     private Plugin Plugin { get; }
 
     public IpcProvider(Plugin plugin, IIpcTransport transport)
     {
         Plugin = plugin;
-        _bus = new IpcBus(transport);
-        RegisterHandlersFromType(typeof(IpcProvider), this);
-    }
-
-    /// <summary>
-    /// Scans all methods decorated with <see cref="IpcHandleAttribute"/> and registers them in the bus.
-    /// </summary>
-    private void RegisterHandlersFromType(Type type, object instance)
-    {
-        foreach (var method in type.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance))
-        {
-            var attr = method.GetCustomAttribute<IpcHandleAttribute>();
-            if (attr == null) continue;
-            var del = (Action<IpcMessage>)Delegate.CreateDelegate(typeof(Action<IpcMessage>), instance, method);
-            _bus.RegisterHandler(attr.MessageType, del);
-        }
+        _bus = new IpcBus<IpcMessage, IpcMessageType>(transport, DalamudApi.PluginLog);
+        _bus.RegisterHandlers(this);
     }
 
     /// <summary>
