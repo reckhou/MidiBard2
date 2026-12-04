@@ -456,6 +456,7 @@ public class Plugin : IDalamudPlugin
         DalamudApi.PluginInterface.UiBuilder.OpenConfigUi -= ToggleConfigUi;
         DalamudApi.PluginInterface.UiBuilder.OpenMainUi -= ToggleMainUi;
         DalamudApi.Framework.Update -= OnFrameworkUpdate;
+        ChatLinks.RemoveAll();
 
         RemoteControlServer?.Dispose();
         RemoteControlServer = null;

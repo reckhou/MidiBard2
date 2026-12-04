@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Numerics;
 
 using Dalamud.Bindings.ImGui;
+using Dalamud.Game.Text.SeStringHandling;
+using Dalamud.Game.Text.SeStringHandling.Payloads;
 using Dalamud.Interface;
 using Dalamud.Interface.ImGuiNotification;
 using Dalamud.Interface.Utility;
@@ -87,6 +89,9 @@ public sealed class ImGuiComponentsDebug : Widget
         // Render modal editor popup if open
         _modalEditor.Draw();
 
+        DrawChatLinkDemo();
+        ImGui.Spacing();
+
         DrawGroupPanelDemo();
         ImGui.Spacing();
 
@@ -103,6 +108,24 @@ public sealed class ImGuiComponentsDebug : Widget
         ImGui.Spacing();
 
         DrawImguiUtilControlsDemo();
+    }
+
+    // --- Chat links ---
+    // registered once on first use; ChatLinks.RemoveAll in Plugin.Dispose unregisters it
+    private static DalamudLinkPayload? _demoLink;
+
+    private void DrawChatLinkDemo()
+    {
+        if (!ImGui.CollapsingHeader("Chat link"))
+            return;
+
+        if (ImGui.Button("Print a clickable chat link"))
+        {
+            _demoLink ??= ChatLinks.Register(() => Chat.Print("Chat link clicked."));
+            Chat.Print(new SeStringBuilder()
+                .AddText("Chat link demo: ")
+                .AddLink(_demoLink, "Click me"));
+        }
     }
 
     // --- 1. ImUi.GroupPanel ---
