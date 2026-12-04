@@ -317,8 +317,9 @@ public class BardMusicLibraryWindow : ThemedWindow, IDisposable
 
         const int Cols = 11;        // Must match the number of TableSetupColumn calls in SetupColumns
 
-        // Renamed from ##bodyTbl so layouts saved before sorting existed do not override the default sort.
-        using var body = ImRaii.Table("##bodyTbl2", Cols, flags);
+        // Renamed (##bodyTbl, ##bodyTbl2) whenever saved layouts must not apply: the default sort,
+        // then the Src column width (saved widths of fixed columns override the initial width).
+        using var body = ImRaii.Table("##bodyTbl3", Cols, flags);
         if (!body) return;
 
         SetupColumns();
@@ -382,7 +383,9 @@ public class BardMusicLibraryWindow : ThemedWindow, IDisposable
 
     private static void SetupColumns()
     {
-        ImGui.TableSetupColumn("Src", ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.NoResize, 36, (uint)Column.Src);
+        // wide enough for the source badge (XIV / BMP), at any UI scale
+        var srcWidth = MathF.Max(ImUi.CalcBadgeSize("XIV").X, ImUi.CalcBadgeSize("BMP").X) + 2f * ImGuiHelpers.GlobalScale;
+        ImGui.TableSetupColumn("Src", ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.NoResize, srcWidth, (uint)Column.Src);
         ImGui.TableSetupColumn("#", ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.NoResize | ImGuiTableColumnFlags.NoSort, 36f);
         ImGui.TableSetupColumn("Artist", ImGuiTableColumnFlags.WidthStretch | ImGuiTableColumnFlags.NoHide, 1.4f, (uint)Column.Artist);
         ImGui.TableSetupColumn("Title", ImGuiTableColumnFlags.WidthStretch | ImGuiTableColumnFlags.NoHide, 2f, (uint)Column.Title);
