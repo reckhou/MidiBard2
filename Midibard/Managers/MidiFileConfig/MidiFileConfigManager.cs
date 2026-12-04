@@ -40,7 +40,7 @@ internal class MidiFileConfigManager
             track.AssignedCids = track.AssignedCids.Where(cid => cid > 0).ToList();
         }
 
-        File.WriteAllText(fullName, JsonConvert.SerializeObject(config, Formatting.Indented, JsonSerializerSettings));
+        JsonFile.Save(fullName, config, JsonSerializerSettings);
     }
 
     public FileInfo GetMidiConfigFileInfo(string songPath)
@@ -56,22 +56,9 @@ internal class MidiFileConfigManager
             return null;
 
         var configFile = GetMidiConfigFileInfo(songPath);
-        MidiFileConfig config = null;
         if (!configFile.Exists) return null;
-        string fileContent = "";
-        try
-        {
-            using (FileStream fs = File.Open(configFile.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
-            {
-                StreamReader sr = new StreamReader(fs);
-                fileContent = sr.ReadToEnd();
-                config = JsonConvert.DeserializeObject<MidiFileConfig>(fileContent, JsonSerializerSettings);
-            }
-        }
-        catch (Exception e)
-        {
-            DalamudApi.PluginLog.Error(e.ToString());
-        }
+
+        JsonFile.TryLoad<MidiFileConfig>(configFile.FullName, out var config, JsonSerializerSettings);
         return config;
     }
 
@@ -112,8 +99,7 @@ internal class MidiFileConfigManager
         }
 
         var defaultPerformerFileInfo = new FileInfo(defaultPerformerFilePath);
-        var serializedContents = JsonConvert.SerializeObject(defaultPerformer, Formatting.Indented);
-        File.WriteAllText(defaultPerformerFileInfo.FullName, serializedContents);
+        JsonFile.Save(defaultPerformerFileInfo.FullName, defaultPerformer);
         DalamudApi.PluginLog.Debug($"{defaultPerformerFileInfo.FullName} Saved");
         ImGuiUtil.AddNotification(NotificationType.Info, $"Default performer reseted");
     }
@@ -136,8 +122,7 @@ internal class MidiFileConfigManager
 
         try
         {
-            var json = File.ReadAllText(path);
-            defaultPerformer = JsonConvert.DeserializeObject<DefaultPerformer>(json, JsonSerializerSettings);
+            defaultPerformer = JsonFile.Load<DefaultPerformer>(path, JsonSerializerSettings);
         }
         catch (Exception e)
         {
@@ -581,8 +566,7 @@ internal class MidiFileConfigManager
 
             if (trackMappingFileInfo != null)
             {
-                var serializedContents = JsonConvert.SerializeObject(defaultPerformer, Formatting.Indented);
-                File.WriteAllText(trackMappingFileInfo.FullName, serializedContents);
+                JsonFile.Save(trackMappingFileInfo.FullName, defaultPerformer);
                 DalamudApi.PluginLog.Warning($"{trackMappingFileInfo.FullName} Saved");
             }
         }

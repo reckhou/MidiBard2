@@ -7,14 +7,13 @@ using Dalamud.Bindings.ImGui;
 using MidiBard;
 using MidiBard.Tests.Infrastructure;
 
-using ZuneCommon.Extensions;
 using ZuneCommon.Ui;
 
 namespace MidiBard.Tests.UI;
 
 /// <summary>
 /// Themes moved from MidiBard's ThemeVariant/CustomThemeData to ZuneCommon's UiTheme.
-/// Covers the configuration migration and importing theme strings exported by older versions.
+/// Covers the configuration migration.
 /// </summary>
 public class ThemeTests
 {
@@ -126,42 +125,5 @@ public class ThemeTests
 
         config.SelectedThemeId.ShouldBe(legacy.Id);
         config.Themes.ShouldHaveSingleItem().Name.ShouldBe("Vibrant Synthwave");
-    }
-
-    [Fact]
-    public void Import_LegacyExportString_UsesLegacyImport()
-    {
-        var legacy = LegacyTheme();
-        var exported = Newtonsoft.Json.JsonConvert.SerializeObject(legacy).Compress(); // old ExportToString format
-        var editor = new ThemeEditor(new Configuration(), () => { }) { LegacyImport = CustomThemeData.FromLegacyJson };
-
-        var imported = editor.Import(exported);
-
-        imported.Id.ShouldNotBe(legacy.Id); // fresh id
-        imported.Name.ShouldBe("Vibrant Synthwave");
-        imported.Colors[ImGuiCol.WindowBg].ShouldBe(legacy.WindowBg);
-        imported.StyleVars[ImGuiStyleVar.WindowRounding].ShouldBe(8f);
-    }
-
-    [Fact]
-    public void Import_UiThemeExportString_RoundTrips()
-    {
-        var theme = new UiTheme { Name = "New Format" };
-        theme.Colors[ImGuiCol.Text] = new Vector4(0.5f, 0.5f, 0.5f, 1f);
-        var editor = new ThemeEditor(new Configuration(), () => { }) { LegacyImport = CustomThemeData.FromLegacyJson };
-
-        var imported = editor.Import($"```\n{theme.ExportToString()}\n```");
-
-        imported.Name.ShouldBe("New Format");
-        imported.Colors.ShouldHaveSingleItem().Value.ShouldBe(new Vector4(0.5f, 0.5f, 0.5f, 1f));
-    }
-
-    [Fact]
-    public void Import_EmptyOrInvalid_Throws()
-    {
-        var editor = new ThemeEditor(new Configuration(), () => { }) { LegacyImport = CustomThemeData.FromLegacyJson };
-
-        Should.Throw<ArgumentException>(() => editor.Import("   "));
-        Should.Throw<Exception>(() => editor.Import("not-valid-base64-or-json!@#$%"));
     }
 }

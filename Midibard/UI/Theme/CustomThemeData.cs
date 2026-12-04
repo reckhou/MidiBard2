@@ -96,19 +96,6 @@ public class CustomThemeData
     public float? FrameRounding;
     public float? ScrollbarRounding;
 
-    /// <summary>
-    /// Reads a theme exported by older MidiBard versions (the JSON inside the export string); null when it is not one.
-    /// Used as <see cref="ThemeEditor.LegacyImport"/>.
-    /// </summary>
-    public static UiTheme? FromLegacyJson(string json)
-    {
-        var legacy = Newtonsoft.Json.JsonConvert.DeserializeObject<CustomThemeData>(json);
-        if (legacy == null || legacy.Text == default && legacy.WindowBg == default && legacy.Button == default)
-            return null;
-
-        return legacy.ToUiTheme();
-    }
-
     /// <summary>Converts to a <see cref="UiTheme"/> with the same id, overriding every color.</summary>
     public UiTheme ToUiTheme()
     {

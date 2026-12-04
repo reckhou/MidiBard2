@@ -24,7 +24,6 @@ public sealed class AppearanceSettingsWidget : Widget
         _themeEditor = new ThemeEditor(plugin.Config, plugin.Config.Save)
         {
             DisplayName = theme => BuiltInLabels.GetValueOrDefault(theme.Id, theme.Name),
-            LegacyImport = CustomThemeData.FromLegacyJson,
         };
     }
 

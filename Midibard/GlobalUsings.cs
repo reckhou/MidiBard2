@@ -1,4 +1,5 @@
 global using ZuneCommon;
+global using ZuneCommon.Commands;
 global using ZuneCommon.Extensions;
 global using ZuneCommon.Game;
 global using ZuneCommon.Ipc;
