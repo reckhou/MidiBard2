@@ -85,6 +85,8 @@ Supported by FFXIV Bards & Bands Community: ffbard.com
     <PackageReference Include="protobuf-net" Version="3.4.51" />
     <!-- DI -->
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.0" />
+    <!-- Source generator: [AutoConstruct] builds constructors from readonly fields (build-time only) -->
+    <PackageReference Include="AutoCtor" Version="4.0.2" PrivateAssets="all" ExcludeAssets="compile;runtime" />
     <!-- MIDI -->
     <PackageReference Include="Melanchall.DryWetMidi" Version="8.0.3" />
     <PackageReference Include="AlphaTab" Version="1.8.2" />

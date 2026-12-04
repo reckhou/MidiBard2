@@ -29,5 +29,9 @@ internal partial class IpcProvider : IDisposable
         _bus.Broadcast(serialized, includeSelf);
     }
 
+    /// <summary>
+    /// Stops the IPC bus. Safe to call more than once (the bus guards it): the plugin stops IPC early
+    /// on unload, before the service container disposes everything.
+    /// </summary>
     public void Dispose() => _bus.Dispose();
 }

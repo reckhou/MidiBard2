@@ -11,6 +11,12 @@
           "AlphaSkia": "3.4.135"
         }
       },
+      "AutoCtor": {
+        "type": "Direct",
+        "requested": "[4.0.2, )",
+        "resolved": "4.0.2",
+        "contentHash": "afKSH54bEHzo+ZAmIJsDgKRwAjzuZ9rszJ2csD/HceskRtwP8oeqkEJgv3Dom5h23Op3KyClMoNXGBj6yOx90g=="
+      },
       "DalamudPackager": {
         "type": "Direct",
         "requested": "[15.0.0, )",

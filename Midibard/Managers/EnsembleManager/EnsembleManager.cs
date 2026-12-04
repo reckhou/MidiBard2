@@ -5,13 +5,14 @@ using System.Threading.Tasks;
 
 using Dalamud.Hooking;
 using Dalamud.Interface.ImGuiNotification;
+using Dalamud.Plugin.Services;
 
 using MidiBard.Extensions.Dalamud.Party;
 using MidiBard.Structs;
 
 namespace MidiBard.Managers;
 
-internal partial class EnsembleManager : IDisposable
+internal partial class EnsembleManager : IDisposable, IFrameworkTickable
 {
     private Plugin Plugin { get; }
     public event Action EnsembleStart;
@@ -71,6 +72,19 @@ internal partial class EnsembleManager : IDisposable
 
     // Tracks whether ensemble was running on the previous frame to detect the running→stopped transition.
     private bool _wasEnsembleModeRunning = false;
+
+    /// <summary>Watches the ensemble once per framework tick while <c>Config.MonitorOnEnsemble</c> is on.</summary>
+    public void Tick(IFramework framework)
+    {
+        if (!Plugin.Config.MonitorOnEnsemble) return;
+
+        MonitorEnsembleState();
+
+        if (AgentPerformanceMode.IsInPerformanceMode)
+        {
+            Playlib.ConfirmReceiveReadyCheck();
+        }
+    }
 
     // Called each framework update when Config.MonitorOnEnsemble is true.
     // Detects when ensemble mode ends and triggers cleanup (stop playback, unequip instrument).

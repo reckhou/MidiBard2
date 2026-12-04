@@ -1,0 +1,74 @@
+using Dalamud.Plugin.Services;
+
+using Microsoft.Extensions.DependencyInjection;
+
+using MidiBard.Control;
+using MidiBard.Control.CharacterControl;
+using MidiBard.Control.MidiControl;
+using MidiBard.Control.MidiControl.Preview;
+using MidiBard.Ipc;
+using MidiBard.Managers;
+using MidiBard.OnlineLibrary;
+using MidiBard.RemoteControl;
+using MidiBard.Util.Lyrics;
+
+namespace MidiBard.Hosting;
+
+internal static class MidiBardServiceCollectionExtensions
+{
+    /// <summary>
+    /// Registers the plugin's services.
+    /// <para>
+    /// Transition (refactor phase 1): most services still take <see cref="Plugin"/> and read their dependencies
+    /// from it, so they are registered through factories and <see cref="Plugin.LoadAsync"/> resolves them in a
+    /// fixed order. A service must not resolve another one from its factory unless that one was created earlier
+    /// in that order. Later phases replace these factories with real constructor injection.
+    /// </para>
+    /// <para>
+    /// The container disposes the services in reverse order of creation.
+    /// </para>
+    /// </summary>
+    public static IServiceCollection AddMidiBard(this IServiceCollection services, Plugin plugin)
+    {
+        services.AddSingleton(plugin.Config);
+
+        // UI infrastructure
+        services.AddSingleton(_ => new OnlineLibraryService(plugin));
+        services.AddSingleton(_ => new FileDialogService(plugin.Config.PinnedImportFolders));
+        services.AddSingleton(_ => new WindowManager(Plugin.Name, plugin.Config));
+        services.AddSingleton(_ => new PluginCommandManager(plugin));
+
+        // IPC and listeners
+        services.AddSingleton(sp => new IpcProvider(
+            plugin,
+            IpcTransportFactory.CreateForHost("MidiBard.IPC", sp.GetRequiredService<IPluginLog>())));
+        services.AddSingleton(_ => new PartyWatcher());
+        services.AddSingleton(_ => new ChatWatcher(plugin));
+        services.AddSingleton(_ => new InputDeviceManager(plugin));
+        services.AddSingleton(_ => new PerformanceEvents(plugin));
+
+        // Playlist, playback and ensemble
+        services.AddSingleton(_ => new PlaylistManager(plugin));
+        services.AddSingleton(_ => new RemotePlaybackLifecycle());
+        services.AddSingleton(sp => new RemoteControlStatusMonitor(sp.GetRequiredService<RemotePlaybackLifecycle>().Events));
+        services.AddSingleton(sp => new RemoteControlStatusTicker(plugin, sp.GetRequiredService<RemoteControlStatusMonitor>()));
+        services.AddSingleton(_ => new SongRequestService(plugin));
+        services.AddSingleton(_ => new InstrumentSwitcher(plugin));
+        services.AddSingleton(_ => new EnsembleManager(plugin));
+        services.AddSingleton(_ => new BardPlayDevice(plugin));
+        services.AddSingleton(_ => new MidiPlayerControl(plugin));
+        services.AddSingleton(_ => new FilePlayback(plugin));
+        services.AddSingleton(_ => new LyricsPlayer(plugin));
+        services.AddSingleton(_ => new MidiFileConfigManager(plugin));
+        services.AddSingleton(_ => new PlaybackUserActions(plugin));
+        services.AddSingleton(_ => new PerformanceSampleProbe());
+        services.AddSingleton(_ => new ServerBarProvider(plugin));
+
+        // Framework tick, in the order the old Plugin.OnFrameworkUpdate ran them
+        services.AddSingleton<IFrameworkTickable>(sp => sp.GetRequiredService<PerformanceEvents>());
+        services.AddSingleton<IFrameworkTickable>(sp => sp.GetRequiredService<RemoteControlStatusTicker>());
+        services.AddSingleton<IFrameworkTickable>(sp => sp.GetRequiredService<EnsembleManager>());
+
+        return services;
+    }
+}

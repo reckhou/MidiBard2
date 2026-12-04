@@ -1,6 +1,10 @@
+using Dalamud.Plugin.Services;
+
+using MidiBard.Structs;
+
 namespace MidiBard.Control.CharacterControl;
 
-internal class PerformanceEvents
+internal class PerformanceEvents : IFrameworkTickable
 {
     private Plugin Plugin { get; }
     private bool inPerformanceMode { get; set; }
@@ -85,5 +89,11 @@ internal class PerformanceEvents
 
             inPerformanceMode = value;
         }
+    }
+
+    /// <summary>Tracks entering/leaving performance mode once per framework tick.</summary>
+    public void Tick(IFramework framework)
+    {
+        InPerformanceMode = AgentPerformanceMode.IsInPerformanceMode;
     }
 }
