@@ -115,7 +115,7 @@ internal partial class IpcProvider
     [IpcHandle(IpcMessageType.GlobalTranspose)]
     private void HandleGlobalTranspose(IpcMessage message)
     {
-        Plugin.Config.SetTransposeGlobal(message.DataStruct<int>(), Plugin);
+        Plugin.PlaybackSession.SetTransposeGlobal(message.DataStruct<int>());
     }
 
     public void SetPlaybackTime(TimeSpan time)

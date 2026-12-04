@@ -535,7 +535,7 @@ public class BackupWindow : ThemedWindow
     {
         _ = Task.Run(() =>
         {
-            try { _currentSummary = Plugin.Database?.ReadSummary(); }
+            try { _currentSummary = ServiceContainer.DbContext?.ReadSummary(); }
             catch (Exception ex)
             {
                 DalamudApi.PluginLog.Debug($"[Backup] Could not read current database summary: {ex.Message}");

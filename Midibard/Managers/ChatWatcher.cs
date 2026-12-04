@@ -314,7 +314,7 @@ internal class ChatWatcher : IDisposable
 
         if (int.TryParse(args[0], out int transpose))
         {
-            Plugin.Config.SetTransposeGlobal(transpose, Plugin);
+            Plugin.PlaybackSession.SetTransposeGlobal(transpose);
         }
     }
 

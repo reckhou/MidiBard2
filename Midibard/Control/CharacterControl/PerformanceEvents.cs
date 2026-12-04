@@ -4,44 +4,42 @@ using MidiBard.Structs;
 
 namespace MidiBard.Control.CharacterControl;
 
-internal class PerformanceEvents : IFrameworkTickable
+[AutoConstruct]
+internal partial class PerformanceEvents : IFrameworkTickable
 {
-    private Plugin Plugin { get; }
+    private readonly Configuration _config;
+    private readonly InstrumentSwitcher _instrumentSwitcher;
+    private readonly WindowManager _windows;
     private bool inPerformanceMode { get; set; }
 
     private uint? savedFps;
     private uint? savedFpsInactive;
     private SettingsDisplayObjectLimit? savedDisplayObjectLimit;
 
-    public PerformanceEvents(Plugin plugin)
-    {
-        Plugin = plugin;
-    }
-
     private void EnteringPerformance()
     {
-        if (Plugin.Config.AutoOpenPlayerWhenPerforming)
-            if (!Plugin.InstrumentSwitcher.SwitchingInstrument)
-                Plugin.Windows.Open<MainWindow>(focus: false);
+        if (_config.AutoOpenPlayerWhenPerforming)
+            if (!_instrumentSwitcher.SwitchingInstrument)
+                _windows.Open<MainWindow>(focus: false);
 
-        if (Plugin.Config.AutoSetOffAFKSwitchingTime)
+        if (_config.AutoSetOffAFKSwitchingTime)
         {
             GameSettingsManager.SetAutoAfkSwitchingTime(0);
         }
 
-        if (Plugin.Config.AutoSetFps)
+        if (_config.AutoSetFps)
         {
             savedFps = GameSettingsManager.GetFps();
             GameSettingsManager.SetFps(SettingsFps.Fps60);
         }
 
-        if (Plugin.Config.AutoSetLimitFpsWhenInactive)
+        if (_config.AutoSetLimitFpsWhenInactive)
         {
             savedFpsInactive = GameSettingsManager.GetFpsInactive();
             GameSettingsManager.SetFpsInactive(0);
         }
 
-        if (Plugin.Config.AutoSetDisplayObjectLimit)
+        if (_config.AutoSetDisplayObjectLimit)
         {
             savedDisplayObjectLimit = GameSettingsManager.GetDisplayObjectLimit();
             GameSettingsManager.SetDisplayObjectLimit(SettingsDisplayObjectLimit.Minimum);
@@ -50,23 +48,23 @@ internal class PerformanceEvents : IFrameworkTickable
 
     private void ExitingPerformance()
     {
-        if (Plugin.Config.AutoClosePlayerWhenPerforming)
-            if (!Plugin.InstrumentSwitcher.SwitchingInstrument)
-                Plugin.Windows.Close<MainWindow>();
+        if (_config.AutoClosePlayerWhenPerforming)
+            if (!_instrumentSwitcher.SwitchingInstrument)
+                _windows.Close<MainWindow>();
 
-        if (Plugin.Config.AutoSetFps && savedFps.HasValue)
+        if (_config.AutoSetFps && savedFps.HasValue)
         {
             GameSettingsManager.SetFps((SettingsFps)savedFps.Value);
             savedFps = null;
         }
 
-        if (Plugin.Config.AutoSetLimitFpsWhenInactive && savedFpsInactive.HasValue)
+        if (_config.AutoSetLimitFpsWhenInactive && savedFpsInactive.HasValue)
         {
             GameSettingsManager.SetFpsInactive(savedFpsInactive.Value);
             savedFpsInactive = null;
         }
 
-        if (Plugin.Config.AutoSetDisplayObjectLimit && savedDisplayObjectLimit.HasValue)
+        if (_config.AutoSetDisplayObjectLimit && savedDisplayObjectLimit.HasValue)
         {
             GameSettingsManager.SetDisplayObjectLimit(savedDisplayObjectLimit.Value);
             savedDisplayObjectLimit = null;

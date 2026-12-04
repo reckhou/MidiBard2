@@ -6,7 +6,9 @@ using System.Threading.Tasks;
 
 using Dalamud.Interface.ImGuiNotification;
 
+using MidiBard.Control.MidiControl;
 using MidiBard.Extensions.Dalamud.Party;
+using MidiBard.Ipc;
 
 namespace MidiBard.OnlineLibrary;
 
@@ -18,20 +20,18 @@ namespace MidiBard.OnlineLibrary;
 /// Network and disk work run on the thread pool. Only the final hand-off to the playlist or the playback,
 /// which expects the framework thread, is posted there; it starts async work and returns at once.
 /// </remarks>
-internal sealed class OnlineLibraryService : IDisposable
+[AutoConstruct]
+internal sealed partial class OnlineLibraryService : IDisposable
 {
-    private readonly Plugin _plugin;
-    private readonly Lazy<MidiLibraryClient> _client;
+    private readonly Configuration _config;
+    private readonly IpcProvider _ipcProvider;
+    private readonly FilePlayback _filePlayback;
+    private readonly PlaylistManager _playlistManager;
+    private readonly Lazy<MidiLibraryClient> _client = new(
+        () => new MidiLibraryClient(MidiLibraryEndpoints.Default, $"MidiBard2/{Plugin.Version?.ToString()}"),
+        LazyThreadSafetyMode.ExecutionAndPublication);
     private readonly CancellationTokenSource _lifetime = new();
     private volatile bool _disposed;
-
-    public OnlineLibraryService(Plugin plugin)
-    {
-        _plugin = plugin;
-        _client = new Lazy<MidiLibraryClient>(
-            () => new MidiLibraryClient(Endpoints, $"MidiBard2/{Plugin.Version?.ToString()}"),
-            LazyThreadSafetyMode.ExecutionAndPublication);
-    }
 
     public MidiLibraryEndpoints Endpoints => MidiLibraryEndpoints.Default;
 
@@ -53,8 +53,8 @@ internal sealed class OnlineLibraryService : IDisposable
         {
             if (ct.IsCancellationRequested) return;
             if (DalamudApi.PartyList.IsPartyLeader())
-                _plugin.IpcProvider.SendDownloadedSong(midi.FileName, midi.Data);
-            _ = _plugin.FilePlayback.LoadPlayback(midi.FileName, new MemoryStream(midi.Data));
+                _ipcProvider.SendDownloadedSong(midi.FileName, midi.Data);
+            _ = _filePlayback.LoadPlayback(midi.FileName, new MemoryStream(midi.Data));
         }).ConfigureAwait(false);
     });
 
@@ -67,7 +67,7 @@ internal sealed class OnlineLibraryService : IDisposable
         await DalamudApi.Framework.RunOnFrameworkThread(() =>
         {
             if (ct.IsCancellationRequested) return;
-            _ = _plugin.PlaylistManager.AddSongsAsync([path]);
+            _ = _playlistManager.AddSongsAsync([path]);
         }).ConfigureAwait(false);
 
         DalamudApi.ShowNotification($"Downloaded {Path.GetFileName(path)}", NotificationType.Success, 5000);
@@ -89,7 +89,7 @@ internal sealed class OnlineLibraryService : IDisposable
     /// </summary>
     private async Task<string> SaveAsync(DownloadedMidi midi, CancellationToken ct)
     {
-        var folder = _plugin.Config.OnlineLibraryDownloadFolder;
+        var folder = _config.OnlineLibraryDownloadFolder;
         if (string.IsNullOrWhiteSpace(folder))
             folder = Configuration.DefaultOnlineLibraryDownloadFolder;
         Directory.CreateDirectory(folder);

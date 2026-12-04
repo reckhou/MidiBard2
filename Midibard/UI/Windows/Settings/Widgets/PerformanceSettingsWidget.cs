@@ -147,12 +147,12 @@ public sealed class PerformanceSettingsWidget : Widget
             ImGui.Text(Language.setting_perf_global_transpose);
             if (ImGui.InputInt("##GlobalTranspose", ref cfg.TransposeGlobal, 12))
             {
-                cfg.SetTransposeGlobal(cfg.TransposeGlobal, _plugin);
+                _plugin.PlaybackSession.SetTransposeGlobal(cfg.TransposeGlobal);
                 _plugin.IpcProvider.GlobalTranspose(cfg.TransposeGlobal);
             }
             if (ImGui.IsItemClicked(ImGuiMouseButton.Right))
             {
-                cfg.SetTransposeGlobal(0, _plugin);
+                _plugin.PlaybackSession.SetTransposeGlobal(0);
                 _plugin.IpcProvider.GlobalTranspose(cfg.TransposeGlobal);
             }
             ImUi.ToolTip(Language.setting_perf_transpose_tooltip);

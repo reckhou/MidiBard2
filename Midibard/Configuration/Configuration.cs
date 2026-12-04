@@ -24,7 +24,6 @@ public class Configuration : IPluginConfiguration, IDetachedPageStore, IEditable
     public MidiEditorViewSettings MidiEditor { get; set; } = new();
 
     private IDalamudPluginInterface PluginInterface { get; set; }
-    private Plugin Plugin { get; set; }
 
     // Per-bard track assignments - must NOT be synced from the leader because each client
     // has different tracks assigned to their character. SyncTrackStatusWithMidiFileConfig
@@ -384,10 +383,9 @@ public class Configuration : IPluginConfiguration, IDetachedPageStore, IEditable
         postSongNameReplacement = "";
     }
 
-    public void Initialize(Plugin plugin, IDalamudPluginInterface pluginInterface)
+    public void Initialize(IDalamudPluginInterface pluginInterface)
     {
         PluginInterface = pluginInterface;
-        Plugin = plugin;
         InitExtractionRules();
         InitCaptureRules();
         MidiForgeMaps ??= MidiForgeMapDefaults.CreateDefaultSettings();
@@ -615,32 +613,6 @@ public class Configuration : IPluginConfiguration, IDetachedPageStore, IEditable
     public void ResetTrackStatus()
     {
         TrackStatus = TrackStatus = Enumerable.Range(0, 100).Select(_ => new TrackStatus()).ToArray();
-    }
-
-    // TODO: find better way to set plugin dependency
-    public void SetTransposeGlobal(int transpose, Plugin plugin)
-    {
-        bool isDrumTrackPlaying = false;
-        if (plugin.CurrentBardPlayback?.TrackInfos?.Any() == true)
-        {
-            foreach (var trackInfo in plugin.CurrentBardPlayback?.TrackInfos)
-            {
-                var insID = trackInfo.InstrumentIdFromTrackName((ushort)plugin.Config.DefaultInstrumentId, plugin.Config.ForceDefaultInstrument);
-                if (trackInfo.IsEnabled(plugin.Config.TrackStatus) && insID >= 10 && insID <= 14)
-                {
-                    isDrumTrackPlaying = true;
-                    break;
-                }
-            }
-        }
-
-        if (isDrumTrackPlaying)
-        {
-            TransposeGlobal = 0;
-            return;
-        }
-
-        TransposeGlobal = transpose;
     }
 }
 

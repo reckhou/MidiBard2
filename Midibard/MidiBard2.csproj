@@ -78,6 +78,11 @@ Supported by FFXIV Bards & Bands Community: ffbard.com
     <IconUrl>https://i.imgur.com/Am5a7yS.png</IconUrl>
     <Optimize>true</Optimize>
   </PropertyGroup>
+  <!-- AutoCtor is build-time only: its generator embeds the attributes in this assembly.
+       After the configuration groups, which set DefineConstants without appending. -->
+  <PropertyGroup>
+    <DefineConstants>$(DefineConstants);AUTOCTOR_EMBED_ATTRIBUTES</DefineConstants>
+  </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Fody" Version="6.9.3" PrivateAssets="all" />
     <PackageReference Include="Resourcer.Fody" Version="1.8.1" PrivateAssets="all" />

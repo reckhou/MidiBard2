@@ -7,13 +7,19 @@ using System.Text.RegularExpressions;
 
 using Dalamud.Interface.ImGuiNotification;
 
+using MidiBard.Control.MidiControl;
+using MidiBard.Ipc;
+
 using Newtonsoft.Json;
 
 namespace MidiBard.Managers;
 
-internal class MidiFileConfigManager
+[AutoConstruct]
+internal partial class MidiFileConfigManager
 {
-    private readonly Plugin Plugin;
+    private readonly Configuration _config;
+    private readonly PlaybackSession _playbackSession;
+    private readonly IpcProvider _ipcProvider;
     public TrackAssignSource TrackAssignSource = TrackAssignSource.None;
     public DefaultPerformer defaultPerformer { get; set; }
     public string DefaultPerformerFileName = "MidiBardDefaultPerformer.json";
@@ -23,9 +29,9 @@ internal class MidiFileConfigManager
         //TypeNameHandling = TypeNameHandling.Objects
     };
 
-    public MidiFileConfigManager(Plugin plugin)
+    [AutoPostConstruct]
+    private void Initialize()
     {
-        Plugin = plugin;
         LoadDefaultPerformer();
     }
 
@@ -70,18 +76,18 @@ internal class MidiFileConfigManager
             {
                 Index = i.Index,
                 Name = i.TrackName,
-                Instrument = i.InstrumentIdFromTrackName((ushort)Plugin.Config.DefaultInstrumentId, Plugin.Config.ForceDefaultInstrument) ?? 0,
+                Instrument = i.InstrumentIdFromTrackName((ushort)_config.DefaultInstrumentId, _config.ForceDefaultInstrument) ?? 0,
                 Transpose = i.TransposeFromTrackName,
             }).ToList(),
-            AdaptNotes = Plugin.Config.AdaptNotesOOR,
-            ToneMode = Plugin.Config.GuitarToneMode,
+            AdaptNotes = _config.AdaptNotesOOR,
+            ToneMode = _config.GuitarToneMode,
             Speed = 1,
         };
     }
 
     public void SetDefaultPerformerFolder(string path)
     {
-        Plugin.Config.defaultPerformerFolder = path;
+        _config.defaultPerformerFolder = path;
         LoadDefaultPerformer();
     }
 
@@ -90,7 +96,7 @@ internal class MidiFileConfigManager
         DalamudApi.PluginLog.Debug("Reseting Default Performer...");
         defaultPerformer = new DefaultPerformer();
 
-        var folder = EnsureValidFolder(ref Plugin.Config.defaultPerformerFolder);
+        var folder = EnsureValidFolder(ref _config.defaultPerformerFolder);
         var defaultPerformerFilePath = Path.Combine(folder, DefaultPerformerFileName);
 
         if (!File.Exists(defaultPerformerFilePath))
@@ -108,7 +114,7 @@ internal class MidiFileConfigManager
     {
         DalamudApi.PluginLog.Debug("Loading Default Performer...");
 
-        var folder = EnsureValidFolder(ref Plugin.Config.defaultPerformerFolder);
+        var folder = EnsureValidFolder(ref _config.defaultPerformerFolder);
         var path = Path.Combine(folder, DefaultPerformerFileName);
 
         if (!File.Exists(path))
@@ -154,7 +160,7 @@ internal class MidiFileConfigManager
             try
             {
                 var track = midiFileConfig.Tracks[i];
-                if (MidiFileConfig.GetFirstCidInParty(track, Plugin.Config.EnsembleMemberConfigs) <= 0 && Cids[i] > 0)
+                if (MidiFileConfig.GetFirstCidInParty(track, _config.EnsembleMemberConfigs) <= 0 && Cids[i] > 0)
                 {
                     if (!track.AssignedCids.Contains(Cids[i]))
                         track.AssignedCids.Insert(0, Cids[i]);
@@ -174,8 +180,8 @@ internal class MidiFileConfigManager
         TrackAssignSource = TrackAssignSource.Rules;
         Cids = new ulong[100];
 
-        var config = Plugin.Config.TrackAssignment;
-        var members = Plugin.Config.EnsembleMemberConfigs;
+        var config = _config.TrackAssignment;
+        var members = _config.EnsembleMemberConfigs;
         var tracks = midiFileConfig.Tracks;
 
         DalamudApi.PluginLog.Debug(
@@ -581,24 +587,24 @@ internal class MidiFileConfigManager
 
     FileInfo GetDefaultPerformerFileInfo()
     {
-        if (string.IsNullOrEmpty(Plugin.Config.defaultPerformerFolder))
+        if (string.IsNullOrEmpty(_config.defaultPerformerFolder))
         {
             DalamudApi.PluginLog.Warning("Default Performer folder is not set. Using fallback folder.");
-            Plugin.Config.defaultPerformerFolder = DalamudApi.PluginInterface.ConfigDirectory.FullName;
+            _config.defaultPerformerFolder = DalamudApi.PluginInterface.ConfigDirectory.FullName;
         }
 
-        return new FileInfo(Path.Combine(Plugin.Config.defaultPerformerFolder, DefaultPerformerFileName));
+        return new FileInfo(Path.Combine(_config.defaultPerformerFolder, DefaultPerformerFileName));
     }
 
     public void ExportToDefaultPerformer()
     {
-        if (Plugin.CurrentBardPlayback?.MidiFileConfig == null)
+        if (_playbackSession.Current?.MidiFileConfig == null)
         {
             DalamudApi.ShowNotification("Please choose a song first!", NotificationType.Error, 5000);
             return;
         }
 
-        var midiFileConfig = Plugin.CurrentBardPlayback?.MidiFileConfig;
+        var midiFileConfig = _playbackSession.Current?.MidiFileConfig;
         Dictionary<ulong, List<int>> trackDict = new Dictionary<ulong, List<int>>();
         List<ulong> existingCidInConfig = new List<ulong>();
         foreach (var cur in midiFileConfig.Tracks)
@@ -652,10 +658,10 @@ internal class MidiFileConfigManager
         {
             TrackAssignSource = TrackAssignSource.DefaultPerformer;
             DalamudApi.ShowNotification("Default Performer Exported.", NotificationType.Success, 5000);
-            GetMidiConfigFileInfo(Plugin.CurrentBardPlayback.FilePath).Delete();
-            if (!Plugin.Config.playOnMultipleDevices)
+            GetMidiConfigFileInfo(_playbackSession.Current.FilePath).Delete();
+            if (!_config.playOnMultipleDevices)
             {
-                Plugin.IpcProvider.UpdateDefaultPerformer();
+                _ipcProvider.UpdateDefaultPerformer();
             }
         }
         else

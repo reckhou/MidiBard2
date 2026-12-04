@@ -1,3 +1,5 @@
+global using AutoCtor;
+
 global using ZuneCommon;
 global using ZuneCommon.Commands;
 global using ZuneCommon.Extensions;

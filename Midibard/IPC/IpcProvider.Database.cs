@@ -11,7 +11,7 @@ internal partial class IpcProvider
     [IpcHandle(IpcMessageType.DisconnectDatabase)]
     private void HandleDisconnectDatabase(IpcMessage message)
     {
-        Plugin.CloseDatabase();
+        _database.Close();
     }
 
     public void BroadcastReconnectDatabase()
@@ -23,6 +23,6 @@ internal partial class IpcProvider
     [IpcHandle(IpcMessageType.ReconnectDatabase)]
     private void HandleReconnectDatabase(IpcMessage message)
     {
-        Plugin.ReopenDatabase();
+        _database.Reopen();
     }
 }

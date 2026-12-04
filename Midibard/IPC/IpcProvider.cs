@@ -11,10 +11,12 @@ internal partial class IpcProvider : IDisposable
     private readonly IpcBus<IpcMessage, IpcMessageType> _bus;
 
     private Plugin Plugin { get; }
+    private readonly DatabaseAccessor _database;
 
-    public IpcProvider(Plugin plugin, IIpcTransport transport)
+    public IpcProvider(Plugin plugin, IIpcTransport transport, DatabaseAccessor database)
     {
         Plugin = plugin;
+        _database = database;
         _bus = new IpcBus<IpcMessage, IpcMessageType>(transport, DalamudApi.PluginLog);
         _bus.RegisterHandlers(this);
     }

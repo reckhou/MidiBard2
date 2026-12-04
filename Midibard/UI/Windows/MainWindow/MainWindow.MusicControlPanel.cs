@@ -161,7 +161,7 @@ public partial class MainWindow
 
     private void ApplyTransposeGlobal(int value)
     {
-        Plugin.Config.SetTransposeGlobal(value, Plugin);
+        Plugin.PlaybackSession.SetTransposeGlobal(value);
         Plugin.IpcProvider.GlobalTranspose(Plugin.Config.TransposeGlobal);
     }
 

@@ -14,30 +14,31 @@ using MidiBard.Resources;
 
 namespace MidiBard;
 
-internal class InputDeviceManager : IDisposable
+[AutoConstruct]
+internal partial class InputDeviceManager : IDisposable
 {
-    private Plugin Plugin { get; }
+    private readonly Configuration _config;
+    private readonly BardPlayDevice _bardPlayDevice;
     internal static bool ShouldScanMidiDeviceThread = true;
     internal static InputDevice CurrentInputDevice { get; private set; }
     internal static string[] LastDevicesNames { get; private set; } = [];
     internal static InputDevice[] Devices { get; private set; } = [];
     private Thread _scanMidiDeviceThread;
 
-    public InputDeviceManager(Plugin plugin)
+    [AutoPostConstruct]
+    private void Initialize()
     {
-        Plugin = plugin;
-
-        if (Plugin.Config.UseMidiInputDevice)
+        if (_config.UseMidiInputDevice)
         {
             StartScanning();
         }
 
-        Plugin.Config.OnConfigurationChanged += OnConfigurationChanged;
+        _config.OnConfigurationChanged += OnConfigurationChanged;
     }
 
     private void OnConfigurationChanged()
     {
-        if (Plugin.Config.UseMidiInputDevice)
+        if (_config.UseMidiInputDevice)
         {
             StartScanning();
         }
@@ -69,7 +70,7 @@ internal class InputDeviceManager : IDisposable
 
     public void Dispose()
     {
-        Plugin.Config.OnConfigurationChanged -= OnConfigurationChanged;
+        _config.OnConfigurationChanged -= OnConfigurationChanged;
         StopScanning();
     }
 
@@ -113,12 +114,12 @@ internal class InputDeviceManager : IDisposable
         }
         else
         {
-            if (devicesNames.Contains(Plugin.Config.LastUsedMidiDeviceName))
+            if (devicesNames.Contains(_config.LastUsedMidiDeviceName))
             {
-                DalamudApi.PluginLog.Information($"Try restoring midi device: \"{Plugin.Config.LastUsedMidiDeviceName}\"");
+                DalamudApi.PluginLog.Information($"Try restoring midi device: \"{_config.LastUsedMidiDeviceName}\"");
 
                 var newDevice = Devices.FirstOrDefault(
-                    i => i.Name == Plugin.Config.LastUsedMidiDeviceName);
+                    i => i.Name == _config.LastUsedMidiDeviceName);
 
                 if (newDevice != null)
                     SetDevice(newDevice);
@@ -166,7 +167,7 @@ internal class InputDeviceManager : IDisposable
     internal void SetDevice(InputDevice device)
     {
         DisposeCurrentInputDevice();
-        Plugin.Config.LastUsedMidiDeviceName = device?.DeviceName();
+        _config.LastUsedMidiDeviceName = device?.DeviceName();
         if (device is null) return;
 
         try
@@ -179,7 +180,7 @@ internal class InputDeviceManager : IDisposable
         }
         catch (Exception e)
         {
-            Plugin.Config.LastUsedMidiDeviceName = string.Empty;
+            _config.LastUsedMidiDeviceName = string.Empty;
             DalamudApi.ShowNotification(string.Format(Language.notify_midi_device_error, CurrentInputDevice.Name), NotificationType.Error, 5000);
             DalamudApi.PluginLog.Error(e, "Midi device is possibly being occupied");
             DisposeCurrentInputDevice();
@@ -210,6 +211,6 @@ internal class InputDeviceManager : IDisposable
     private void InputDevice_EventReceived(object sender, MidiEventReceivedEventArgs e)
     {
         DalamudApi.PluginLog.Verbose($"[{sender}]{e.Event}");
-        Plugin.BardPlayDevice.SendEventWithMetadata(e.Event, new BardPlayDevice.MidiDeviceMetaData());
+        _bardPlayDevice.SendEventWithMetadata(e.Event, new BardPlayDevice.MidiDeviceMetaData());
     }
 }

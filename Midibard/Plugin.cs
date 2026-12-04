@@ -43,7 +43,14 @@ public sealed class Plugin : IAsyncDalamudPlugin
     internal EnsembleManager EnsembleManager { get; private set; }
     internal InputDeviceManager InputDeviceManager { get; private set; }
     internal PerformanceEvents PerformanceEvents { get; private set; }
-    internal BardPlayback CurrentBardPlayback { get; set; }
+    /// <summary>Transition: the current playback lives in <see cref="PlaybackSession"/>; use it in new code.</summary>
+    internal PlaybackSession PlaybackSession => _playbackSession;
+
+    internal BardPlayback CurrentBardPlayback
+    {
+        get => _playbackSession?.Current;
+        set => _playbackSession.Current = value;
+    }
     internal InstrumentSwitcher InstrumentSwitcher { get; private set; }
     internal ChatWatcher ChatWatcher { get; private set; }
     internal FilePlayback FilePlayback { get; private set; }
@@ -63,13 +70,13 @@ public sealed class Plugin : IAsyncDalamudPlugin
     internal ServerBarProvider ServerBarProvider { get; private set; }
     internal OnlineLibraryService OnlineLibrary { get; private set; }
 
-    // Database
-    internal static LiteDbContext? Database { get; private set; }
     internal PlaylistManager PlaylistManager { get; private set; }
 
     private readonly IDalamudPluginInterface _pluginInterface;
     private readonly ServiceProvider _services;
     private readonly PluginHost _host;
+    private DatabaseAccessor? _database;
+    private PlaybackSession? _playbackSession;
 
     /// <summary>
     /// Light setup only: loads the config and builds the service container without creating any service.
@@ -83,7 +90,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
         Chat.PrintPrefix = "[MidiBard]";
         InstrumentHelper.Initialize();
         Config = pluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
-        Config.Initialize(this, pluginInterface);
+        Config.Initialize(pluginInterface);
         Config.Migrate();
 
         _services = new ServiceCollection()
@@ -104,7 +111,8 @@ public sealed class Plugin : IAsyncDalamudPlugin
             }
 
             cancellationToken.ThrowIfCancellationRequested();
-            InitDatabase();
+            _database = Resolve<DatabaseAccessor>();
+            _database.Open();
 
             DryWetMidiNativeResolver.Register();
             Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
@@ -135,11 +143,12 @@ public sealed class Plugin : IAsyncDalamudPlugin
     /// </summary>
     private void CreateServices()
     {
-        OnlineLibrary = Resolve<OnlineLibraryService>(); // Lazy: no HTTP client until the browser or a chat download uses it
+        _playbackSession = Resolve<PlaybackSession>();
         ThemeManager.Initialize(Config, [MidiBardTheme.Theme], MidiBardTheme.Id);
         FileDialogService = Resolve<FileDialogService>();
         Windows = Resolve<WindowManager>();
         RegisterWindows();
+        _database!.Reopened += RefreshOpenWindows;
         PluginCommandManager = Resolve<PluginCommandManager>();
 
         IpcProvider = Resolve<IpcProvider>();
@@ -165,6 +174,8 @@ public sealed class Plugin : IAsyncDalamudPlugin
         MidiFileConfigManager = Resolve<MidiFileConfigManager>();
         PlaybackUserActions = Resolve<PlaybackUserActions>();
         PerformanceSampleProbe = Resolve<PerformanceSampleProbe>();
+        // Lazy: no HTTP client until the browser or a chat download uses it
+        OnlineLibrary = Resolve<OnlineLibraryService>();
         // load last
         ServerBarProvider = Resolve<ServerBarProvider>();
         RefreshRemoteControlServer();
@@ -217,56 +228,6 @@ public sealed class Plugin : IAsyncDalamudPlugin
     {
         if (Windows.IsOpen<SongsWindow>()) _ = Windows.Get<SongsWindow>().LoadSongsAsync();
         if (Windows.IsOpen<PlaylistWindow>()) _ = Windows.Get<PlaylistWindow>().LoadPlaylistsAsync();
-    }
-
-    private void InitDatabase()
-    {
-        var dbPath = Path.Combine(Config.defaultPlaylistFolder ?? DalamudApi.PluginInterface.GetPluginConfigDirectory(), "midibard.db");
-        var useWineLock = Dalamud.Utility.Util.IsWine();
-        ServiceContainer.Clear();
-
-        try
-        {
-            Database = DatabaseInitializationRetryPolicy.Execute(
-                () => new LiteDbContext(dbPath, useWineLock),
-                retryEnabled: useWineLock,
-                timeout: TimeSpan.FromSeconds(30),
-                onRetry: (exception, attempt, delay) =>
-                    DalamudApi.PluginLog.Warning(
-                        exception,
-                        $"[Database] Initialization attempt {attempt} failed; retrying in {delay.TotalMilliseconds:0} ms"));
-
-            ServiceContainer.Initialize(
-                Config,
-                Database,
-                Database.PlaylistRepository,
-                Database.SongRepository,
-                Database.TagRepository);
-            DalamudApi.PluginLog.Information("Database services initialized successfully");
-        }
-        catch (Exception ex)
-        {
-            Database?.Dispose();
-            Database = null;
-            ServiceContainer.Clear();
-            DalamudApi.PluginLog.Error(ex, "Failed to initialize database - playlist features unavailable");
-        }
-    }
-
-    internal void CloseDatabase()
-    {
-        Database?.Dispose();
-        Database = null;
-        ServiceContainer.Clear();
-        DalamudApi.PluginLog.Information("[Database] Connection closed.");
-    }
-
-    internal void ReopenDatabase()
-    {
-        CloseDatabase();
-        InitDatabase();
-        RefreshOpenWindows();
-        DalamudApi.PluginLog.Information("[Database] Connection reopened.");
     }
 
     internal string RemoteControlStatus =>
@@ -479,13 +440,17 @@ public sealed class Plugin : IAsyncDalamudPlugin
         SaveConfig();
 
         FreeUnmanagedResources();
-        CloseDatabase();
+        if (_database != null)
+        {
+            _database.Reopened -= RefreshOpenWindows;
+            _database.Close();
+        }
         GC.SuppressFinalize(this);
     }
 
     ~Plugin()
     {
         FreeUnmanagedResources();
-        Database?.Dispose();
+        _database?.Current?.Dispose();
     }
 }
