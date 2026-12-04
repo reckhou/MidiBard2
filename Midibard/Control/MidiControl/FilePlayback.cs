@@ -9,6 +9,7 @@ using Melanchall.DryWetMidi.Core;
 using Melanchall.DryWetMidi.Interaction;
 
 using MidiBard.Control.MidiControl.PlaybackInstance;
+using MidiBard.Control.SongFlow;
 using MidiBard.Extensions.Dalamud.Party;
 using MidiBard.Managers;
 using MidiBard.RemoteControl;
@@ -166,30 +167,17 @@ public class FilePlayback
                     PerformWaiting(fromSeconds, ref waitProgress, ref waitStatus);
                     if (waitStatus == Status.canceled) return;
 
-                    // Pending song requests win over every play mode (even Single).
-                    if (await Plugin.MidiPlayerControl.TryPlayNextRequestAsync(true))
-                        return;
-
-                    // Requests-only: an empty queue ends playback instead of continuing the list.
-                    if (Plugin.SongRequests.IsRequestsOnly)
-                        return;
-
-                    var navigationIndex = Plugin.SongRequests.NavigationBaseIndex(
-                        Plugin.PlaylistManager.CurrentSongIndex);
-
-                    switch ((PlayMode)Plugin.Config.PlayMode)
+                    var next = ResolveNextSong();
+                    switch (next.Action)
                     {
-                        case PlayMode.Single:
+                        case NextSongAction.PlayRequest:
+                            await Plugin.MidiPlayerControl.PlayRequestAsync(next.Index, true);
                             break;
-                        case PlayMode.SingleRepeat:
+                        case NextSongAction.Replay:
                             Plugin.CurrentBardPlayback?.MoveToTime(new MidiTimeSpan(0));
                             Plugin.MidiPlayerControl.DoPlay();
                             break;
-                        case PlayMode.ListOrdered when navigationIndex >= (Plugin.PlaylistManager.CurrentPlaylist?.Songs?.Count ?? 0) - 1:
-                            break;
-                        case PlayMode.ListOrdered:
-                        case PlayMode.ListRepeat:
-                        case PlayMode.Random:
+                        case NextSongAction.Advance:
                             await Plugin.MidiPlayerControl.NextAsync(true);
                             break;
                     }
@@ -209,6 +197,25 @@ public class FilePlayback
                 Plugin.SongRequests.OnSongTransitionStepEnded();
             }
         });
+    }
+
+    /// <summary>
+    /// Decides what plays after the current song (solo and ensemble share the rules, see
+    /// <see cref="NextSongResolver"/>). Takes the next song request off the queue when there is one.
+    /// </summary>
+    private NextSongDecision ResolveNextSong()
+    {
+        var requestIndex = Plugin.SongRequests.TryTakeNextRequestIndex();
+        var navigationIndex = requestIndex is null
+            ? Plugin.SongRequests.NavigationBaseIndex(Plugin.PlaylistManager.CurrentSongIndex)
+            : -1;
+
+        return NextSongResolver.Resolve(
+            (PlayMode)Plugin.Config.PlayMode,
+            navigationIndex,
+            Plugin.PlaylistManager.CurrentPlaylist?.Songs?.Count ?? 0,
+            requestIndex,
+            Plugin.SongRequests.IsRequestsOnly);
     }
 
     internal async Task<bool> LoadPlayback(string filePath)
@@ -406,46 +413,27 @@ public class FilePlayback
                 PerformWaiting(wait, ref ensembleWaitProgress, ref ensembleWaitStatus);
                 if (ensembleWaitStatus == Status.canceled) return;
 
-                // Pending song requests win over every play mode. The request is a playlist
-                // index, so LoadPlayback(sync: true) keeps every ensemble client on it.
-                if (Plugin.SongRequests.TryTakeNextRequestIndex() is int requestIndex)
+                // The leader picks the index and LoadPlayback(sync: true) broadcasts it so every
+                // client lands on the same song. Awaited so the instruments are equipped before
+                // the ready check starts.
+                var next = ResolveNextSong();
+                switch (next.Action)
                 {
-                    if (!await Plugin.PlaylistManager.LoadPlayback(requestIndex, false, true)) return;
-                }
-                else if (Plugin.SongRequests.IsRequestsOnly)
-                {
-                    // Requests-only: an empty queue ends the set instead of continuing the list.
-                    return;
-                }
-                else
-                {
-                    var navigationIndex = Plugin.SongRequests.NavigationBaseIndex(
-                        Plugin.PlaylistManager.CurrentSongIndex);
+                    case NextSongAction.Stop:
+                        return;
 
-                    switch ((PlayMode)Plugin.Config.PlayMode)
-                    {
-                        case PlayMode.Single:
-                            return;
+                    case NextSongAction.Replay:
+                        // Same song again - no index change needed.
+                        break;
 
-                        case PlayMode.SingleRepeat:
-                            // Same song again - no index change needed.
-                            break;
+                    case NextSongAction.PlayRequest:
+                        if (!await Plugin.PlaylistManager.LoadPlayback(next.Index, false, true)) return;
+                        break;
 
-                        case PlayMode.ListOrdered
-                            when navigationIndex >=
-                                 (Plugin.PlaylistManager.CurrentPlaylist?.Songs?.Count ?? 0) - 1:
-                            return;
-
-                        case PlayMode.ListOrdered:
-                        case PlayMode.ListRepeat:
-                        case PlayMode.Random:
-                            // Leader picks the index and LoadPlayback(sync: true) broadcasts it so
-                            // every client lands on the same song. Awaited so the instruments are
-                            // equipped before the ready check starts.
-                            var nextIndex = Plugin.MidiPlayerControl.GetSongIndex(navigationIndex, true);
-                            if (!await Plugin.PlaylistManager.LoadPlayback(nextIndex, false, true)) return;
-                            break;
-                    }
+                    case NextSongAction.Advance:
+                        var nextIndex = Plugin.MidiPlayerControl.GetSongIndex(next.Index, true);
+                        if (!await Plugin.PlaylistManager.LoadPlayback(nextIndex, false, true)) return;
+                        break;
                 }
 
                 Plugin.EnsembleManager.EquipInstrumentsAndBeginReadyCheck();

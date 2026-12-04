@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Melanchall.DryWetMidi.Interaction;
 
 using MidiBard.Control.MidiControl.PlaybackInstance;
+using MidiBard.Control.SongFlow;
 
 namespace MidiBard.Control.MidiControl;
 
@@ -181,12 +182,18 @@ internal class MidiPlayerControl
         if (Plugin.SongRequests.TryTakeNextRequestIndex() is not int songIndex)
             return false;
 
+        await PlayRequestAsync(songIndex, startPlaying);
+        return true;
+    }
+
+    /// <summary>Loads a song request already taken from the queue, completing once it has loaded.</summary>
+    public async Task PlayRequestAsync(int songIndex, bool startPlaying)
+    {
         _postSongCts?.Cancel();
         Plugin.RemotePlaybackLifecycle.OnPlaybackStopped();
         Plugin.LyricsPlayer.Stop();
         _status = MidiPlayerStatus.Stopped;
         await Plugin.PlaylistManager.LoadPlayback(songIndex, startPlaying);
-        return true;
     }
 
     public void Prev()
@@ -219,24 +226,7 @@ internal class MidiPlayerControl
 
         _shuffleSession.Reset();
 
-        switch (playMode)
-        {
-            case PlayMode.Single:
-            case PlayMode.SingleRepeat:
-            case PlayMode.ListOrdered:
-            case PlayMode.ListRepeat:
-                songIndex += next ? 1 : -1;
-                break;
-        }
-
-        if (playMode == PlayMode.ListRepeat)
-        {
-            songIndex = songIndex.Cycle(
-                0,
-                (playlist?.Songs?.Count ?? 0) - 1);
-        }
-
-        return songIndex;
+        return NextSongResolver.StepIndex(playMode, songIndex, playlist?.Songs?.Count ?? 0, next);
     }
 
     public void SetTime(ITimeSpan time)
