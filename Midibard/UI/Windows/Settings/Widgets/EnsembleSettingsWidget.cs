@@ -47,307 +47,308 @@ public sealed class EnsembleSettingsWidget : Widget
         EnsureLabelsValid();
         var cfg = _plugin.Config;
 
-        // Sync
-        if (ImGui.Checkbox(Language.setting_ensemble_sync_clients, ref cfg.SyncClients))
-            _plugin.IpcProvider.SyncAllSettings();
-        ImUi.ToolTip(Language.setting_ensemble_sync_clients_tooltip);
-
-        ImGui.SameLine(ImUi.GetWindowContentRegionWidth() - ImGui.GetFrameHeightWithSpacing() - ImUi.CalcIconSize(FontAwesomeIcon.ExchangeAlt).X);
-        if (ImUi.IconButtonStyled(FontAwesomeIcon.ExchangeAlt, ImUiTone.Success, "##BtnSyncSettings", Language.main_btn_sync_settings))
+        using (ImUi.Card("Sync", FontAwesomeIcon.Sync))
         {
-            _plugin.IpcProvider.SyncAllSettings();
-            DalamudApi.ShowNotification("Settings synced", NotificationType.Info, 5000);
-        }
+            if (ImGui.Checkbox(Language.setting_ensemble_sync_clients, ref cfg.SyncClients))
+                _plugin.IpcProvider.SyncAllSettings();
+            ImUi.ToolTip(Language.setting_ensemble_sync_clients_tooltip);
 
-        if (ImGui.Checkbox(Language.setting_ensemble_monitor, ref cfg.MonitorOnEnsemble))
-            _plugin.IpcProvider.SyncAllSettings();
-        ImUi.ToolTip(Language.setting_ensemble_monitor_tooltip);
-
-        ImGui.Text(Language.setting_ensemble_indicator_delay);
-        ImGui.SetNextItemWidth(ImGui.GetContentRegionAvail().X * 0.4f);
-        if (ImGui.DragFloat("##EnsembleIndicatorDelay", ref cfg.EnsembleIndicatorDelay, 0.1f, 0, 10, "%.1fs"))
-        {
-            cfg.EnsembleIndicatorDelay = Math.Clamp(cfg.EnsembleIndicatorDelay, 0.0f, 10.0f);
-            _plugin.IpcProvider.SyncAllSettings();
-        }
-        if (ImGui.IsItemClicked(ImGuiMouseButton.Right))
-        {
-            cfg.EnsembleIndicatorDelay = 4.0f;
-            _plugin.IpcProvider.SyncAllSettings();
-        }
-        ImUi.ToolTip("Metronometer delay start time. Right-click to reset");
-
-        if (ImGui.Checkbox("Use Heartbeat Sync##UseHeartbeatSync", ref cfg.UseHeartbeatSync))
-            _plugin.IpcProvider.SyncAllSettings();
-        ImUi.HelpMarker("""
-            When enabled, playback start is triggered by the game's performance broadcast packet
-            (~3-second heartbeat sent to all nearby players) instead of the game-party ensemble packet.
-
-            This allows groups of players that span multiple parties - or have members outside any party -
-            to synchronise playback. All players must be in the same zone/instance.
-
-            How to use:
-              1. Enable on all clients.
-              2. Leader clicks "Arm Heartbeat Sync" (arms all same-machine clients + party-chat members).
-              3. Non-party players on other machines click "Arm" on their own UI.
-              4. Leader equips an instrument (needed to generate the heartbeat packets).
-              5. The next heartbeat triggers DoPlay on all armed clients simultaneously.
-
-            Party mode hybrid: when a party ensemble ready-check completes, all party members arm automatically.
-            Non-party players on other machines still need to arm manually.
-            """);
-
-        if (cfg.UseHeartbeatSync)
-        {
-            using (ImRaii.PushIndent())
+            ImGui.SameLine(ImUi.GetWindowContentRegionWidth() - ImGui.GetFrameHeightWithSpacing() - ImUi.CalcIconSize(FontAwesomeIcon.ExchangeAlt).X);
+            if (ImUi.IconButtonStyled(FontAwesomeIcon.ExchangeAlt, ImUiTone.Success, "##BtnSyncSettings", Language.main_btn_sync_settings))
             {
-                ImGui.Text("Heartbeat Start Delay:");
-                ImGui.SetNextItemWidth(ImGui.GetContentRegionAvail().X * 0.4f);
-                if (ImGui.DragFloat("##HeartbeatStartDelay", ref cfg.HeartbeatStartDelay, 0.001f, 0f, 10f, "%.3fs"))
-                {
-                    cfg.HeartbeatStartDelay = Math.Clamp(cfg.HeartbeatStartDelay, 0.0f, 10.0f);
-                    _plugin.IpcProvider.SyncAllSettings();
-                }
-                if (ImGui.IsItemClicked(ImGuiMouseButton.Right))
-                {
-                    cfg.HeartbeatStartDelay = 4.0f;
-                    _plugin.IpcProvider.SyncAllSettings();
-                }
-                ImUi.ToolTip("Non party delay start time (Usually same as Metronometer). Right-click to reset");
-
-                ImGui.SameLine();
-                if (ImUi.IconButtonStyled(FontAwesomeIcon.SatelliteDish, ImUiTone.Primary, "##HeartbeatStartDelayFromPing", "Sync from Ping"))
-                {
-                    Task.Run(async () =>
-                    {
-                        var offset = await PingHelper.GetFfxivPingOffsetSecondsAsync();
-                        if (offset != null)
-                        {
-                            cfg.HeartbeatStartDelay = 4.0f - offset.Value;
-                            _plugin.IpcProvider.SyncAllSettings();
-                            DalamudApi.PluginLog.Information($"Ping detected. HeartbeatStartDelay updated to: {cfg.HeartbeatStartDelay:F3}s");
-                            DalamudApi.ShowNotification($"Ping offset synchronized ({cfg.HeartbeatStartDelay:F3}s)", NotificationType.Success, 5000);
-                        }
-                        else
-                        {
-                            DalamudApi.ShowNotification("Failed to read ping", NotificationType.Error, 5000);
-                        }
-                    });
-                }
-
-                bool armed = _plugin.EnsembleManager.HeartbeatSyncArmed;
-                if (armed)
-                {
-                    ImGui.Spacing();
-                    ImGui.TextColored(Style.Colors.GrassGreen, "  ARMED - waiting for heartbeat...");
-                    ImGui.SameLine();
-                    if (ImUi.ButtonStyled("Disarm##DisarmHeartbeatSync", ImUiTone.Danger))
-                        _plugin.EnsembleManager.DisarmHeartbeatSync();
-                }
-                else
-                {
-                    ImGui.Spacing();
-                    ImGui.Text("Listen To Character Name:");
-                    if (ImGui.InputText("##HeartbeatSyncListenToCharacterName", ref cfg.HeartbeatSyncListenToCharacterName))
-                    {
-                        _plugin.IpcProvider.SyncAllSettings();
-                    }
-                    ImGui.SameLine();
-                    if (ImUi.IconButton(FontAwesomeIcon.Crosshairs, $"##SetFromTargetName", "Set From Target"))
-                    {
-                        cfg.HeartbeatSyncListenToCharacterName = DalamudApi.ObjectTable.LocalPlayer?.TargetObject?.GetPlayerNameWorld() ?? string.Empty;
-                    }
-
-                    ImGui.Spacing();
-                    if (ImUi.ButtonStyled("Arm Heartbeat Sync##ArmHeartbeatSync", ImUiTone.Primary))
-                    {
-                        _plugin.EnsembleManager.ArmAndBroadcastHeartbeatSync();
-                    }
-                    ImUi.ToolTip("Arms all same-machine clients and in-party cross-machine clients.\nPlayers on other machines outside the party must click Arm on their own UI.");
-                }
+                _plugin.IpcProvider.SyncAllSettings();
+                DalamudApi.ShowNotification("Settings synced", NotificationType.Info, 5000);
             }
-        }
 
-        if (ImGui.Checkbox("Enable Ensemble PlayMode", ref cfg.EnableEnsemblePlayMode))
-        {
-            _plugin.IpcProvider.SyncAllSettings();
-        }
+            if (ImGui.Checkbox(Language.setting_ensemble_monitor, ref cfg.MonitorOnEnsemble))
+                _plugin.IpcProvider.SyncAllSettings();
+            ImUi.ToolTip(Language.setting_ensemble_monitor_tooltip);
 
-        ImGui.Spacing();
-        ImGui.Separator();
-        ImGui.Spacing();
-
-        // Multiple devices
-        bool pmdWasOn = cfg.playOnMultipleDevices;
-        if (ImGui.Checkbox(Language.setting_ensemble_play_on_multiple_devices, ref cfg.playOnMultipleDevices))
-        {
-            if (pmdWasOn || cfg.playOnMultipleDevices)
-                _plugin.ChatWatcher.SendPlayOnMultipleDevices(cfg.playOnMultipleDevices);
-        }
-        ImUi.HelpMarker("""
-        Choose this if your bards are spread between different devices.
-        Enables Party Chat Commands:
-            pmd => Toggle play on multiple devices
-            switchto [song index] => switch to song number
-            startensemble => start ensemble
-            stopensemble => stop ensemble
-
-            play => start solo play
-            stop => stop solo play
-            close => stop playing
-
-            speed [speed amount] => set playback speed
-            transpose [transpose amount] => transpose global by octaves
-            updateinstrument => update instrument
-            updatedefaultperformer => updatedefaultperformer
-
-            usechatplaylistsync =>use chat playlist sync, allow control playlist via chat
-            playlistmove [song index] [to position] => move
-            playlistremove [song index] => remove song from playlist
-            reloadplaylist => reload playlist
-
-            downloadsong [song url] => download song from xivmidi.com
-        """);
-
-        if (cfg.playOnMultipleDevices)
-        {
-            using (ImRaii.PushIndent())
-            {
-                bool chatWasOn = cfg.useChatPlaylistSync;
-                if (ImGui.Checkbox("Use party chat for playlist sync", ref cfg.useChatPlaylistSync))
-                {
-                    if (chatWasOn || cfg.useChatPlaylistSync)
-                        _plugin.ChatWatcher.SendUseChatPlaylistSync(cfg.useChatPlaylistSync);
-                }
-                ImUi.HelpMarker("When this option is active, only the party leader can remove and reorder songs from the playlist, these options are blocked for other members.");
-
-                ImGuiHelpers.ScaledDummy(0, 8);
-
-                if (ImGui.Checkbox("Using File Sharing Services", ref cfg.usingFileSharingServices))
-                    _plugin.IpcProvider.SyncAllSettings();
-                ImUi.ToolTip("Using File Sharing Services like Google Drive to sync songs and performer settings.");
-            }
-        }
-
-        if (ImGui.Checkbox(Language.setting_ensemble_ignore_default_performer, ref cfg.IgnoreDefaultPerformer))
-            _plugin.IpcProvider.SyncAllSettings();
-        ImUi.ToolTip("Ignores the default performer settings");
-
-        if (ImGui.Checkbox("Ignore JSON files", ref cfg.IgnoreJsonConfigFile))
-            _plugin.IpcProvider.SyncAllSettings();
-        ImUi.ToolTip("Allows testing track assignment rules without using the JSON files");
-
-        if (ImGui.Checkbox("Ignore JSON check", ref cfg.IgnoreJsonConfigFileCheck))
-            _plugin.IpcProvider.SyncAllSettings();
-        ImUi.ToolTip("Allows using JSON files that differ from the MIDI file (track order/name).");
-
-        if (ImGui.Checkbox("Unequip Instruments On Ensemble End", ref cfg.UnequipInstrumentsOnEnsembleEnd))
-            _plugin.IpcProvider.SyncAllSettings();
-
-        if (ImGui.Checkbox(Language.setting_ensemble_update_instrument_on_begin, ref cfg.UpdateInstrumentBeforeReadyCheck))
-        {
-            _plugin.IpcProvider.SyncAllSettings();
-        }
-        ImUi.ToolTip("Update instruments before start ensemble (Local bards only)");
-
-        if (cfg.UpdateInstrumentBeforeReadyCheck)
-        {
+            ImGui.Text(Language.setting_ensemble_indicator_delay);
             ImGui.SetNextItemWidth(ImGui.GetContentRegionAvail().X * 0.4f);
-            if (ImGui.DragInt("Pre-ready check delay (ms)##PreReadyCheckDelay", ref cfg.PreReadyCheckDelayMs, 1, 0, 3000))
+            if (ImGui.DragFloat("##EnsembleIndicatorDelay", ref cfg.EnsembleIndicatorDelay, 0.1f, 0, 10, "%.1fs"))
             {
-                cfg.PreReadyCheckDelayMs = Math.Clamp(cfg.PreReadyCheckDelayMs, 0, 3000);
+                cfg.EnsembleIndicatorDelay = Math.Clamp(cfg.EnsembleIndicatorDelay, 0.0f, 10.0f);
                 _plugin.IpcProvider.SyncAllSettings();
             }
             if (ImGui.IsItemClicked(ImGuiMouseButton.Right))
             {
-                cfg.PreReadyCheckDelayMs = 500;
+                cfg.EnsembleIndicatorDelay = 4.0f;
                 _plugin.IpcProvider.SyncAllSettings();
             }
-            ImUi.ToolTip("Delay between sending instrument update and triggering the ready check.");
-        }
+            ImUi.ToolTip("Metronometer delay start time. Right-click to reset");
 
-        ImGui.SetNextItemWidth(ImGui.GetContentRegionAvail().X * 0.4f);
-        if (ImGui.DragFloat("Ensemble Stop Delay##EnsembleStopDelay", ref cfg.EnsembleStopDelay, 1, 0, 10, "%.1fs"))
-        {
-            cfg.EnsembleStopDelay = Math.Clamp(cfg.EnsembleStopDelay, 0, 10);
-            _plugin.IpcProvider.SyncAllSettings();
+            if (ImGui.Checkbox("Use Heartbeat Sync##UseHeartbeatSync", ref cfg.UseHeartbeatSync))
+                _plugin.IpcProvider.SyncAllSettings();
+            ImUi.HelpMarker("""
+                When enabled, playback start is triggered by the game's performance broadcast packet
+                (~3-second heartbeat sent to all nearby players) instead of the game-party ensemble packet.
+
+                This allows groups of players that span multiple parties - or have members outside any party -
+                to synchronise playback. All players must be in the same zone/instance.
+
+                How to use:
+                  1. Enable on all clients.
+                  2. Leader clicks "Arm Heartbeat Sync" (arms all same-machine clients + party-chat members).
+                  3. Non-party players on other machines click "Arm" on their own UI.
+                  4. Leader equips an instrument (needed to generate the heartbeat packets).
+                  5. The next heartbeat triggers DoPlay on all armed clients simultaneously.
+
+                Party mode hybrid: when a party ensemble ready-check completes, all party members arm automatically.
+                Non-party players on other machines still need to arm manually.
+                """);
+
+            if (cfg.UseHeartbeatSync)
+            {
+                using (ImRaii.PushIndent())
+                {
+                    ImGui.Text("Heartbeat Start Delay:");
+                    ImGui.SetNextItemWidth(ImGui.GetContentRegionAvail().X * 0.4f);
+                    if (ImGui.DragFloat("##HeartbeatStartDelay", ref cfg.HeartbeatStartDelay, 0.001f, 0f, 10f, "%.3fs"))
+                    {
+                        cfg.HeartbeatStartDelay = Math.Clamp(cfg.HeartbeatStartDelay, 0.0f, 10.0f);
+                        _plugin.IpcProvider.SyncAllSettings();
+                    }
+                    if (ImGui.IsItemClicked(ImGuiMouseButton.Right))
+                    {
+                        cfg.HeartbeatStartDelay = 4.0f;
+                        _plugin.IpcProvider.SyncAllSettings();
+                    }
+                    ImUi.ToolTip("Non party delay start time (Usually same as Metronometer). Right-click to reset");
+
+                    ImGui.SameLine();
+                    if (ImUi.IconButtonStyled(FontAwesomeIcon.SatelliteDish, ImUiTone.Primary, "##HeartbeatStartDelayFromPing", "Sync from Ping"))
+                    {
+                        Task.Run(async () =>
+                        {
+                            var offset = await PingHelper.GetFfxivPingOffsetSecondsAsync();
+                            if (offset != null)
+                            {
+                                cfg.HeartbeatStartDelay = 4.0f - offset.Value;
+                                _plugin.IpcProvider.SyncAllSettings();
+                                DalamudApi.PluginLog.Information($"Ping detected. HeartbeatStartDelay updated to: {cfg.HeartbeatStartDelay:F3}s");
+                                DalamudApi.ShowNotification($"Ping offset synchronized ({cfg.HeartbeatStartDelay:F3}s)", NotificationType.Success, 5000);
+                            }
+                            else
+                            {
+                                DalamudApi.ShowNotification("Failed to read ping", NotificationType.Error, 5000);
+                            }
+                        });
+                    }
+
+                    bool armed = _plugin.EnsembleManager.HeartbeatSyncArmed;
+                    if (armed)
+                    {
+                        ImGui.Spacing();
+                        ImGui.TextColored(Style.Colors.GrassGreen, "  ARMED - waiting for heartbeat...");
+                        ImGui.SameLine();
+                        if (ImUi.ButtonStyled("Disarm##DisarmHeartbeatSync", ImUiTone.Danger))
+                            _plugin.EnsembleManager.DisarmHeartbeatSync();
+                    }
+                    else
+                    {
+                        ImGui.Spacing();
+                        ImGui.Text("Listen To Character Name:");
+                        if (ImGui.InputText("##HeartbeatSyncListenToCharacterName", ref cfg.HeartbeatSyncListenToCharacterName))
+                        {
+                            _plugin.IpcProvider.SyncAllSettings();
+                        }
+                        ImGui.SameLine();
+                        if (ImUi.IconButton(FontAwesomeIcon.Crosshairs, $"##SetFromTargetName", "Set From Target"))
+                        {
+                            cfg.HeartbeatSyncListenToCharacterName = DalamudApi.ObjectTable.LocalPlayer?.TargetObject?.GetPlayerNameWorld() ?? string.Empty;
+                        }
+
+                        ImGui.Spacing();
+                        if (ImUi.ButtonStyled("Arm Heartbeat Sync##ArmHeartbeatSync", ImUiTone.Primary))
+                        {
+                            _plugin.EnsembleManager.ArmAndBroadcastHeartbeatSync();
+                        }
+                        ImUi.ToolTip("Arms all same-machine clients and in-party cross-machine clients.\nPlayers on other machines outside the party must click Arm on their own UI.");
+                    }
+                }
+            }
+
+            if (ImGui.Checkbox("Enable Ensemble PlayMode", ref cfg.EnableEnsemblePlayMode))
+            {
+                _plugin.IpcProvider.SyncAllSettings();
+            }
         }
-        if (ImGui.IsItemClicked(ImGuiMouseButton.Right))
-        {
-            cfg.EnsembleStopDelay = 3;
-            _plugin.IpcProvider.SyncAllSettings();
-        }
-        ImUi.ToolTip("Automatically stops the ensemble while the metronome is running.");
 
         ImGui.Spacing();
+
+        using (ImUi.Card(Language.setting_ensembe_title, FontAwesomeIcon.Users))
+        {
+            bool pmdWasOn = cfg.playOnMultipleDevices;
+            if (ImGui.Checkbox(Language.setting_ensemble_play_on_multiple_devices, ref cfg.playOnMultipleDevices))
+            {
+                if (pmdWasOn || cfg.playOnMultipleDevices)
+                    _plugin.ChatWatcher.SendPlayOnMultipleDevices(cfg.playOnMultipleDevices);
+            }
+            ImUi.HelpMarker("""
+            Choose this if your bards are spread between different devices.
+            Enables Party Chat Commands:
+                pmd => Toggle play on multiple devices
+                switchto [song index] => switch to song number
+                startensemble => start ensemble
+                stopensemble => stop ensemble
+
+                play => start solo play
+                stop => stop solo play
+                close => stop playing
+
+                speed [speed amount] => set playback speed
+                transpose [transpose amount] => transpose global by octaves
+                updateinstrument => update instrument
+                updatedefaultperformer => updatedefaultperformer
+
+                usechatplaylistsync =>use chat playlist sync, allow control playlist via chat
+                playlistmove [song index] [to position] => move
+                playlistremove [song index] => remove song from playlist
+                reloadplaylist => reload playlist
+
+                downloadsong [song url] => download song from xivmidi.com
+            """);
+
+            if (cfg.playOnMultipleDevices)
+            {
+                using (ImRaii.PushIndent())
+                {
+                    bool chatWasOn = cfg.useChatPlaylistSync;
+                    if (ImGui.Checkbox("Use party chat for playlist sync", ref cfg.useChatPlaylistSync))
+                    {
+                        if (chatWasOn || cfg.useChatPlaylistSync)
+                            _plugin.ChatWatcher.SendUseChatPlaylistSync(cfg.useChatPlaylistSync);
+                    }
+                    ImUi.HelpMarker("When this option is active, only the party leader can remove and reorder songs from the playlist, these options are blocked for other members.");
+
+                    ImGuiHelpers.ScaledDummy(0, 8);
+
+                    if (ImGui.Checkbox("Using File Sharing Services", ref cfg.usingFileSharingServices))
+                        _plugin.IpcProvider.SyncAllSettings();
+                    ImUi.ToolTip("Using File Sharing Services like Google Drive to sync songs and performer settings.");
+                }
+            }
+
+            if (ImGui.Checkbox(Language.setting_ensemble_ignore_default_performer, ref cfg.IgnoreDefaultPerformer))
+                _plugin.IpcProvider.SyncAllSettings();
+            ImUi.ToolTip("Ignores the default performer settings");
+
+            if (ImGui.Checkbox("Ignore JSON files", ref cfg.IgnoreJsonConfigFile))
+                _plugin.IpcProvider.SyncAllSettings();
+            ImUi.ToolTip("Allows testing track assignment rules without using the JSON files");
+
+            if (ImGui.Checkbox("Ignore JSON check", ref cfg.IgnoreJsonConfigFileCheck))
+                _plugin.IpcProvider.SyncAllSettings();
+            ImUi.ToolTip("Allows using JSON files that differ from the MIDI file (track order/name).");
+
+            if (ImGui.Checkbox("Unequip Instruments On Ensemble End", ref cfg.UnequipInstrumentsOnEnsembleEnd))
+                _plugin.IpcProvider.SyncAllSettings();
+
+            if (ImGui.Checkbox(Language.setting_ensemble_update_instrument_on_begin, ref cfg.UpdateInstrumentBeforeReadyCheck))
+            {
+                _plugin.IpcProvider.SyncAllSettings();
+            }
+            ImUi.ToolTip("Update instruments before start ensemble (Local bards only)");
+
+            if (cfg.UpdateInstrumentBeforeReadyCheck)
+            {
+                ImGui.SetNextItemWidth(ImGui.GetContentRegionAvail().X * 0.4f);
+                if (ImGui.DragInt("Pre-ready check delay (ms)##PreReadyCheckDelay", ref cfg.PreReadyCheckDelayMs, 1, 0, 3000))
+                {
+                    cfg.PreReadyCheckDelayMs = Math.Clamp(cfg.PreReadyCheckDelayMs, 0, 3000);
+                    _plugin.IpcProvider.SyncAllSettings();
+                }
+                if (ImGui.IsItemClicked(ImGuiMouseButton.Right))
+                {
+                    cfg.PreReadyCheckDelayMs = 500;
+                    _plugin.IpcProvider.SyncAllSettings();
+                }
+                ImUi.ToolTip("Delay between sending instrument update and triggering the ready check.");
+            }
+
+            ImGui.SetNextItemWidth(ImGui.GetContentRegionAvail().X * 0.4f);
+            if (ImGui.DragFloat("Ensemble Stop Delay##EnsembleStopDelay", ref cfg.EnsembleStopDelay, 1, 0, 10, "%.1fs"))
+            {
+                cfg.EnsembleStopDelay = Math.Clamp(cfg.EnsembleStopDelay, 0, 10);
+                _plugin.IpcProvider.SyncAllSettings();
+            }
+            if (ImGui.IsItemClicked(ImGuiMouseButton.Right))
+            {
+                cfg.EnsembleStopDelay = 3;
+                _plugin.IpcProvider.SyncAllSettings();
+            }
+            ImUi.ToolTip("Automatically stops the ensemble while the metronome is running.");
+
+            ImGui.Spacing();
+            ImGui.Spacing();
+
+            using (ImUi.Card("Auto Set Game Settings", FontAwesomeIcon.Cogs, style: ImUiCardStyle.Outlined))
+            {
+                if (ImGui.Checkbox("Auto set off AFK switching time", ref cfg.AutoSetOffAFKSwitchingTime))
+                {
+                    _plugin.IpcProvider.SyncAllSettings();
+                }
+                ImUi.ToolTip("Disable afk switching time while in performance mode");
+
+                if (ImGui.Checkbox("Auto set FPS to 60", ref cfg.AutoSetFps))
+                {
+                    _plugin.IpcProvider.SyncAllSettings();
+                }
+                ImUi.ToolTip("Set FPS to 60 during perfomance mode, restoring the original setting afterward");
+
+                if (ImGui.Checkbox("Auto set limit FPS when inactive", ref cfg.AutoSetLimitFpsWhenInactive))
+                {
+                    _plugin.IpcProvider.SyncAllSettings();
+                }
+                ImUi.ToolTip("Enable/disable inactive FPS limiting during performance mode, restoring the original setting afterward");
+
+                if (ImGui.Checkbox("Auto set display object limit", ref cfg.AutoSetDisplayObjectLimit))
+                {
+                    _plugin.IpcProvider.SyncAllSettings();
+                }
+                ImUi.ToolTip("Set display object limit to minimun during performance mode, restoring the original setting afterward");
+            }
+
+            ImGui.AlignTextToFramePadding();
+            ImGui.SetNextItemWidth(200 * ImGuiHelpers.GlobalScale);
+            ImGui.Text(Language.setting_ensemble_compensation_mode);
+            if (ImUi.EnumCombo("##CompensationMode", ref cfg.CompensationMode, labelsOverride: _compensationModeLabels))
+                _plugin.IpcProvider.SyncAllSettings();
+            ImUi.HelpMarker("""
+              Ensemble instrument compensation mode selection:
+
+              None:
+              No instrument delay compensation for instruments is performed during ensemble mode.
+
+              Manual:
+              Allows you to adjust the delay compensation value for each instrument.
+
+              Default:
+              New default instrument delay compensation mode, with different compensation times for notes of different pitches.
+              """);
+
+            ImGui.SameLine();
+            using (ImRaii.Disabled(cfg.CompensationMode != CompensationModes.ByInstrument))
+            {
+                if (ImUi.IconButton(FontAwesomeIcon.SlidersH, "##InstrumentCompensations", "Instrument Compensations"))
+                    _plugin.Windows.Toggle<InstrumentCompensationWindow>();
+            }
+        }
         ImGui.Spacing();
-
-        using (ImUi.GroupPanel("Auto Set Game Settings"))
-        {
-            if (ImGui.Checkbox("Auto set off AFK switching time", ref cfg.AutoSetOffAFKSwitchingTime))
-            {
-                _plugin.IpcProvider.SyncAllSettings();
-            }
-            ImUi.ToolTip("Disable afk switching time while in performance mode");
-
-            if (ImGui.Checkbox("Auto set FPS to 60", ref cfg.AutoSetFps))
-            {
-                _plugin.IpcProvider.SyncAllSettings();
-            }
-            ImUi.ToolTip("Set FPS to 60 during perfomance mode, restoring the original setting afterward");
-
-            if (ImGui.Checkbox("Auto set limit FPS when inactive", ref cfg.AutoSetLimitFpsWhenInactive))
-            {
-                _plugin.IpcProvider.SyncAllSettings();
-            }
-            ImUi.ToolTip("Enable/disable inactive FPS limiting during performance mode, restoring the original setting afterward");
-
-            if (ImGui.Checkbox("Auto set display object limit", ref cfg.AutoSetDisplayObjectLimit))
-            {
-                _plugin.IpcProvider.SyncAllSettings();
-            }
-            ImUi.ToolTip("Set display object limit to minimun during performance mode, restoring the original setting afterward");
-        }
-
-        ImGui.AlignTextToFramePadding();
-        ImGui.SetNextItemWidth(200 * ImGuiHelpers.GlobalScale);
-        ImGui.Text(Language.setting_ensemble_compensation_mode);
-        if (ImUi.EnumCombo("##CompensationMode", ref cfg.CompensationMode, labelsOverride: _compensationModeLabels))
-            _plugin.IpcProvider.SyncAllSettings();
-        ImUi.HelpMarker("""
-          Ensemble instrument compensation mode selection:
-
-          None:
-          No instrument delay compensation for instruments is performed during ensemble mode.
-
-          Manual:
-          Allows you to adjust the delay compensation value for each instrument.
-
-          Default:
-          New default instrument delay compensation mode, with different compensation times for notes of different pitches.
-          """);
-
-        ImGui.SameLine();
-        using (ImRaii.Disabled(cfg.CompensationMode != CompensationModes.ByInstrument))
-        {
-            if (ImUi.IconButton(FontAwesomeIcon.SlidersH, "##InstrumentCompensations", "Instrument Compensations"))
-                _plugin.Windows.Toggle<InstrumentCompensationWindow>();
-        }
-
-        ImGuiHelpers.ScaledDummy(0, 12);
-
         DrawDefaultPerformerOptions();
-        ImGuiHelpers.ScaledDummy(0, 12);
+        ImGui.Spacing();
         DrawDefaultPlaylistOptions();
-        ImGuiHelpers.ScaledDummy(0, 12);
+        ImGui.Spacing();
         DrawTrackAssignmentGlobalSettings();
-        ImGuiHelpers.ScaledDummy(0, 12);
+        ImGui.Spacing();
         DrawEnsembleMembersSettings();
     }
 
     private void DrawDefaultPerformerOptions()
     {
-        if (!ImGui.CollapsingHeader(Language.setting_ensemble_default_performer, ImGuiTreeNodeFlags.NoAutoOpenOnLog)) return;
+        using var card = ImUi.CollapsibleCard(Language.setting_ensemble_default_performer, FontAwesomeIcon.UserCog, defaultOpen: false);
+        if (!card.Open) return;
 
         ImGui.Spacing();
         using (ImRaii.PushIndent())
@@ -418,7 +419,8 @@ public sealed class EnsembleSettingsWidget : Widget
 
     private void DrawDefaultPlaylistOptions()
     {
-        if (!ImGui.CollapsingHeader("Playlist", ImGuiTreeNodeFlags.NoAutoOpenOnLog)) return;
+        using var card = ImUi.CollapsibleCard("Playlist", FontAwesomeIcon.List, defaultOpen: false);
+        if (!card.Open) return;
 
         ImGui.Spacing();
         using (ImRaii.PushIndent())
@@ -505,7 +507,8 @@ public sealed class EnsembleSettingsWidget : Widget
 
     private void DrawTrackAssignmentGlobalSettings()
     {
-        if (!ImGui.CollapsingHeader("Global Track Assignment Rules", ImGuiTreeNodeFlags.NoAutoOpenOnLog)) return;
+        using var card = ImUi.CollapsibleCard("Global Track Assignment Rules", FontAwesomeIcon.Random, defaultOpen: false);
+        if (!card.Open) return;
         using (ImRaii.PushIndent())
         {
             var cfg = _plugin.Config;
@@ -563,7 +566,8 @@ public sealed class EnsembleSettingsWidget : Widget
 
     private void DrawEnsembleMembersSettings()
     {
-        if (!ImGui.CollapsingHeader(Language.setting_ensemble_party_members, ImGuiTreeNodeFlags.NoAutoOpenOnLog)) return;
+        using var card = ImUi.CollapsibleCard(Language.setting_ensemble_party_members, FontAwesomeIcon.Users, defaultOpen: false);
+        if (!card.Open) return;
 
         using (ImRaii.PushIndent())
         {

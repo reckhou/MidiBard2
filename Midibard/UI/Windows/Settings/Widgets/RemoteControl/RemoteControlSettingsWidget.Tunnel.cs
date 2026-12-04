@@ -1,4 +1,5 @@
 using Dalamud.Bindings.ImGui;
+using Dalamud.Interface;
 using Dalamud.Interface.Utility.Raii;
 
 using MidiBard.Resources;
@@ -40,8 +41,8 @@ public sealed partial class RemoteControlSettingsWidget
     // Tunnel command: set once, so it sits in its own collapsed section.
     private void DrawTunnelSection(Configuration cfg)
     {
-        if (!ImGui.CollapsingHeader(Language.setting_tunnel_title + " settings##RemoteTunnelHeader"))
-            return;
+        using var card = ImUi.CollapsibleCard(Language.setting_tunnel_title + " settings##RemoteTunnelHeader", FontAwesomeIcon.NetworkWired, defaultOpen: false);
+        if (!card.Open) return;
 
         ImGui.Text(Language.setting_tunnel_command_label);
         ImUi.HelpMarker(Language.setting_tunnel_command_tooltip);

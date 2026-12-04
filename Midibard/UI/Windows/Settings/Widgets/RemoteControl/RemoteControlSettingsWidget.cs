@@ -44,16 +44,19 @@ public sealed partial class RemoteControlSettingsWidget : Widget
         SyncServerSubscription();
 
         DrawServerSection(cfg);
+        ImGui.Spacing();
         DrawTunnelSection(cfg);
+        ImGui.Spacing();
         DrawSongRequestsSection(cfg);
+        ImGui.Spacing();
         DrawConnectedClientsSection(cfg);
     }
 
     // Server: toggles, port, token and every URL the server exposes
     private void DrawServerSection(Configuration cfg)
     {
-        if (!ImGui.CollapsingHeader("Server##RemoteServerHeader", ImGuiTreeNodeFlags.DefaultOpen))
-            return;
+        using var card = ImUi.CollapsibleCard("Server##RemoteServerHeader", FontAwesomeIcon.Server, defaultOpen: true);
+        if (!card.Open) return;
 
         var plugin = _plugin;
 
@@ -123,8 +126,8 @@ public sealed partial class RemoteControlSettingsWidget : Widget
     private void DrawConnectedClientsSection(Configuration cfg)
     {
         var sessions = _cachedSessions;
-        if (!ImGui.CollapsingHeader($"Connected Clients ({sessions.Count})###RemoteClientsHeader"))
-            return;
+        using var card = ImUi.CollapsibleCard($"Connected Clients ({sessions.Count})###RemoteClientsHeader", FontAwesomeIcon.Users, defaultOpen: false);
+        if (!card.Open) return;
 
         if (!cfg.RemoteControlEnabled)
         {

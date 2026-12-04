@@ -19,7 +19,7 @@ public class DebugWindow : ThemedWindow
     private string _searchString = string.Empty;
     private readonly List<WidgetEntry> _searchResults = new();
 
-    private readonly WidgetManager _widgetManager = new();
+    private readonly WidgetManager _widgetManager = new(nameof(DebugWindow));
 
     public DebugWindow(Plugin plugin) : base($"{Plugin.Name} Debug###DebugWindow")
     {

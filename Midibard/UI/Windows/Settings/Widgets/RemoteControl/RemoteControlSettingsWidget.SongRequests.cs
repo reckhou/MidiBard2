@@ -19,8 +19,8 @@ public sealed partial class RemoteControlSettingsWidget
         var pending = plugin.SongRequests.Queue.Count;
 
         var header = pending > 0 ? $"Song Requests ({pending} in queue)" : "Song Requests";
-        if (!ImGui.CollapsingHeader(header + "###RemoteSongRequestsHeader"))
-            return;
+        using var card = ImUi.CollapsibleCard(header + "###RemoteSongRequestsHeader", FontAwesomeIcon.Inbox, defaultOpen: false);
+        if (!card.Open) return;
 
         if (!cfg.RemoteControlEnabled)
             ImGui.TextDisabled(EnableServerFirstHint);

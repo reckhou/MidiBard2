@@ -33,31 +33,27 @@ public sealed class AppearanceSettingsWidget : Widget
         EnsureLabelsValid();
         var cfg = _plugin.Config;
 
-        DrawAccentColors(cfg);
+        using (ImUi.Card(Language.setting_appearance_ui_color, FontAwesomeIcon.Palette))
+            DrawAccentColors(cfg);
 
         ImGui.Spacing();
-        ImGui.Separator();
-        ImGui.Spacing();
 
-        ImGui.Text(Language.setting_appearance_theme);
-        ImGui.Spacing();
-        _themeEditor.DrawSelector();
+        using (ImUi.Card("Window", FontAwesomeIcon.WindowMaximize))
+            DrawWindowOptions(cfg);
 
         ImGui.Spacing();
-        ImGui.Separator();
-        ImGui.Spacing();
 
-        DrawWindowOptions(cfg);
-
-        ImGui.Spacing();
-        _themeEditor.DrawEditor();
+        using (ImUi.Card(Language.setting_appearance_theme, FontAwesomeIcon.PaintBrush))
+        {
+            _themeEditor.DrawSelector();
+            ImGui.Spacing();
+            _themeEditor.DrawEditor();
+        }
     }
 
     // Accent / UI colours
     private void DrawAccentColors(Configuration cfg)
     {
-        ImGui.Text(Language.setting_appearance_ui_color);
-        ImGui.Spacing();
         ImGui.ColorEdit4("##ThemeColor", ref cfg.themeColor,
             ImGuiColorEditFlags.AlphaPreview | ImGuiColorEditFlags.AlphaBar);
         ImGui.SameLine();

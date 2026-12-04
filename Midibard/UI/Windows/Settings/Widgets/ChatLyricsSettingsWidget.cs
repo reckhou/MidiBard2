@@ -23,16 +23,15 @@ public sealed class ChatLyricsSettingsWidget : Widget
     public override void Draw()
     {
         DrawPostSongOptions();
-        ImGuiHelpers.ScaledDummy(0, 12);
+        ImGui.Spacing();
         DrawLyricsOptions();
     }
 
     private void DrawPostSongOptions()
     {
-        if (ImGui.CollapsingHeader(Language.setting_chat_post_song_header, ImGuiTreeNodeFlags.NoAutoOpenOnLog))
+        using var card = ImUi.CollapsibleCard(Language.setting_chat_post_song_header, FontAwesomeIcon.Share);
+        if (card.Open)
         {
-            ImGui.Spacing();
-            ImGui.Indent();
 
             if (ImGui.Checkbox(Language.setting_chat_auto_send_song_name, ref _plugin.Config.PostSong.Enabled))
                 _plugin.IpcProvider.SyncAllSettings();
@@ -124,7 +123,6 @@ public sealed class ChatLyricsSettingsWidget : Widget
             """);
 
             ImGui.Spacing();
-            ImGui.Unindent();
         }
     }
 
@@ -258,10 +256,9 @@ public sealed class ChatLyricsSettingsWidget : Widget
 
     private void DrawLyricsOptions()
     {
-        if (ImGui.CollapsingHeader(Language.setting_chat_lyrics_header, ImGuiTreeNodeFlags.NoAutoOpenOnLog))
+        using var card = ImUi.CollapsibleCard(Language.setting_chat_lyrics_header, FontAwesomeIcon.Microphone);
+        if (card.Open)
         {
-            ImGui.Spacing();
-            ImGui.Indent();
 
             if (ImGui.Checkbox(Language.setting_chat_play_lyrics, ref _plugin.Config.playLyrics))
                 _plugin.IpcProvider.SyncAllSettings();
@@ -282,7 +279,6 @@ public sealed class ChatLyricsSettingsWidget : Widget
             if (OutputChannelCombo.Draw("##chatLyricsLyricsChatTarget", ref _plugin.Config.LyricsChatTarget))
                 _plugin.IpcProvider.SyncAllSettings();
 
-            ImGui.Unindent();
         }
     }
 }

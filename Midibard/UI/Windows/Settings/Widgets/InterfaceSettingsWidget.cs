@@ -21,98 +21,90 @@ public sealed class InterfaceSettingsWidget : Widget
     {
         var cfg = _plugin.Config;
 
-        // Main window info
-        if (ImGui.Checkbox(Language.setting_interface_show_now_playing, ref cfg.showNowPlayingInfo))
-            _plugin.IpcProvider.SyncAllSettings();
-        ImUi.ToolTip(Language.setting_interface_show_now_playing);
-
-        if (ImGui.Checkbox(Language.setting_interface_hide_player_info, ref cfg.hidePlayerInformationFromUi))
-            _plugin.IpcProvider.SyncAllSettings();
-        ImUi.ToolTip(Language.setting_interface_hide_player_info);
-
-        if (ImGui.Checkbox(Language.setting_general_show_server_bar_icon, ref cfg.ShowServerBarIcon))
+        using (ImUi.Card("Main Window", FontAwesomeIcon.WindowMaximize))
         {
-            _plugin.IpcProvider.SyncAllSettings();
-            _plugin.ServerBarProvider.Update();
+            if (ImGui.Checkbox(Language.setting_interface_show_now_playing, ref cfg.showNowPlayingInfo))
+                _plugin.IpcProvider.SyncAllSettings();
+            ImUi.ToolTip(Language.setting_interface_show_now_playing);
+
+            if (ImGui.Checkbox(Language.setting_interface_hide_player_info, ref cfg.hidePlayerInformationFromUi))
+                _plugin.IpcProvider.SyncAllSettings();
+            ImUi.ToolTip(Language.setting_interface_hide_player_info);
+
+            if (ImGui.Checkbox(Language.setting_general_show_server_bar_icon, ref cfg.ShowServerBarIcon))
+            {
+                _plugin.IpcProvider.SyncAllSettings();
+                _plugin.ServerBarProvider.Update();
+            }
         }
 
         ImGui.Spacing();
-        ImGui.Separator();
-        ImGui.Spacing();
 
-        // Show / hide elements
-        ImGui.Text(Language.setting_interface_show_hide_elements);
-        ImGui.Spacing();
+        using (ImUi.Card(Language.setting_interface_show_hide_elements, FontAwesomeIcon.Eye))
+        {
 
-        if (ImGui.Checkbox(Language.setting_perf_track_selection, ref cfg.ShowTrackSelection))
-            _plugin.IpcProvider.SyncAllSettings();
+            if (ImGui.Checkbox(Language.setting_perf_track_selection, ref cfg.ShowTrackSelection))
+                _plugin.IpcProvider.SyncAllSettings();
 
-        if (ImGui.Checkbox(Language.setting_perf_auto_align_midi, ref cfg.UiShowAutoAlignMidi))
-            _plugin.IpcProvider.SyncAllSettings();
+            if (ImGui.Checkbox(Language.setting_perf_auto_align_midi, ref cfg.UiShowAutoAlignMidi))
+                _plugin.IpcProvider.SyncAllSettings();
 
-        if (ImGui.Checkbox(Language.setting_perf_auto_adapt_notes, ref cfg.UiShowAdaptNotesOOR))
-            _plugin.IpcProvider.SyncAllSettings();
+            if (ImGui.Checkbox(Language.setting_perf_auto_adapt_notes, ref cfg.UiShowAdaptNotesOOR))
+                _plugin.IpcProvider.SyncAllSettings();
 
-        if (ImGui.Checkbox(Language.setting_perf_tone_mode, ref cfg.UiShowGuitarToneMode))
-            _plugin.IpcProvider.SyncAllSettings();
+            if (ImGui.Checkbox(Language.setting_perf_tone_mode, ref cfg.UiShowGuitarToneMode))
+                _plugin.IpcProvider.SyncAllSettings();
 
-        if (ImGui.Checkbox(Language.setting_perf_play_speed, ref cfg.UiShowPlaySpeed))
-            _plugin.IpcProvider.SyncAllSettings();
+            if (ImGui.Checkbox(Language.setting_perf_play_speed, ref cfg.UiShowPlaySpeed))
+                _plugin.IpcProvider.SyncAllSettings();
 
-        if (ImGui.Checkbox(Language.setting_perf_global_transpose, ref cfg.UiShowTransposeGlobal))
-            _plugin.IpcProvider.SyncAllSettings();
+            if (ImGui.Checkbox(Language.setting_perf_global_transpose, ref cfg.UiShowTransposeGlobal))
+                _plugin.IpcProvider.SyncAllSettings();
 
-        if (ImGui.Checkbox(Language.setting_perf_ads_links, ref cfg.UiShowAdsLinks))
-            _plugin.IpcProvider.SyncAllSettings();
+            if (ImGui.Checkbox(Language.setting_perf_ads_links, ref cfg.UiShowAdsLinks))
+                _plugin.IpcProvider.SyncAllSettings();
 
-        if (ImGui.Checkbox(Language.setting_perf_ensemble_panel, ref cfg.UiShowEnsemblePanel))
-            _plugin.IpcProvider.SyncAllSettings();
+            if (ImGui.Checkbox(Language.setting_perf_ensemble_panel, ref cfg.UiShowEnsemblePanel))
+                _plugin.IpcProvider.SyncAllSettings();
 
-        if (ImGui.Checkbox(Language.setting_perf_ensemble_start_mode, ref cfg.PlayButtonShowEnsembleStart))
-            _plugin.IpcProvider.SyncAllSettings();
+            if (ImGui.Checkbox(Language.setting_perf_ensemble_start_mode, ref cfg.PlayButtonShowEnsembleStart))
+                _plugin.IpcProvider.SyncAllSettings();
+        }
 
         ImGui.Spacing();
-        ImGui.Separator();
+
+        using (ImUi.Card("Lists", FontAwesomeIcon.ListOl))
+        {
+
+            ImGui.Text(Language.setting_perf_playlist_rows);
+            ImGui.SetNextItemWidth(ImGui.GetFrameHeight() * 4f);
+            if (ImUi.InputIntWithReset("##PlaylistMaxRows", ref cfg.PlaylistMaxVisibleRows, 1, () => 15))
+                cfg.PlaylistMaxVisibleRows = Math.Clamp(cfg.PlaylistMaxVisibleRows, 1, 20);
+            ImUi.ToolTip(Language.setting_perf_playlist_rows_tooltip);
+
+            ImGui.Text(Language.setting_perf_track_selection_rows);
+            ImGui.SetNextItemWidth(ImGui.GetFrameHeight() * 4f);
+            if (ImUi.InputIntWithReset("##TrackMaxRows", ref cfg.TrackSelectionMaxVisibleRows, 1, () => 8))
+                cfg.TrackSelectionMaxVisibleRows = Math.Clamp(cfg.TrackSelectionMaxVisibleRows, 1, 20);
+            ImUi.ToolTip(Language.setting_perf_track_selection_rows_tooltip);
+        }
+
         ImGui.Spacing();
 
-        // Row counts
-        ImGui.Text(Language.setting_perf_playlist_rows);
-        ImGui.SetNextItemWidth(ImGui.GetFrameHeight() * 4f);
-        if (ImUi.InputIntWithReset("##PlaylistMaxRows", ref cfg.PlaylistMaxVisibleRows, 1, () => 15))
-            cfg.PlaylistMaxVisibleRows = Math.Clamp(cfg.PlaylistMaxVisibleRows, 1, 20);
-        ImUi.ToolTip(Language.setting_perf_playlist_rows_tooltip);
-
-        ImGui.Text(Language.setting_perf_track_selection_rows);
-        ImGui.SetNextItemWidth(ImGui.GetFrameHeight() * 4f);
-        if (ImUi.InputIntWithReset("##TrackMaxRows", ref cfg.TrackSelectionMaxVisibleRows, 1, () => 8))
-            cfg.TrackSelectionMaxVisibleRows = Math.Clamp(cfg.TrackSelectionMaxVisibleRows, 1, 20);
-        ImUi.ToolTip(Language.setting_perf_track_selection_rows_tooltip);
-
-        ImGui.Spacing();
-        ImGui.Separator();
-        ImGui.Spacing();
-
-        // Pinned import folders
         DrawPinnedImportFolders();
     }
 
     private void DrawPinnedImportFolders()
     {
-        if (!ImGui.CollapsingHeader(Language.setting_interface_pinned_import_folders, ImGuiTreeNodeFlags.NoAutoOpenOnLog)) return;
+        using var card = ImUi.CollapsibleCard(Language.setting_interface_pinned_import_folders, FontAwesomeIcon.Thumbtack,
+            defaultOpen: false, badge: _plugin.Config.PinnedImportFolders.Count.ToString());
+        if (!card.Open) return;
 
-        using (ImRaii.PushIndent())
         {
-            ImGui.Spacing();
-            ImGui.Spacing();
-
             if (ImUi.IconButtonStyled(FontAwesomeIcon.Plus, ImUiTone.Primary, "##BtnAddPinnedFolder", Language.common_action_add_folder))
                 AddPinnedFolderDialog();
             ImUi.HelpMarker(Language.setting_perf_pinned_folder_tooltip);
 
-            ImGui.Spacing();
-            ImGui.Spacing();
-            ImGui.Spacing();
-            ImGui.Separator();
             ImGui.Spacing();
 
             var cfg = _plugin.Config;
