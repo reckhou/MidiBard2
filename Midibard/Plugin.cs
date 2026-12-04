@@ -65,7 +65,7 @@ public class Plugin : IDalamudPlugin
     internal OnlineLibraryService OnlineLibrary { get; }
 
     // Database
-    private static LiteDbContext? Database { get; set; }
+    internal static LiteDbContext? Database { get; private set; }
     internal PlaylistManager PlaylistManager { get; private set; }
 
     // private int configSaverTick;

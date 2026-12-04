@@ -1410,4 +1410,161 @@ Otherwise uses MAX+1.</value>
     <data name="songs_counter_format" xml:space="preserve">
         <value>Songs: {0}/{1} - Duration {2}</value>
     </data>
+    <data name="backup_folder_label" xml:space="preserve">
+        <value>Backup folder:</value>
+    </data>
+    <data name="backup_pick_folder" xml:space="preserve">
+        <value>Pick backup folder (existing backups are moved along)</value>
+    </data>
+    <data name="backup_auto_on_startup" xml:space="preserve">
+        <value>Auto backup on startup</value>
+    </data>
+    <data name="backup_auto_on_startup_tooltip" xml:space="preserve">
+        <value>Creates a backup when the plugin loads. Skipped when the database has not changed since the latest backup.</value>
+    </data>
+    <data name="backup_max_count_label" xml:space="preserve">
+        <value>Keep newest:</value>
+    </data>
+    <data name="backup_daily_days_label" xml:space="preserve">
+        <value>plus one per day for (days):</value>
+    </data>
+    <data name="backup_retention_tooltip" xml:space="preserve">
+        <value>Cleanup keeps the newest backups, plus the newest backup of each of the last N days (0 = off).
+Pinned backups are never removed. The last 3 pre-restore snapshots are kept separately.</value>
+    </data>
+    <data name="backup_cleanup_pending" xml:space="preserve">
+        <value>{0} backup(s) will be removed by cleanup.</value>
+    </data>
+    <data name="backup_cleanup_apply" xml:space="preserve">
+        <value>Clean up now</value>
+    </data>
+    <data name="backup_create" xml:space="preserve">
+        <value>Create backup</value>
+    </data>
+    <data name="backup_import" xml:space="preserve">
+        <value>Restore from file...</value>
+    </data>
+    <data name="backup_import_tooltip" xml:space="preserve">
+        <value>Restore a MidiBard database file from any folder. The file is validated first.</value>
+    </data>
+    <data name="backup_refresh" xml:space="preserve">
+        <value>Refresh</value>
+    </data>
+    <data name="backup_list_title" xml:space="preserve">
+        <value>Backups ({0})</value>
+    </data>
+    <data name="backup_none" xml:space="preserve">
+        <value>No backups found.</value>
+    </data>
+    <data name="backup_col_date" xml:space="preserve">
+        <value>Date</value>
+    </data>
+    <data name="backup_col_type" xml:space="preserve">
+        <value>Type</value>
+    </data>
+    <data name="backup_col_size" xml:space="preserve">
+        <value>Size</value>
+    </data>
+    <data name="backup_kind_manual" xml:space="preserve">
+        <value>Manual</value>
+    </data>
+    <data name="backup_kind_startup" xml:space="preserve">
+        <value>Startup</value>
+    </data>
+    <data name="backup_kind_prerestore" xml:space="preserve">
+        <value>Pre-restore</value>
+    </data>
+    <data name="backup_kind_legacy" xml:space="preserve">
+        <value>Backup</value>
+    </data>
+    <data name="backup_pin" xml:space="preserve">
+        <value>Pin (never removed by cleanup)</value>
+    </data>
+    <data name="backup_unpin" xml:space="preserve">
+        <value>Unpin</value>
+    </data>
+    <data name="backup_restore" xml:space="preserve">
+        <value>Restore</value>
+    </data>
+    <data name="backup_current_db" xml:space="preserve">
+        <value>Current database</value>
+    </data>
+    <data name="backup_selected" xml:space="preserve">
+        <value>Selected backup</value>
+    </data>
+    <data name="backup_select_hint" xml:space="preserve">
+        <value>Select a backup to see its content.</value>
+    </data>
+    <data name="backup_reading" xml:space="preserve">
+        <value>Reading...</value>
+    </data>
+    <data name="backup_summary_format" xml:space="preserve">
+        <value>Playlists: {0}   Songs: {1}   Tags: {2}</value>
+    </data>
+    <data name="backup_restore_title" xml:space="preserve">
+        <value>Restore backup?</value>
+    </data>
+    <data name="backup_restore_warning" xml:space="preserve">
+        <value>This replaces the current database.</value>
+    </data>
+    <data name="backup_restore_undo_hint" xml:space="preserve">
+        <value>A pre-restore snapshot of the current database is saved first, so this can be undone.</value>
+    </data>
+    <data name="backup_restore_clients_hint" xml:space="preserve">
+        <value>All connected clients will be briefly disconnected.</value>
+    </data>
+    <data name="backup_progress_disconnecting" xml:space="preserve">
+        <value>Disconnecting clients...</value>
+    </data>
+    <data name="backup_progress_creating" xml:space="preserve">
+        <value>Creating backup...</value>
+    </data>
+    <data name="backup_progress_restoring" xml:space="preserve">
+        <value>Restoring backup...</value>
+    </data>
+    <data name="backup_progress_reconnecting" xml:space="preserve">
+        <value>Reconnecting...</value>
+    </data>
+    <data name="backup_msg_created" xml:space="preserve">
+        <value>Backup created: {0}</value>
+    </data>
+    <data name="backup_msg_restored" xml:space="preserve">
+        <value>Restored {0}. Previous database saved as {1}.</value>
+    </data>
+    <data name="backup_msg_restored_no_snapshot" xml:space="preserve">
+        <value>Restored {0}.</value>
+    </data>
+    <data name="backup_msg_failed" xml:space="preserve">
+        <value>Operation failed. Check the log for details.</value>
+    </data>
+    <data name="backup_msg_deleted" xml:space="preserve">
+        <value>Deleted {0}.</value>
+    </data>
+    <data name="backup_msg_moved" xml:space="preserve">
+        <value>Moved {0} backup(s) to the new folder.</value>
+    </data>
+    <data name="backup_msg_file_not_found" xml:space="preserve">
+        <value>Backup file not found.</value>
+    </data>
+    <data name="backup_msg_db_not_found" xml:space="preserve">
+        <value>Database file not found.</value>
+    </data>
+    <data name="backup_dialog_pick_folder" xml:space="preserve">
+        <value>Select Backup Folder</value>
+    </data>
+    <data name="backup_dialog_import" xml:space="preserve">
+        <value>Select MidiBard database</value>
+    </data>
+    <data name="backup_time_just_now" xml:space="preserve">
+        <value>just now</value>
+    </data>
+    <data name="backup_time_minutes" xml:space="preserve">
+        <value>{0} min ago</value>
+    </data>
+    <data name="backup_time_hours" xml:space="preserve">
+        <value>{0} h ago</value>
+    </data>
+    <data name="backup_time_days" xml:space="preserve">
+        <value>{0} d ago</value>
+    </data>
 </root>

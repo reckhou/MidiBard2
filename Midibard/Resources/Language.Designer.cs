@@ -2478,4 +2478,160 @@ internal class Language
 
     internal static string setting_tunnel_status_error
     { get { return ResourceManager.GetString("setting_tunnel_status_error", resourceCulture); } }
+
+    internal static string backup_folder_label
+    { get { return ResourceManager.GetString("backup_folder_label", resourceCulture); } }
+
+    internal static string backup_pick_folder
+    { get { return ResourceManager.GetString("backup_pick_folder", resourceCulture); } }
+
+    internal static string backup_auto_on_startup
+    { get { return ResourceManager.GetString("backup_auto_on_startup", resourceCulture); } }
+
+    internal static string backup_auto_on_startup_tooltip
+    { get { return ResourceManager.GetString("backup_auto_on_startup_tooltip", resourceCulture); } }
+
+    internal static string backup_max_count_label
+    { get { return ResourceManager.GetString("backup_max_count_label", resourceCulture); } }
+
+    internal static string backup_daily_days_label
+    { get { return ResourceManager.GetString("backup_daily_days_label", resourceCulture); } }
+
+    internal static string backup_retention_tooltip
+    { get { return ResourceManager.GetString("backup_retention_tooltip", resourceCulture); } }
+
+    internal static string backup_cleanup_pending
+    { get { return ResourceManager.GetString("backup_cleanup_pending", resourceCulture); } }
+
+    internal static string backup_cleanup_apply
+    { get { return ResourceManager.GetString("backup_cleanup_apply", resourceCulture); } }
+
+    internal static string backup_create
+    { get { return ResourceManager.GetString("backup_create", resourceCulture); } }
+
+    internal static string backup_import
+    { get { return ResourceManager.GetString("backup_import", resourceCulture); } }
+
+    internal static string backup_import_tooltip
+    { get { return ResourceManager.GetString("backup_import_tooltip", resourceCulture); } }
+
+    internal static string backup_refresh
+    { get { return ResourceManager.GetString("backup_refresh", resourceCulture); } }
+
+    internal static string backup_list_title
+    { get { return ResourceManager.GetString("backup_list_title", resourceCulture); } }
+
+    internal static string backup_none
+    { get { return ResourceManager.GetString("backup_none", resourceCulture); } }
+
+    internal static string backup_col_date
+    { get { return ResourceManager.GetString("backup_col_date", resourceCulture); } }
+
+    internal static string backup_col_type
+    { get { return ResourceManager.GetString("backup_col_type", resourceCulture); } }
+
+    internal static string backup_col_size
+    { get { return ResourceManager.GetString("backup_col_size", resourceCulture); } }
+
+    internal static string backup_kind_manual
+    { get { return ResourceManager.GetString("backup_kind_manual", resourceCulture); } }
+
+    internal static string backup_kind_startup
+    { get { return ResourceManager.GetString("backup_kind_startup", resourceCulture); } }
+
+    internal static string backup_kind_prerestore
+    { get { return ResourceManager.GetString("backup_kind_prerestore", resourceCulture); } }
+
+    internal static string backup_kind_legacy
+    { get { return ResourceManager.GetString("backup_kind_legacy", resourceCulture); } }
+
+    internal static string backup_pin
+    { get { return ResourceManager.GetString("backup_pin", resourceCulture); } }
+
+    internal static string backup_unpin
+    { get { return ResourceManager.GetString("backup_unpin", resourceCulture); } }
+
+    internal static string backup_restore
+    { get { return ResourceManager.GetString("backup_restore", resourceCulture); } }
+
+    internal static string backup_current_db
+    { get { return ResourceManager.GetString("backup_current_db", resourceCulture); } }
+
+    internal static string backup_selected
+    { get { return ResourceManager.GetString("backup_selected", resourceCulture); } }
+
+    internal static string backup_select_hint
+    { get { return ResourceManager.GetString("backup_select_hint", resourceCulture); } }
+
+    internal static string backup_reading
+    { get { return ResourceManager.GetString("backup_reading", resourceCulture); } }
+
+    internal static string backup_summary_format
+    { get { return ResourceManager.GetString("backup_summary_format", resourceCulture); } }
+
+    internal static string backup_restore_title
+    { get { return ResourceManager.GetString("backup_restore_title", resourceCulture); } }
+
+    internal static string backup_restore_warning
+    { get { return ResourceManager.GetString("backup_restore_warning", resourceCulture); } }
+
+    internal static string backup_restore_undo_hint
+    { get { return ResourceManager.GetString("backup_restore_undo_hint", resourceCulture); } }
+
+    internal static string backup_restore_clients_hint
+    { get { return ResourceManager.GetString("backup_restore_clients_hint", resourceCulture); } }
+
+    internal static string backup_progress_disconnecting
+    { get { return ResourceManager.GetString("backup_progress_disconnecting", resourceCulture); } }
+
+    internal static string backup_progress_creating
+    { get { return ResourceManager.GetString("backup_progress_creating", resourceCulture); } }
+
+    internal static string backup_progress_restoring
+    { get { return ResourceManager.GetString("backup_progress_restoring", resourceCulture); } }
+
+    internal static string backup_progress_reconnecting
+    { get { return ResourceManager.GetString("backup_progress_reconnecting", resourceCulture); } }
+
+    internal static string backup_msg_created
+    { get { return ResourceManager.GetString("backup_msg_created", resourceCulture); } }
+
+    internal static string backup_msg_restored
+    { get { return ResourceManager.GetString("backup_msg_restored", resourceCulture); } }
+
+    internal static string backup_msg_restored_no_snapshot
+    { get { return ResourceManager.GetString("backup_msg_restored_no_snapshot", resourceCulture); } }
+
+    internal static string backup_msg_failed
+    { get { return ResourceManager.GetString("backup_msg_failed", resourceCulture); } }
+
+    internal static string backup_msg_deleted
+    { get { return ResourceManager.GetString("backup_msg_deleted", resourceCulture); } }
+
+    internal static string backup_msg_moved
+    { get { return ResourceManager.GetString("backup_msg_moved", resourceCulture); } }
+
+    internal static string backup_msg_file_not_found
+    { get { return ResourceManager.GetString("backup_msg_file_not_found", resourceCulture); } }
+
+    internal static string backup_msg_db_not_found
+    { get { return ResourceManager.GetString("backup_msg_db_not_found", resourceCulture); } }
+
+    internal static string backup_dialog_pick_folder
+    { get { return ResourceManager.GetString("backup_dialog_pick_folder", resourceCulture); } }
+
+    internal static string backup_dialog_import
+    { get { return ResourceManager.GetString("backup_dialog_import", resourceCulture); } }
+
+    internal static string backup_time_just_now
+    { get { return ResourceManager.GetString("backup_time_just_now", resourceCulture); } }
+
+    internal static string backup_time_minutes
+    { get { return ResourceManager.GetString("backup_time_minutes", resourceCulture); } }
+
+    internal static string backup_time_hours
+    { get { return ResourceManager.GetString("backup_time_hours", resourceCulture); } }
+
+    internal static string backup_time_days
+    { get { return ResourceManager.GetString("backup_time_days", resourceCulture); } }
 }

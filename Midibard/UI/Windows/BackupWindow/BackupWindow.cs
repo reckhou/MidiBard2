@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 
@@ -17,50 +18,89 @@ namespace MidiBard;
 
 public class BackupWindow : ThemedWindow
 {
+    private const string RestorePopupId = "##RestoreConfirmPopup";
+
     private Plugin Plugin { get; }
 
-    private List<FileInfo> _backupFiles = new();
-    private string _pendingRestorePath = string.Empty;
     private readonly ImGuiMessageDisplay _messageDisplay = new();
+    private List<BackupInfo> _backups = new();
+
+    // Long-running database operation (create / restore): disables the window meanwhile.
+    private volatile bool _busy;
+    private volatile string? _progress;
+
+    // Selection + content summaries
+    private string? _selectedPath;
+    private BackupSummary? _selectedSummary;
+    private string? _selectedError;
+    private bool _selectedLoading;
+    private BackupSummary? _currentSummary;
+
+    // Pending restore (from the list or from an imported file)
+    private string _pendingRestorePath = string.Empty;
+    private BackupSummary? _pendingRestoreSummary;
+    private bool _pendingRestoreIsExternal;
+    private volatile bool _openRestorePopup;
 
     public BackupWindow(Plugin plugin) : base($"{Plugin.Name} Backup###BackupWindow")
     {
         Plugin = plugin;
-        Size = ImGuiHelpers.ScaledVector2(500, 440);
+        Size = ImGuiHelpers.ScaledVector2(560, 520);
         SizeCondition = ImGuiCond.FirstUseEver;
         SizeConstraints = new WindowSizeConstraints
         {
-            MinimumSize = ImGuiHelpers.ScaledVector2(380, 300),
+            MinimumSize = ImGuiHelpers.ScaledVector2(440, 380),
         };
     }
 
     public override void OnOpen()
     {
         base.OnOpen();
-        LoadBackupList();
+        ReloadBackups();
+        RefreshCurrentSummary();
     }
 
     public override void Draw()
     {
         _messageDisplay.Draw();
 
-        DrawFolderSection();
-        ImGuiHelpers.ScaledDummy(0, 4);
-        ImGui.Separator();
-        ImGuiHelpers.ScaledDummy(0, 4);
+        var progress = _progress;
+        if (_busy && progress != null)
+            ImGui.TextColored(Style.Colors.Violet, progress);
 
-        DrawBackupControls();
-        ImGuiHelpers.ScaledDummy(0, 4);
-        ImGui.Separator();
-        ImGuiHelpers.ScaledDummy(0, 4);
+        using (ImRaii.Disabled(_busy))
+        {
+            DrawFolderSection();
+            ImGuiHelpers.ScaledDummy(0, 2);
+            ImGui.Separator();
+            ImGuiHelpers.ScaledDummy(0, 2);
 
-        DrawBackupList();
+            DrawRetentionSection();
+            ImGuiHelpers.ScaledDummy(0, 2);
+            ImGui.Separator();
+            ImGuiHelpers.ScaledDummy(0, 2);
+
+            DrawActions();
+            ImGuiHelpers.ScaledDummy(0, 2);
+
+            DrawBackupTable();
+            DrawDetails();
+        }
+
+        if (_openRestorePopup)
+        {
+            _openRestorePopup = false;
+            ImGui.OpenPopup(RestorePopupId);
+        }
+
+        DrawRestoreConfirmPopup();
     }
+
+    //  sections
 
     private void DrawFolderSection()
     {
-        ImGui.Text("Backup Folder:");
-        ImGuiHelpers.ScaledDummy(0, 2);
+        ImGui.Text(Language.backup_folder_label);
 
         float buttonWidth = Style.Dimensions.ButtonLarge.X * 2 + ImGui.GetStyle().ItemSpacing.X;
         ImGui.SetNextItemWidth(-buttonWidth - ImGui.GetStyle().ItemSpacing.X);
@@ -71,116 +111,335 @@ public class BackupWindow : ThemedWindow
         }
 
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Folder, "##BtnPickBackupFolder", "Pick backup folder", size: Style.Dimensions.ButtonLarge))
+        if (ImGuiUtil.IconButton(FontAwesomeIcon.Folder, "##BtnPickBackupFolder", Language.backup_pick_folder, size: Style.Dimensions.ButtonLarge))
             _ = PickFolderAsync();
 
         ImGui.SameLine();
         if (ImGuiUtil.IconButton(FontAwesomeIcon.FolderOpen, "##BtnOpenBackupFolder", Language.common_action_open_folder, size: Style.Dimensions.ButtonLarge))
             WindowsApi.OpenFolder(Plugin.Config.DefaultBackupFolder);
 
-        ImGuiHelpers.ScaledDummy(0, 2);
         var backupOnInit = Plugin.Config.BackupOnInit;
-        if (ImGui.Checkbox("Auto backup on startup##BackupOnInit", ref backupOnInit))
+        if (ImGui.Checkbox(Language.backup_auto_on_startup + "##BackupOnInit", ref backupOnInit))
         {
             Plugin.Config.BackupOnInit = backupOnInit;
             Plugin.IpcProvider.SyncAllSettings();
         }
+        ImGuiUtil.HelpMarker(Language.backup_auto_on_startup_tooltip);
     }
 
-    private void DrawBackupControls()
+    private void DrawRetentionSection()
     {
-        ImGui.Text("Max Backups:");
+        var cfg = Plugin.Config;
+
+        ImGui.AlignTextToFramePadding();
+        ImGui.Text(Language.backup_max_count_label);
         ImGui.SameLine();
         ImGui.SetNextItemWidth(ImGuiHelpers.GlobalScale * 80);
-        var maxCount = Plugin.Config.MaxBackupCount;
+        var maxCount = cfg.MaxBackupCount;
         if (ImGui.InputInt("##MaxBackupCount", ref maxCount, 1, 1, default, ImGuiInputTextFlags.AutoSelectAll))
         {
-            if (maxCount < 1) maxCount = 1;
-            Plugin.Config.MaxBackupCount = maxCount;
+            cfg.MaxBackupCount = Math.Max(1, maxCount);
             Plugin.IpcProvider.SyncAllSettings();
         }
 
         ImGui.SameLine();
-        if (ImGui.Button("Create Backup##CreateBackupBtn"))
-            _ = CreateBackupAsync();
+        ImGui.Text(Language.backup_daily_days_label);
+        ImGui.SameLine();
+        ImGui.SetNextItemWidth(ImGuiHelpers.GlobalScale * 80);
+        var days = cfg.BackupDailyRetentionDays;
+        if (ImGui.InputInt("##BackupDailyDays", ref days, 1, 1, default, ImGuiInputTextFlags.AutoSelectAll))
+        {
+            cfg.BackupDailyRetentionDays = Math.Clamp(days, 0, 365);
+            Plugin.IpcProvider.SyncAllSettings();
+        }
+        ImGuiUtil.HelpMarker(Language.backup_retention_tooltip);
+
+        // Cleanup is never applied while typing (lowering the count would delete immediately):
+        // show what would be removed and let the user apply it explicitly.
+        var pending = BackupRetentionPolicy.SelectForDeletion(
+            _backups, cfg.MaxBackupCount, cfg.BackupDailyRetentionDays, DateTime.Now).Count;
+        if (pending > 0)
+        {
+            ImGui.TextColored(Style.Colors.Orange, string.Format(Language.backup_cleanup_pending, pending));
+            ImGui.SameLine();
+            if (ImGui.SmallButton(Language.backup_cleanup_apply + "##BackupCleanupNow") && ImGui.GetIO().KeyCtrl)
+            {
+                BackupService.ApplyRetention(cfg.DefaultBackupFolder, cfg.MaxBackupCount, cfg.BackupDailyRetentionDays);
+                ReloadBackups();
+            }
+            ImGuiUtil.ToolTip(Language.common_tooltip_confirm);
+        }
     }
 
-    private void DrawBackupList()
+    private void DrawActions()
     {
-        ImGui.Text($"Backups ({_backupFiles.Count}):");
+        if (ImGui.Button(Language.backup_create + "##CreateBackupBtn"))
+            CreateBackup();
+
         ImGui.SameLine();
-        if (ImGuiUtil.SuccessIconButton(FontAwesomeIcon.Sync, "##RefreshBackupList", "Refresh"))
+        if (ImGui.Button(Language.backup_import + "##ImportBackupBtn"))
+            PickImportFile();
+        ImGuiUtil.ToolTip(Language.backup_import_tooltip);
+
+        ImGui.SameLine(ImGui.GetContentRegionAvail().X + ImGui.GetCursorPosX() - Style.Dimensions.ButtonLarge.X);
+        if (ImGuiUtil.SuccessIconButton(FontAwesomeIcon.Sync, "##RefreshBackupList", Language.backup_refresh))
         {
-            LoadBackupList();
+            ReloadBackups();
+            RefreshCurrentSummary();
+        }
+    }
+
+    private void DrawBackupTable()
+    {
+        ImGui.Text(string.Format(Language.backup_list_title, _backups.Count));
+
+        var detailsHeight = ImGui.GetTextLineHeightWithSpacing() * 4 + ImGui.GetStyle().WindowPadding.Y * 2;
+        using var child = ImRaii.Child("##BackupListScrollable", new Vector2(0, -detailsHeight), true);
+        if (!child) return;
+
+        if (_backups.Count == 0)
+        {
+            ImGui.TextDisabled(Language.backup_none);
+            return;
         }
 
-        ImGuiHelpers.ScaledDummy(0, 2);
+        const ImGuiTableFlags flags = ImGuiTableFlags.RowBg | ImGuiTableFlags.BordersInnerV | ImGuiTableFlags.SizingFixedFit;
+        using var table = ImRaii.Table("##BackupTable", 4, flags);
+        if (!table) return;
 
-        using (ImRaii.Child("##BackupListScrollable", new Vector2(0, -1), true))
+        var actionsWidth = (ImGui.GetFrameHeight() + ImGui.GetStyle().ItemSpacing.X) * 3;
+        ImGui.TableSetupColumn(Language.backup_col_date, ImGuiTableColumnFlags.WidthStretch);
+        ImGui.TableSetupColumn(Language.backup_col_type, ImGuiTableColumnFlags.WidthFixed);
+        ImGui.TableSetupColumn(Language.backup_col_size, ImGuiTableColumnFlags.WidthFixed);
+        ImGui.TableSetupColumn("##actions", ImGuiTableColumnFlags.WidthFixed, actionsWidth);
+        ImGui.TableHeadersRow();
+
+        foreach (var backup in _backups.ToList())
         {
-            if (_backupFiles.Count == 0)
-            {
-                ImGui.TextDisabled("No backups found.");
-            }
-            else
-            {
-                foreach (var file in _backupFiles)
-                {
-                    if (ImGui.Button($"Restore##RestoreBackup_{file.FullName}"))
-                    {
-                        _pendingRestorePath = file.FullName;
-                        ImGui.OpenPopup("##RestoreConfirmPopup");
-                    }
+            ImGui.TableNextRow();
+            using var id = ImRaii.PushId(backup.FullName);
 
-                    ImGui.SameLine();
-                    if (ImGuiUtil.IconButton(FontAwesomeIcon.TrashAlt, $"##DeleteBackup_{file.FullName}", Language.common_tooltip_confirm))
-                    {
-                        if (ImGui.GetIO().KeyCtrl)
-                        {
-                            DeleteBackup(file.FullName);
-                        }
-                    }
+            ImGui.TableNextColumn();
+            var selected = backup.FullName == _selectedPath;
+            var label = $"{backup.CreatedAt:yyyy-MM-dd HH:mm:ss}  ({FormatRelative(backup.CreatedAt)})";
+            if (ImGui.Selectable(label + "##sel", selected,
+                    ImGuiSelectableFlags.SpanAllColumns | ImGuiSelectableFlags.AllowItemOverlap))
+                SelectBackup(backup.FullName);
+            if (ImGui.IsItemHovered())
+                ImGuiUtil.ToolTip(backup.Name);
 
-                    ImGui.SameLine();
-                    ImGui.Text(file.Name);
-                    ImGui.SameLine();
-                    ImGui.TextDisabled($"({FormatFileSize(file.Length)})");
-                }
-            }
+            ImGui.TableNextColumn();
+            ImGui.TextUnformatted(KindLabel(backup.Kind));
 
-            // Keep popup draw in the same ID stack scope as OpenPopup calls above.
-            DrawRestoreConfirmPopup();
+            ImGui.TableNextColumn();
+            ImGui.TextDisabled(FormatFileSize(backup.Length));
+
+            ImGui.TableNextColumn();
+            if (ImGuiUtil.IconButton(FontAwesomeIcon.Thumbtack, "##pin",
+                    backup.Pinned ? Language.backup_unpin : Language.backup_pin,
+                    color: backup.Pinned ? Style.Colors.Yellow : Style.Colors.Gray))
+                TogglePin(backup);
+
+            ImGui.SameLine();
+            if (ImGuiUtil.IconButton(FontAwesomeIcon.Undo, "##restore", Language.backup_restore))
+                RequestRestore(backup.FullName, external: false);
+
+            ImGui.SameLine();
+            if (ImGuiUtil.IconButton(FontAwesomeIcon.TrashAlt, "##delete", Language.common_tooltip_confirm)
+                && ImGui.GetIO().KeyCtrl)
+                DeleteBackup(backup.FullName);
         }
+    }
+
+    private void DrawDetails()
+    {
+        using var child = ImRaii.Child("##BackupDetails", Vector2.Zero, true);
+        if (!child) return;
+
+        ImGui.TextDisabled(Language.backup_current_db + ":");
+        ImGui.SameLine();
+        ImGui.TextUnformatted(_currentSummary is { } current ? FormatSummary(current, null) : "-");
+
+        if (_selectedPath == null)
+        {
+            ImGui.TextDisabled(Language.backup_select_hint);
+            return;
+        }
+
+        ImGui.TextDisabled(Language.backup_selected + ":");
+        ImGui.SameLine();
+        if (_selectedLoading)
+            ImGui.TextDisabled(Language.backup_reading);
+        else if (_selectedError != null)
+            ImGui.TextColored(Style.Colors.RedVivid, _selectedError);
+        else if (_selectedSummary is { } summary)
+            ImGui.TextUnformatted(FormatSummary(summary, _currentSummary));
+
+        ImGui.TextDisabled(Path.GetFileName(_selectedPath));
     }
 
     private void DrawRestoreConfirmPopup()
     {
-        ImGui.SetNextWindowSize(ImGuiHelpers.ScaledVector2(360, 0));
+        ImGui.SetNextWindowSize(ImGuiHelpers.ScaledVector2(400, 0));
         using var borderColor = ImRaii.PushColor(ImGuiCol.Border, Style.Components.TooltipBorderColor);
         using var popupBorder = ImRaii.PushStyle(ImGuiStyleVar.PopupBorderSize, 1);
-        using var popUp = ImRaii.Popup("##RestoreConfirmPopup");
+        using var popUp = ImRaii.Popup(RestorePopupId);
         if (!popUp) return;
 
-        ImGui.Text("Restore Backup?");
+        ImGui.Text(Language.backup_restore_title);
         ImGui.Separator();
-        ImGui.TextColored(Style.Colors.Red, "This will replace the current database.");
-        ImGui.TextWrapped($"File: {Path.GetFileName(_pendingRestorePath)}");
-        ImGui.Text("All connected clients will be briefly disconnected.");
+        ImGui.TextColored(Style.Colors.Red, Language.backup_restore_warning);
+        ImGui.TextWrapped(_pendingRestoreIsExternal
+            ? _pendingRestorePath
+            : Path.GetFileName(_pendingRestorePath));
+        if (_pendingRestoreSummary is { } summary)
+            ImGui.TextUnformatted(FormatSummary(summary, _currentSummary));
+
+        ImGui.Spacing();
+        ImGui.TextWrapped(Language.backup_restore_undo_hint);
+        ImGui.TextWrapped(Language.backup_restore_clients_hint);
         ImGui.Spacing();
 
-        if (ImGui.Button("Restore##RestoreConfirmBtn"))
+        // A pre-restore snapshot is always taken, so a single click is enough here.
+        if (ImGui.Button(Language.backup_restore + "##RestoreConfirmBtn"))
         {
-            if (ImGui.GetIO().KeyCtrl)
-            {
-                _ = RestoreBackupAsync(_pendingRestorePath);
-                ImGui.CloseCurrentPopup();
-            }
+            RestoreBackup(_pendingRestorePath);
+            ImGui.CloseCurrentPopup();
         }
-        ImGuiUtil.ToolTip(Language.common_tooltip_confirm);
 
         ImGui.SameLine();
-        if (ImGui.Button("Cancel##RestoreCancelBtn"))
+        if (ImGui.Button(Language.common_action_cancel + "##RestoreCancelBtn"))
             ImGui.CloseCurrentPopup();
+    }
+
+    //  operations
+
+    private void CreateBackup()
+    {
+        var cfg = Plugin.Config;
+        var dbPath = BackupService.GetDatabasePath(cfg.defaultPlaylistFolder);
+        if (!File.Exists(dbPath))
+        {
+            _messageDisplay.ShowError(Language.backup_msg_db_not_found);
+            return;
+        }
+
+        RunDatabaseOperation(Language.backup_progress_creating, () =>
+        {
+            var result = BackupService.CreateBackup(
+                dbPath, cfg.DefaultBackupFolder, cfg.MaxBackupCount, cfg.BackupDailyRetentionDays,
+                BackupKind.Manual);
+            return result.Path != null
+                ? (true, string.Format(Language.backup_msg_created, Path.GetFileName(result.Path)))
+                : (false, result.SkipReason ?? Language.backup_msg_failed);
+        });
+    }
+
+    private void RestoreBackup(string backupPath)
+    {
+        if (!File.Exists(backupPath))
+        {
+            _messageDisplay.ShowError(Language.backup_msg_file_not_found);
+            return;
+        }
+
+        var cfg = Plugin.Config;
+        var dbPath = BackupService.GetDatabasePath(cfg.defaultPlaylistFolder);
+
+        RunDatabaseOperation(Language.backup_progress_restoring, () =>
+        {
+            var preRestore = BackupService.RestoreBackup(
+                backupPath, dbPath, cfg.DefaultBackupFolder, cfg.MaxBackupCount, cfg.BackupDailyRetentionDays);
+            var name = Path.GetFileName(backupPath);
+            return (true, preRestore != null
+                ? string.Format(Language.backup_msg_restored, name, Path.GetFileName(preRestore))
+                : string.Format(Language.backup_msg_restored_no_snapshot, name));
+        });
+    }
+
+    /// <summary>
+    /// Disconnects every client, runs <paramref name="operation"/> on a worker thread and
+    /// reconnects. The backup service itself waits for exclusive file access, so the short
+    /// delay only gives clients time to process the disconnect message.
+    /// </summary>
+    private void RunDatabaseOperation(string progressLabel, Func<(bool Ok, string Message)> operation)
+    {
+        if (_busy) return;
+        _busy = true;
+        _progress = Language.backup_progress_disconnecting;
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                Plugin.IpcProvider.BroadcastDisconnectDatabase();
+                await Task.Delay(1000);
+
+                _progress = progressLabel;
+                var (ok, message) = operation();
+                if (ok) _messageDisplay.ShowSuccess(message);
+                else _messageDisplay.ShowError(message);
+            }
+            catch (InvalidDataException ex)
+            {
+                _messageDisplay.ShowError(ex.Message);
+            }
+            catch (Exception ex)
+            {
+                DalamudApi.PluginLog.Error(ex, "[Backup] Database operation failed");
+                _messageDisplay.ShowError(Language.backup_msg_failed);
+            }
+            finally
+            {
+                _progress = Language.backup_progress_reconnecting;
+                try { Plugin.IpcProvider.BroadcastReconnectDatabase(); }
+                catch (Exception ex) { DalamudApi.PluginLog.Error(ex, "[Backup] Failed to reconnect database"); }
+
+                ReloadBackups();
+                RefreshCurrentSummary();
+                _progress = null;
+                _busy = false;
+            }
+        });
+    }
+
+    private void RequestRestore(string path, bool external, BackupSummary? summary = null)
+    {
+        _pendingRestorePath = path;
+        _pendingRestoreIsExternal = external;
+        _pendingRestoreSummary = summary ?? (path == _selectedPath ? _selectedSummary : null);
+        _openRestorePopup = true;
+    }
+
+    private void PickImportFile()
+    {
+        Plugin.Ui.FileDialogService.FileDialogManager.OpenFileDialog(
+            Language.backup_dialog_import, ".db",
+            (result, paths) =>
+            {
+                if (!result || paths.Count == 0) return;
+                var path = paths[0];
+
+                // Validate before offering the restore, so a wrong file is rejected up front.
+                _ = Task.Run(() =>
+                {
+                    try
+                    {
+                        var summary = BackupService.ReadSummary(path);
+                        RequestRestore(path, external: true, summary);
+                    }
+                    catch (InvalidDataException ex)
+                    {
+                        _messageDisplay.ShowError(ex.Message);
+                    }
+                    catch (Exception ex)
+                    {
+                        DalamudApi.PluginLog.Error(ex, "[Backup] Failed to read import file");
+                        _messageDisplay.ShowError(Language.backup_msg_failed);
+                    }
+                });
+            },
+            1, Plugin.Config.DefaultBackupFolder);
     }
 
     private async Task PickFolderAsync()
@@ -188,92 +447,39 @@ public class BackupWindow : ThemedWindow
         var tcs = new TaskCompletionSource<string?>();
 
         Plugin.Ui.FileDialogService.FileDialogManager.OpenFolderDialog(
-            "Select Backup Folder",
+            Language.backup_dialog_pick_folder,
             (result, path) => tcs.TrySetResult(result && Directory.Exists(path) ? path : null),
             Plugin.Config.DefaultBackupFolder);
 
         var selected = await tcs.Task;
         if (selected == null) return;
 
+        var previous = Plugin.Config.DefaultBackupFolder;
         Plugin.Config.DefaultBackupFolder = selected;
         Plugin.IpcProvider.SyncAllSettings();
-        LoadBackupList();
+
+        // Bring existing backups along, otherwise they silently disappear from the list.
+        var moved = await Task.Run(() => BackupService.MoveBackups(previous, selected));
+        if (moved > 0)
+            _messageDisplay.ShowSuccess(string.Format(Language.backup_msg_moved, moved));
+
+        ReloadBackups();
     }
 
-    private Task CreateBackupAsync()
+    private void TogglePin(BackupInfo backup)
     {
-        return Task.Run(async () =>
-        {
-            var dbPath = BackupService.GetDatabasePath(Plugin.Config.defaultPlaylistFolder);
-            if (!File.Exists(dbPath))
-            {
-                _messageDisplay.ShowError("Database file not found.");
-                return;
-            }
-
-            _messageDisplay.Show("Creating backup...");
-
-            // Step 1: disconnect all clients (including self)
-            Plugin.IpcProvider.BroadcastDisconnectDatabase();
-
-            // Step 2: wait for connections to close
-            await Task.Delay(3000);
-
-            // Step 3: copy database to backup
-            try
-            {
-                BackupService.CreateBackup(dbPath, Plugin.Config.DefaultBackupFolder, Plugin.Config.MaxBackupCount);
-                LoadBackupList();
-                _messageDisplay.ShowSuccess("Backup created successfully.");
-            }
-            catch (Exception ex)
-            {
-                DalamudApi.PluginLog.Error(ex, "[Backup] Failed to create backup");
-                _messageDisplay.ShowError("Backup failed. Check log for details.");
-            }
-            finally
-            {
-                // Step 4: reconnect all clients
-                Plugin.IpcProvider.BroadcastReconnectDatabase();
-            }
-        });
-    }
-
-    private async Task RestoreBackupAsync(string backupPath)
-    {
-        if (!File.Exists(backupPath))
-        {
-            _messageDisplay.ShowError("Backup file not found.");
-            return;
-        }
-
-        _messageDisplay.Show("Restoring backup...");
-
-        var dbPath = BackupService.GetDatabasePath(Plugin.Config.defaultPlaylistFolder);
-
-        // Step 1: disconnect all clients (including self)
-        Plugin.IpcProvider.BroadcastDisconnectDatabase();
-
-        // Step 2: wait for connections to close
-        await Task.Delay(3000);
-
-        // Step 3: copy backup over current database
         try
         {
-            BackupService.RestoreBackup(backupPath, dbPath);
+            var newPath = BackupService.SetPinned(backup.FullName, !backup.Pinned);
+            if (_selectedPath == backup.FullName)
+                _selectedPath = newPath;
+            ReloadBackups();
         }
         catch (Exception ex)
         {
-            DalamudApi.PluginLog.Error(ex, "[Backup] Failed to restore backup");
-            _messageDisplay.ShowError("Restore failed. Check log for details.");
-            Plugin.IpcProvider.BroadcastReconnectDatabase();
-            return;
+            DalamudApi.PluginLog.Error(ex, "[Backup] Failed to pin backup");
+            _messageDisplay.ShowError(Language.backup_msg_failed);
         }
-
-        // Step 4: reconnect all clients
-        Plugin.IpcProvider.BroadcastReconnectDatabase();
-
-        _messageDisplay.ShowSuccess($"Backup restored from {Path.GetFileName(backupPath)}.");
     }
 
     private void DeleteBackup(string backupPath)
@@ -282,23 +488,106 @@ public class BackupWindow : ThemedWindow
         {
             if (!File.Exists(backupPath))
             {
-                _messageDisplay.ShowError("Backup file not found.");
+                _messageDisplay.ShowError(Language.backup_msg_file_not_found);
                 return;
             }
 
             File.Delete(backupPath);
             DalamudApi.PluginLog.Information($"[Backup] Deleted: {backupPath}");
-            LoadBackupList();
-            _messageDisplay.ShowSuccess($"Deleted {Path.GetFileName(backupPath)}.");
+            if (_selectedPath == backupPath)
+                _selectedPath = null;
+            ReloadBackups();
+            _messageDisplay.ShowSuccess(string.Format(Language.backup_msg_deleted, Path.GetFileName(backupPath)));
         }
         catch (Exception ex)
         {
             DalamudApi.PluginLog.Error(ex, "[Backup] Failed to delete backup");
-            _messageDisplay.ShowError("Delete failed. Check log for details.");
+            _messageDisplay.ShowError(Language.backup_msg_failed);
         }
     }
 
-    private void LoadBackupList() => _backupFiles = BackupService.GetBackupFiles(Plugin.Config.DefaultBackupFolder);
+    private void SelectBackup(string path)
+    {
+        _selectedPath = path;
+        _selectedSummary = null;
+        _selectedError = null;
+        _selectedLoading = true;
+
+        _ = Task.Run(() =>
+        {
+            BackupSummary? summary = null;
+            string? error = null;
+            try { summary = BackupService.ReadSummary(path); }
+            catch (InvalidDataException ex) { error = ex.Message; }
+            catch (Exception ex)
+            {
+                DalamudApi.PluginLog.Warning(ex, $"[Backup] Failed to read {path}");
+                error = Language.backup_msg_failed;
+            }
+
+            if (_selectedPath != path) return; // selection changed meanwhile
+            _selectedSummary = summary;
+            _selectedError = error;
+            _selectedLoading = false;
+        });
+    }
+
+    private void RefreshCurrentSummary()
+    {
+        _ = Task.Run(() =>
+        {
+            try { _currentSummary = Plugin.Database?.ReadSummary(); }
+            catch (Exception ex)
+            {
+                DalamudApi.PluginLog.Debug($"[Backup] Could not read current database summary: {ex.Message}");
+                _currentSummary = null;
+            }
+        });
+    }
+
+    private void ReloadBackups()
+    {
+        try { _backups = BackupService.GetBackups(Plugin.Config.DefaultBackupFolder); }
+        catch (Exception ex)
+        {
+            DalamudApi.PluginLog.Warning(ex, "[Backup] Failed to list backups");
+            _backups = new();
+        }
+    }
+
+    //  formatting
+
+    private static string KindLabel(BackupKind kind) => kind switch
+    {
+        BackupKind.Manual => Language.backup_kind_manual,
+        BackupKind.Startup => Language.backup_kind_startup,
+        BackupKind.PreRestore => Language.backup_kind_prerestore,
+        _ => Language.backup_kind_legacy,
+    };
+
+    private static string FormatSummary(BackupSummary summary, BackupSummary? compareTo)
+    {
+        static string Delta(int value, int? reference)
+        {
+            if (reference is not { } r || r == value) return string.Empty;
+            return value > r ? $" (+{value - r})" : $" (-{r - value})";
+        }
+
+        return string.Format(
+            Language.backup_summary_format,
+            summary.Playlists + Delta(summary.Playlists, compareTo?.Playlists),
+            summary.Songs + Delta(summary.Songs, compareTo?.Songs),
+            summary.Tags + Delta(summary.Tags, compareTo?.Tags));
+    }
+
+    private static string FormatRelative(DateTime time)
+    {
+        var elapsed = DateTime.Now - time;
+        if (elapsed.TotalMinutes < 1) return Language.backup_time_just_now;
+        if (elapsed.TotalHours < 1) return string.Format(Language.backup_time_minutes, (int)elapsed.TotalMinutes);
+        if (elapsed.TotalDays < 1) return string.Format(Language.backup_time_hours, (int)elapsed.TotalHours);
+        return string.Format(Language.backup_time_days, (int)elapsed.TotalDays);
+    }
 
     private static string FormatFileSize(long bytes) =>
         bytes < 1024 * 1024

@@ -281,6 +281,9 @@ public class LiteDbContext : IDisposable
         });
     }
 
+    /// <summary>Counts playlists, songs and tags in the open database (shown next to backups for comparison).</summary>
+    public BackupSummary ReadSummary() => _repositories.ExecuteRead(BackupService.CountContent);
+
     public void Dispose()
     {
         _repositories?.Dispose();

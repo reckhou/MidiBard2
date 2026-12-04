@@ -45,6 +45,8 @@ public class Configuration : IPluginConfiguration
     // backup
     public string DefaultBackupFolder = DalamudApi.PluginInterface.ConfigDirectory.FullName;
     public int MaxBackupCount = 5;
+    /// <summary>Besides the newest MaxBackupCount, keep the newest backup of each of the last N days (0 = off).</summary>
+    public int BackupDailyRetentionDays = 7;
     public bool BackupOnInit = true;
 
     public bool useLegacyFileDialog = false;
