@@ -50,10 +50,6 @@ public class DalamudApi
     private const string printName = "Midibard";
     private const string printHeader = $"[{printName}] ";
 
-    public static void PrintEcho(string message) => ChatGui.Print($"{printHeader}{message}");
-
-    public static void PrintError(string message) => ChatGui.PrintError($"{printHeader}{message}");
-
     public static void ShowNotification(string message, NotificationType type = NotificationType.None, uint msDelay = 3_000u) => NotificationManager.AddNotification(new Notification { Type = type, Title = printName, Content = message, InitialDuration = TimeSpan.FromMilliseconds(msDelay) });
 
     public static void ShowToast(string message, ToastOptions options = null) => ToastGui.ShowNormal($"{printHeader}{message}", options);

@@ -16,20 +16,32 @@ internal static class PlaylistCommands
 
     private static void SwitchTo(Plugin plugin, CommandContext ctx)
     {
-        if (ctx.TryInt(1, out var songNumber) && plugin.PlaylistManager.IsValidSongIndex(songNumber))
+        if (!ctx.TryInt(1, out var songNumber))
         {
-            plugin.MidiPlayerControl.StopLrc();
-            plugin.PlaylistManager.LoadPlayback(songNumber - 1);
+            ctx.Fail($"\"{ctx[1]}\" is not a song number");
+            return;
         }
+
+        if (!plugin.PlaylistManager.IsValidSongIndex(songNumber))
+        {
+            ctx.Error($"There is no song #{songNumber} in the current playlist.");
+            return;
+        }
+
+        plugin.MidiPlayerControl.StopLrc();
+        plugin.PlaylistManager.LoadPlayback(songNumber - 1);
     }
 
     private static void LoadSong(Plugin plugin, CommandContext ctx)
     {
         var songIndex = plugin.PlaylistManager.FindSongIndex(ctx[1]);
-        if (songIndex >= 0)
+        if (songIndex < 0)
         {
-            plugin.MidiPlayerControl.StopLrc();
-            plugin.PlaylistManager.LoadPlayback(songIndex);
+            ctx.Error($"Song \"{ctx[1]}\" not found in the current playlist.");
+            return;
         }
+
+        plugin.MidiPlayerControl.StopLrc();
+        plugin.PlaylistManager.LoadPlayback(songIndex);
     }
 }

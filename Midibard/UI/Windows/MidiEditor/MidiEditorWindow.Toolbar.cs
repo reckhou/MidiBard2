@@ -171,20 +171,20 @@ public partial class MidiEditorWindow
                 new ExportLrcMetadataOptions(path, title));
             if (!result.Succeeded)
             {
-                DalamudApi.PrintError(result.Message);
+                Chat.PrintError(result.Message);
                 return;
             }
 
             var export = result.Result!.Value;
             if (export.HasLyrics)
-                DalamudApi.PrintEcho($"Exported {export.LineCount} LRC line(s): {path}");
+                Chat.Print($"Exported {export.LineCount} LRC line(s): {path}");
             else
-                DalamudApi.PrintEcho("No MIDI lyric/text metadata found; exported a blank LRC template.");
+                Chat.Print("No MIDI lyric/text metadata found; exported a blank LRC template.");
         }
         catch (Exception e)
         {
             DalamudApi.PluginLog.Error(e, "[MidiEditor] Failed to export MIDI metadata as LRC");
-            DalamudApi.PrintError("Failed to export MIDI metadata as LRC. See plugin log for details.");
+            Chat.PrintError("Failed to export MIDI metadata as LRC. See plugin log for details.");
         }
     }
 

@@ -656,7 +656,7 @@ public partial class MidiEditorWindow
                 }
                 else
                 {
-                    DalamudApi.PrintError(result.Message);
+                    Chat.PrintError(result.Message);
                 }
             }
         }

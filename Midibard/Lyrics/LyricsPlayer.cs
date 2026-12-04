@@ -100,7 +100,7 @@ public class LyricsPlayer : IDisposable
         if (loadSuccessfull)
         {
             DalamudApi.PluginLog.Debug($"Load LRC: {lrcFilePath}");
-            DalamudApi.ChatGui.Print($"[MidiBard 2] Lyrics Loaded: {lrcFilePath}");
+            Chat.Print($"Lyrics Loaded: {lrcFilePath}");
         }
     }
 

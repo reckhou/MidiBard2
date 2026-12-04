@@ -15,12 +15,25 @@ internal static class PlaybackCommands
         r.Add("stop", _ => plugin.MidiPlayerControl.Stop()).Describe("Stop");
         r.Add("next", _ => plugin.MidiPlayerControl.Next()).Describe("Next song");
         r.Add("prev", _ => plugin.MidiPlayerControl.Prev()).Describe("Previous song");
-        r.Add("rewind", ctx => plugin.MidiPlayerControl.MoveTime(-(ctx.TryDouble(1, out var seconds) ? seconds : 5)))
+        r.Add("rewind", ctx => MoveTime(plugin, ctx, -1))
             .WithUsage($"{Root} rewind [seconds]").Describe("Rewind (default 5 seconds)");
-        r.Add("fastforward", ctx => plugin.MidiPlayerControl.MoveTime(ctx.TryDouble(1, out var seconds) ? seconds : 5))
+        r.Add("fastforward", ctx => MoveTime(plugin, ctx, 1))
             .WithUsage($"{Root} fastforward [seconds]").Describe("Fast forward (default 5 seconds)");
         r.Add("transpose", ctx => Transpose(plugin, ctx)).Requires(1).WithUsage($"{Root} transpose <+/-semitones | set <semitones>>")
             .Describe("Change or set the global transpose");
+    }
+
+    // optional seconds argument, 5 by default
+    private static void MoveTime(Plugin plugin, CommandContext ctx, int direction)
+    {
+        var seconds = 5d;
+        if (ctx.Has(1) && !ctx.TryDouble(1, out seconds))
+        {
+            ctx.Fail($"\"{ctx[1]}\" is not a number of seconds");
+            return;
+        }
+
+        plugin.MidiPlayerControl.MoveTime(direction * seconds);
     }
 
     private static void Transpose(Plugin plugin, CommandContext ctx)

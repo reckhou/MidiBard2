@@ -156,7 +156,7 @@ internal partial class IpcProvider
     {
         var characterName = message.StringData[0];
         DalamudApi.PluginLog.Warning($"Playback Null on character: {characterName}");
-        DalamudApi.ChatGui.PrintError($"[MidiBard] Error: Load song failed on character: {characterName}, please try to switch the song again.");
+        Chat.PrintError($"Load song failed on character: {characterName}, please try to switch the song again.");
     }
 
     // Broadcasts arm-heartbeat-sync to all same-machine clients (includeSelf: true arms the leader too).

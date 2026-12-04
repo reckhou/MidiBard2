@@ -15,10 +15,12 @@ internal static class PerformanceCommands
             .Describe("Equip an instrument");
         r.Add("startensemble", _ => plugin.EnsembleManager.BeginEnsembleReadyCheck()).Describe("Start the ensemble ready check");
         r.Add("stopensemble", _ => plugin.IpcProvider.UpdateInstrument(false)).Describe("Stop the ensemble on every client");
-        r.Add("updateinstrument", _ =>
+        r.Add("updateinstrument", ctx =>
         {
             if (plugin.CurrentBardPlayback?.MidiFileConfig is { } midiFileConfig)
                 plugin.IpcProvider.UpdateMidiFileConfig(midiFileConfig);
+            else
+                ctx.Error("No song is loaded.");
         }).Describe("Send the current song's track setup to every client");
     }
 

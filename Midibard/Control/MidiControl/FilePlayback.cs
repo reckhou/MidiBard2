@@ -83,7 +83,7 @@ public class FilePlayback
 
         if (Plugin.Config.showNowPlayingInfo)
         {
-            DalamudApi.ChatGui.Print($"[MidiBard] Now Playing: {playback.DisplayName}");
+            Chat.Print($"Now Playing: {playback.DisplayName}");
         }
 
         WriteFileInfoToFile();

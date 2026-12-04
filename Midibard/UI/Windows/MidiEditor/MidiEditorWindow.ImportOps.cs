@@ -260,17 +260,17 @@ public partial class MidiEditorWindow
                 new OpenNormalizedMidiFileOptions(midi, path, options));
             if (!commandResult.Succeeded)
             {
-                DalamudApi.PrintError(commandResult.Message);
+                Chat.PrintError(commandResult.Message);
                 return;
             }
 
             ApplyDocumentCommandResult(resetTransientState: true);
-            DalamudApi.PrintEcho(commandResult.Result!.Value.Summary);
+            Chat.Print(commandResult.Result!.Value.Summary);
         }
         catch (Exception e)
         {
             DalamudApi.PluginLog.Error(e, "[MidiEditorWindow] Failed to open MIDI file with options");
-            DalamudApi.PrintError("Failed to open MIDI file with options. See plugin log for details.");
+            Chat.PrintError("Failed to open MIDI file with options. See plugin log for details.");
         }
     }
 
@@ -327,7 +327,7 @@ public partial class MidiEditorWindow
                     state.InProgress = false;
                     state.Status = string.Empty;
                     state.Error = $"Import failed: {e.Message}";
-                    DalamudApi.PrintError("Import failed. See plugin log for details.");
+                    Chat.PrintError("Import failed. See plugin log for details.");
                 });
             }
         });
@@ -338,9 +338,9 @@ public partial class MidiEditorWindow
         OpenLoadedMidiFile(result.MidiFile, result.FilePath, result.IsDirty, result.DisplayName);
 
         foreach (var warning in result.Warnings)
-            DalamudApi.PrintEcho(warning);
+            Chat.Print(warning);
 
-        DalamudApi.PrintEcho($"Imported {result.DisplayName}. {OpenNormalizedMidiFileCommand.BuildImportSummary(result.NormalizationResult)}");
+        Chat.Print($"Imported {result.DisplayName}. {OpenNormalizedMidiFileCommand.BuildImportSummary(result.NormalizationResult)}");
 
         var state = GetImportPopupState();
         state.InProgress = false;
