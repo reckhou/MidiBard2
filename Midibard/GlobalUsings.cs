@@ -3,5 +3,6 @@ global using ZuneCommon.Commands;
 global using ZuneCommon.Extensions;
 global using ZuneCommon.Game;
 global using ZuneCommon.Ipc;
+global using ZuneCommon.RemoteControl;
 global using ZuneCommon.Ui;
 global using ZuneCommon.Util;

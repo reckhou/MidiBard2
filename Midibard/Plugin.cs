@@ -294,9 +294,9 @@ public class Plugin : IDalamudPlugin
             ? Language.setting_tunnel_status_stopped
             : TunnelService?.Status switch
             {
-                RemoteControl.TunnelStatus.Starting => Language.setting_tunnel_status_starting,
-                RemoteControl.TunnelStatus.Running => Language.setting_tunnel_status_running,
-                RemoteControl.TunnelStatus.Error => TunnelError ?? TunnelService?.LastError ?? Language.setting_tunnel_status_error,
+                ZuneCommon.RemoteControl.TunnelStatus.Starting => Language.setting_tunnel_status_starting,
+                ZuneCommon.RemoteControl.TunnelStatus.Running => Language.setting_tunnel_status_running,
+                ZuneCommon.RemoteControl.TunnelStatus.Error => TunnelError ?? TunnelService?.LastError ?? Language.setting_tunnel_status_error,
                 _ => TunnelError ?? Language.setting_tunnel_status_error,
             };
 
@@ -374,7 +374,7 @@ public class Plugin : IDalamudPlugin
 
         try
         {
-            var svc = RemoteControl.TunnelService.TryStart(Config.TunnelCommand, Config.RemoteControlPort);
+            var svc = ZuneCommon.RemoteControl.TunnelService.TryStart(Config.TunnelCommand, Config.RemoteControlPort);
             if (svc == null)
             {
                 TunnelError = Language.setting_tunnel_status_error;

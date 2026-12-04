@@ -1,4 +1,4 @@
-using MidiBard.RemoteControl;
+using ZuneCommon.RemoteControl;
 
 namespace MidiBard.Tests.RemoteControl;
 

@@ -60,14 +60,7 @@ public class SettingsWindow : ThemedWindow
             _widgetManager.Show(clicked);
 
         using var content = ImRaii.Child("##SettingsContent");
-        if (!content) return;
-
-        var current = _widgetManager.Current!;
-        PageHeader.Draw("SettingsPage", current.Icon, current.Title, null, []);
-        ImGui.Spacing();
-
-        using var page = ImRaii.Child("##SettingsPageBody");
-        if (page)
+        if (content)
             _widgetManager.DrawCurrent();
     }
 }
