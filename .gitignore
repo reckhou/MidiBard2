@@ -342,3 +342,6 @@ ASALocalRun/
 healthchecksdb
 
 tmpclaude*
+
+# local notes (not committed)
+docs/
