@@ -112,9 +112,36 @@ internal sealed class RemoteControlServer : IDisposable
                 return;
             }
 
-            _ = Task.Run(() => HandleClientAsync(client));
+            _ = Task.Run(() => HandleClientSafeAsync(client));
         }
     }
+
+    /// <summary>
+    /// Runs one connection as a fire-and-forget task. The handler's catch blocks still write
+    /// an error response; when the client has already gone (closed tab, tunnel drop) that
+    /// write throws too, and nothing observes this task, so swallow it here.
+    /// </summary>
+    private async Task HandleClientSafeAsync(TcpClient client)
+    {
+        try
+        {
+            await HandleClientAsync(client);
+        }
+        catch (Exception exception) when (IsDisconnect(exception))
+        {
+            // The client disconnected before the response was written.
+        }
+        catch (Exception exception)
+        {
+            DalamudApi.PluginLog.Error(exception, "Unexpected remote-control connection failure.");
+        }
+    }
+
+    private static bool IsDisconnect(Exception exception)
+        => exception is IOException { InnerException: SocketException }
+            or SocketException
+            or ObjectDisposedException
+            or OperationCanceledException;
 
     private async Task HandleClientAsync(TcpClient client)
     {

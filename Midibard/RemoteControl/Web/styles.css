@@ -1006,8 +1006,114 @@ a.brand {
 }
 
 .quick-search {
+    position: relative;
     flex: 1;
     min-width: 0;
+}
+
+.quick-search input {
+    padding-left: 2.2rem;
+    padding-right: 2.3rem;
+}
+
+/* The clear button below replaces the browser's own (inconsistent) one. */
+.quick-search input::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.quick-search-icon {
+    position: absolute;
+    top: 50%;
+    left: .75rem;
+    width: 15px;
+    height: 15px;
+    transform: translateY(-50%);
+    fill: none;
+    stroke: #7f8999;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    pointer-events: none;
+}
+
+.quick-search:focus-within .quick-search-icon {
+    stroke: #9fb3f4;
+}
+
+/* Centred with top/bottom + auto margin, not a transform: the global
+   button:active transform would otherwise move it out of the input mid-click. */
+.quick-search-clear {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: .45rem;
+    margin: auto 0;
+    display: grid;
+    place-items: center;
+    width: 1.6rem;
+    height: 1.6rem;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: #2a3140;
+    color: #c3cad6;
+    transition: background .15s, color .15s;
+}
+
+.quick-search-clear:hover:not(:disabled) {
+    background: #3a4356;
+    color: #fff;
+}
+
+.quick-search-clear:active:not(:disabled) {
+    transform: none;
+    background: #46506a;
+}
+
+.quick-search-clear svg {
+    pointer-events: none;
+}
+
+.quick-search-clear svg,
+.clear-filters-button svg {
+    width: 10px;
+    height: 10px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+}
+
+.clear-filters-button {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    padding: .48rem .85rem;
+    border-color: #6b3a41;
+    background: #2a1a1e;
+    color: #ffb7bf;
+    font-size: .84rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.clear-filters-button:hover:not(:disabled) {
+    background: #3a2026;
+    border-color: #8e4a53;
+}
+
+.clear-filters-button .filter-count {
+    background: #8e4a53;
+}
+
+.hide-cooldown-toggle {
+    font-size: .8rem;
+    color: #aab3c2;
+    white-space: nowrap;
+}
+
+.hide-cooldown-toggle .filter-count {
+    background: #3a4356;
 }
 
 .filter-toggle {

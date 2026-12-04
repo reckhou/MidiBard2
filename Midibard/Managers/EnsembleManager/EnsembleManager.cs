@@ -80,6 +80,11 @@ internal partial class EnsembleManager : IDisposable
         {
             if (!AgentPerformanceMetronome.IsEnsembleModeRunning || !AgentPerformanceMode.IsInPerformanceMode)
             {
+                // The game ends an ensemble a few seconds after the last sound, so a MIDI file
+                // with a long silent tail is cut before Playback.Finished fires. Without this,
+                // the song stayed "paused" and auto-advance / song requests stalled.
+                Plugin.FilePlayback.TryFinishEnsembleSongEarly();
+
                 InvokeEnsembleStop();
                 if (Plugin.Config.StopPlayingWhenEnsembleEnds)
                     Plugin.MidiPlayerControl.Pause();

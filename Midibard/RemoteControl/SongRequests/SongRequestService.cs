@@ -57,7 +57,9 @@ internal sealed class SongRequestService : ISongRequestPublicApi
     /// (an ensemble ready check when this client leads a synchronized party, otherwise solo).
     /// Does nothing while a song plays, is paused or loaded and waiting, or between songs.
     /// </summary>
-    public void TryAutoStart()
+    public void TryAutoStart() => TryAutoStart(logRefusal: true);
+
+    private void TryAutoStart(bool logRefusal)
     {
         var options = Options;
         if (!options.Enabled || !options.AutoPlayRequests || Queue.Count == 0)
@@ -70,8 +72,12 @@ internal sealed class SongRequestService : ISongRequestPublicApi
         {
             try
             {
-                if (!CanAutoStart())
+                if (AutoStartBlocker() is string reason)
+                {
+                    if (logRefusal)
+                        DalamudApi.PluginLog.Debug($"[SongRequests] Auto-start waits: {reason}.");
                     return;
+                }
 
                 if (TryTakeNextRequestIndex() is not int songIndex)
                     return;
@@ -96,23 +102,41 @@ internal sealed class SongRequestService : ISongRequestPublicApi
         });
     }
 
-    // Framework thread.
-    private bool CanAutoStart()
+    /// <summary>
+    /// Called when one step of the automatic song change ends (gap wait, ensemble tail,
+    /// next-song load). A request that arrived during that step was refused with
+    /// "moving to the next song" and, if the step did not take it, nothing else would
+    /// start it. Whichever step ends last finds the plugin idle and starts it.
+    /// </summary>
+    public void OnSongTransitionStepEnded()
+    {
+        // Only after a song finished on its own: a Stop during the gap leaves the state
+        // Idle, and a loaded next song leaves it Ready/Playing; both stay the performer's call.
+        if (_plugin.RemotePlaybackLifecycle.GetSnapshot().State == RemotePlaybackState.Completed)
+            TryAutoStart(logRefusal: false);
+    }
+
+    // Framework thread. Returns why auto-start must wait, or null when it can go.
+    private string? AutoStartBlocker()
     {
         if (!PlaybackControlAvailability.GetPlayerSnapshot().CanPerform)
-            return false;
-        if (AgentPerformanceMetronome.IsEnsembleModeRunning || _plugin.CurrentBardPlayback.IsRunning)
-            return false;
+            return "not on Bard";
+        if (AgentPerformanceMetronome.IsEnsembleModeRunning)
+            return "an ensemble is running";
+        if (_plugin.CurrentBardPlayback?.IsRunning == true)
+            return "a song is playing";
         // The automatic flow (gap, ensemble tail, next song) will take the request itself.
         if (_plugin.FilePlayback.IsBetweenSongs)
-            return false;
+            return "moving to the next song";
         // In a party only the leader picks songs; members follow its loads.
         if (DalamudApi.PartyList.IsInParty() && !DalamudApi.PartyList.IsPartyLeader())
-            return false;
+            return "not the party leader";
 
         // Paused or loaded-and-waiting means the performer is in control.
-        return _plugin.RemotePlaybackLifecycle.GetSnapshot().State
-            is RemotePlaybackState.Idle or RemotePlaybackState.Completed;
+        var state = _plugin.RemotePlaybackLifecycle.GetSnapshot().State;
+        return state is RemotePlaybackState.Idle or RemotePlaybackState.Completed
+            ? null
+            : $"the current song is {state.ToString().ToLowerInvariant()} (performer in control)";
     }
 
     // Playback hooks

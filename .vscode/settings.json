@@ -1,3 +1,6 @@
 {
-  "dotnet.defaultSolution": "MidiBard2.slnx"
+    "dotnet.defaultSolution": "MidiBard2.slnx",
+    // Diagnostic test: load projects via the C# extension's own MSBuild loader instead of C# Dev Kit.
+    "dotnet.preferCSharpExtension": true,
+    "dotnet.projects.enableFileBasedPrograms": false
 }

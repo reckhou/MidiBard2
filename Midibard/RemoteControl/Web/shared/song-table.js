@@ -28,6 +28,7 @@ export class SongTable extends Component {
     state = { scrollTop: 0, showFilters: false };
 
     tableWrap = null;
+    searchInput = null;
     scrollFrame = null;
     pendingScrollTop = 0;
     viewCache = null;
@@ -113,13 +114,33 @@ export class SongTable extends Component {
 
         return h("div", { class: "table-toolbar" },
             h("div", { class: "table-toolbar-row" },
-                h("input", {
-                    class: "quick-search",
-                    type: "search",
-                    placeholder: this.props.searchPlaceholder || "Search songs...",
-                    value: quickSearch || "",
-                    onInput: event => this.props.onQuickSearchChange?.(event.currentTarget.value)
-                }),
+                h("div", { class: "quick-search" },
+                    h("svg", { class: "quick-search-icon", viewBox: "0 0 16 16", "aria-hidden": "true" },
+                        h("circle", { cx: "7", cy: "7", r: "4.5" }),
+                        h("path", { d: "M10.5 10.5 14 14" })),
+                    h("input", {
+                        type: "search",
+                        ref: element => { this.searchInput = element; },
+                        placeholder: this.props.searchPlaceholder || "Search songs...",
+                        "aria-label": this.props.searchPlaceholder || "Search songs",
+                        value: quickSearch || "",
+                        onInput: event => this.props.onQuickSearchChange?.(event.currentTarget.value)
+                    }),
+                    quickSearch
+                        ? h("button", {
+                            type: "button",
+                            class: "quick-search-clear",
+                            title: "Clear search",
+                            "aria-label": "Clear search",
+                            // Keep the focus (and caret) in the input while clicking.
+                            onMouseDown: event => event.preventDefault(),
+                            onClick: () => {
+                                this.props.onQuickSearchChange?.("");
+                                this.searchInput?.focus();
+                            }
+                        }, h("svg", { viewBox: "0 0 16 16", "aria-hidden": "true" },
+                            h("path", { d: "M4 4l8 8M12 4l-8 8" })))
+                        : null),
                 h("button", {
                     type: "button",
                     class: "filter-toggle" + (this.state.showFilters ? " open" : "") + (activeCount ? " has-active" : ""),
@@ -165,10 +186,15 @@ export class SongTable extends Component {
                     h("div", { class: "filter-actions" },
                         h("button", {
                             type: "button",
-                            class: "link-button",
+                            class: "clear-filters-button",
                             disabled: !activeCount && !quickSearch,
+                            title: "Clear the search and every filter",
                             onClick: () => this.props.onClearFilters?.()
-                        }, "Clear all")
+                        },
+                            h("svg", { viewBox: "0 0 16 16", "aria-hidden": "true" },
+                                h("path", { d: "M4 4l8 8M12 4l-8 8" })),
+                            "Clear all",
+                            activeCount ? h("span", { class: "filter-count" }, activeCount) : null)
                     )
                 )
                 : null,

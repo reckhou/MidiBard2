@@ -93,9 +93,21 @@ internal sealed class BardPlayback : IDisposable
             SendNoteOffEventsForNonActiveNotes = true,
         };
 
+        // Per track (same index as TrackInfos / MidiFileConfig.Tracks): every client loads
+        // every track of the file and only filters at play time, so this covers the notes
+        // of the whole ensemble, not just this client's.
+        var lastNoteOnTicksByTrack = trackChunks
+            .Select(chunk => chunk.GetTimedEvents()
+                .Where(timedEvent => timedEvent.Event is NoteOnEvent noteOn && noteOn.Velocity > 0)
+                .Select(timedEvent => timedEvent.Time)
+                .DefaultIfEmpty(0)
+                .Max())
+            .ToArray();
+
         var wrapper = new BardPlayback(Plugin)
         {
             _playback = internalPlayback,
+            LastNoteOnTicksByTrack = lastNoteOnTicksByTrack,
             MidiFile = file,
             FilePath = filePath,
             TrackChunks = trackChunks,
@@ -175,6 +187,57 @@ internal sealed class BardPlayback : IDisposable
     // Delegate common Playback members to the internal playback instance
     public bool IsRunning => _playback?.IsRunning == true;
     public bool IsLoaded => _playback != null;
+
+    /// <summary>MIDI time of the last note start in each track.</summary>
+    internal long[] LastNoteOnTicksByTrack { get; init; } = Array.Empty<long>();
+
+    /// <summary>
+    /// True once playback has gone past the last note any ensemble member plays, i.e. only
+    /// silence remains. A file with a long silent tail can outlast the game's ensemble,
+    /// which ends on its own when nobody plays.
+    ///
+    /// Only tracks enabled and assigned to someone in the party count (the leader's config
+    /// holds every member's assignment); unassigned tracks are never heard. Without an
+    /// assignment, every track counts, which can only make this answer false (safe side).
+    /// </summary>
+    /// <param name="audioLag">
+    /// How far the game's audio runs behind this playback. In an ensemble the MIDI is
+    /// dispatched EnsembleIndicatorDelay ahead of the game's zero point, so a note sent
+    /// now is heard that much later: the last note only counts once it has been heard.
+    /// </param>
+    internal bool HasPlayedLastNote(TimeSpan audioLag)
+    {
+        if (_playback == null || LastNoteOnTicksByTrack.Length == 0 || TempoMap == null)
+            return false;
+
+        if (GetCurrentTime(TimeSpanType.Metric) is not MetricTimeSpan current)
+            return false;
+
+        var lastNote = TimeConverter.ConvertTo<MetricTimeSpan>(LastHeardNoteOnTicks(), TempoMap);
+        // Playback time is file time; the lag is wall-clock time, scaled by the play speed.
+        var lagMicroseconds = (long)(Math.Max(0, audioLag.TotalMilliseconds) * 1000 * Math.Max(Speed, 0.01));
+        return current.TotalMicroseconds - lagMicroseconds >= lastNote.TotalMicroseconds;
+    }
+
+    private long LastHeardNoteOnTicks()
+    {
+        var configTracks = MidiFileConfig?.Tracks;
+        long last = -1;
+        if (configTracks != null)
+        {
+            for (var i = 0; i < LastNoteOnTicksByTrack.Length && i < configTracks.Count; i++)
+            {
+                var track = configTracks[i];
+                if (track.Enabled &&
+                    MidiFileConfig.GetFirstCidInParty(track, Plugin.Config.EnsembleMemberConfigs) != 0)
+                {
+                    last = Math.Max(last, LastNoteOnTicksByTrack[i]);
+                }
+            }
+        }
+
+        return last >= 0 ? last : LastNoteOnTicksByTrack.Max();
+    }
     public double Speed
     {
         get => _playback?.Speed ?? 1;

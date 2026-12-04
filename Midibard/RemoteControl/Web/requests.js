@@ -9,6 +9,7 @@ import { ErrorBanner, ProgressBar, Toasts, Topbar, pushToast } from "/shared/ui.
 const PUBLIC_API = "/api/requests/v1";
 const REQUESTER_ID_KEY = "midibard.requests.id";
 const NICKNAME_KEY = "midibard.requests.nickname";
+const HIDE_COOLDOWN_KEY = "midibard.requests.hideCooldown";
 const LONG_POLL_MS = 25000;
 
 function storageGet(storage, key) {
@@ -82,6 +83,7 @@ class RequestPage extends Component {
             stateReceivedAt: 0,
             catalog: null,
             nickname: storageGet(localStorage, NICKNAME_KEY) || "",
+            hideCooldown: storageGet(localStorage, HIDE_COOLDOWN_KEY) === "1",
             filters: fromUrl.filters,
             quickSearch: fromUrl.quickSearch,
             sortColumn: null,
@@ -94,6 +96,9 @@ class RequestPage extends Component {
             toasts: []
         };
         this.songStatus = new Map();
+        this.cooldownIds = new Set();
+        this.cooldownKey = "";
+        this.catalogView = null;
     }
 
     pollGeneration = 0;
@@ -230,6 +235,12 @@ class RequestPage extends Component {
         }
 
         this.songStatus = status;
+        const cooldownIds = (state.songCooldowns || []).map(item => item.songId).sort((a, b) => a - b);
+        const cooldownKey = cooldownIds.join(",");
+        if (cooldownKey !== this.cooldownKey) {
+            this.cooldownKey = cooldownKey;
+            this.cooldownIds = new Set(cooldownIds);
+        }
         this.youBlocked =
             !state.accepting ? "Requests are paused" :
                 you.pending >= limits.maxPendingPerRequester ? "You reached your request limit" :
@@ -294,6 +305,43 @@ class RequestPage extends Component {
     setNickname(value) {
         this.setState({ nickname: value });
         storageSet(localStorage, NICKNAME_KEY, value.trim());
+    }
+
+    setHideCooldown(value) {
+        this.setState({ hideCooldown: value });
+        storageSet(localStorage, HIDE_COOLDOWN_KEY, value ? "1" : "");
+    }
+
+    /**
+     * Catalog songs to show. Recomputed only when the catalog, the songs on cooldown or the
+     * toggle change, so the table keeps its cached sort/filter between polls.
+     */
+    visibleCatalogSongs() {
+        const songs = this.state.catalog?.songs || [];
+        const hide = this.state.hideCooldown && this.cooldownIds.size > 0;
+        const view = this.catalogView;
+        if (view && view.songs === songs && view.hide === hide && (!hide || view.cooldownKey === this.cooldownKey)) {
+            return view.visible;
+        }
+
+        const visible = hide ? songs.filter(song => !this.cooldownIds.has(song.songId)) : songs;
+        this.catalogView = { songs, hide, cooldownKey: this.cooldownKey, visible };
+        return visible;
+    }
+
+    renderCooldownToggle() {
+        const count = this.cooldownIds.size;
+        return h("label", {
+            class: "toggle-field hide-cooldown-toggle",
+            title: "Hide songs that played recently and can't be requested yet"
+        },
+            h("input", {
+                type: "checkbox",
+                checked: this.state.hideCooldown,
+                onChange: event => this.setHideCooldown(event.currentTarget.checked)
+            }),
+            h("span", null, "Hide recently played"),
+            count ? h("span", { class: "filter-count" }, count) : null);
     }
 
     setFilter(columnId, value) {
@@ -467,10 +515,11 @@ class RequestPage extends Component {
                         h("div", { class: "section-heading" },
                             h("div", null,
                                 h("p", { class: "eyebrow" }, "SONG LIST"),
-                                h("h2", null, state.playlistName || "Playlist"))),
+                                h("h2", null, state.playlistName || "Playlist")),
+                            state.limits?.songCooldownMinutes > 0 ? this.renderCooldownToggle() : null),
                         catalog
                             ? h(SongTable, {
-                                songs: catalog.songs,
+                                songs: this.visibleCatalogSongs(),
                                 columns: this.columns,
                                 viewKey: catalog.signature,
                                 renderKey: state.version + ":" + (this.state.busySongId ?? "") + ":" + this.cooldownSecondsLeft(),
@@ -483,7 +532,9 @@ class RequestPage extends Component {
                                 tableClass: "request-table",
                                 rowHeight: 54,
                                 searchPlaceholder: "Search song, artist or tag...",
-                                emptyText: "This playlist is empty.",
+                                emptyText: this.state.hideCooldown && catalog.songs.length
+                                    ? "Every song played recently. Untick “Hide recently played” to see them."
+                                    : "This playlist is empty.",
                                 onSort: columnId => this.setSort(columnId),
                                 onFilterChange: (columnId, value) => this.setFilter(columnId, value),
                                 onQuickSearchChange: value => this.setQuickSearch(value),

@@ -11,6 +11,7 @@ using Melanchall.DryWetMidi.Interaction;
 using MidiBard.Control.MidiControl.PlaybackInstance;
 using MidiBard.Extensions.Dalamud.Party;
 using MidiBard.Managers;
+using MidiBard.RemoteControl;
 using MidiBard.Structs;
 
 namespace MidiBard.Control.MidiControl;
@@ -202,6 +203,11 @@ public class FilePlayback
             {
                 DalamudApi.PluginLog.Error(exception, "Unexpected exception when Playback finished.");
             }
+            finally
+            {
+                // After the gap / ensemble-tail wait and _autoAdvanceCount are released.
+                Plugin.SongRequests.OnSongTransitionStepEnded();
+            }
         });
     }
 
@@ -334,6 +340,45 @@ public class FilePlayback
         status = Status.notWaiting;
     }
 
+    /// <summary>
+    /// Called (framework thread) when the game ended the ensemble before Playback.Finished fired.
+    /// When every note has already been played, the rest of the file is silence the game
+    /// gave up on: the song is treated as finished so auto-advance and song requests
+    /// continue. Returns false when notes remain (stopped early on purpose: the performer decides).
+    /// </summary>
+    internal bool TryFinishEnsembleSongEarly()
+    {
+        if (_ensembleSongFinished)
+            return true;
+
+        var playback = Plugin.CurrentBardPlayback;
+        // The game ended the ensemble on its own; this only decides whether that was the
+        // natural end (every note already heard) or an interruption.
+        var audioLag = TimeSpan.FromSeconds(Math.Max(0, Plugin.Config.EnsembleIndicatorDelay));
+        if (playback == null || !playback.HasPlayedLastNote(audioLag))
+            return false;
+
+        var snapshot = Plugin.RemotePlaybackLifecycle.GetSnapshot();
+        if (snapshot.PlaybackId is not Guid playbackId ||
+            snapshot.State is not (RemotePlaybackState.Playing or RemotePlaybackState.Paused))
+        {
+            return false;
+        }
+
+        // Stop() does not raise Finished, and OnPlaybackCompleted only succeeds once, so a
+        // late Playback_Finished for this playback is ignored.
+        playback.Stop();
+        if (!Plugin.RemotePlaybackLifecycle.OnPlaybackCompleted(playbackId))
+            return false;
+
+        DalamudApi.PluginLog.Information(
+            "[EnsembleEnd] The ensemble ended during the song's silent tail; treating the song as finished.");
+        Plugin.SongRequests.OnCurrentSongFinished();
+        Plugin.PlaylistManager.SetCurrentSongAsPlayed();
+        _ensembleSongFinished = true;
+        return true;
+    }
+
     // Called from EnsembleManager.MonitorEnsembleState after the ensemble ends.
     // Waits SecondsBetweenTracks, then applies PlayMode logic: loads the next song (if applicable),
     // equips instruments and starts a new ensemble ready check.
@@ -412,6 +457,7 @@ public class FilePlayback
             finally
             {
                 Interlocked.Decrement(ref _autoAdvanceCount);
+                Plugin.SongRequests.OnSongTransitionStepEnded();
             }
         });
     }
