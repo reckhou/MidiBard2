@@ -832,7 +832,7 @@ You need to install either the Cloudflare Tunnel or ngrok client for this to wor
         <value>Tunnel Command</value>
     </data>
     <data name="setting_tunnel_command_tooltip" xml:space="preserve">
-        <value>Full command to start the tunnel. Use {port} as placeholder for the server port. Cloudflare: cloudflared tunnel --url http://localhost:{port} | ngrok: ngrok http {port}</value>
+        <value>Full command to start the tunnel. Use {port} as placeholder for the server port. Cloudflare: cloudflared tunnel --url http://127.0.0.1:{port} | ngrok: ngrok http 127.0.0.1:{port}. If the Cloudflare tunnel does not stay connected (e.g. Linux/Wine), add --protocol http2 --no-autoupdate</value>
     </data>
     <data name="setting_tunnel_preset_cloudflare" xml:space="preserve">
         <value>Cloudflare preset</value>

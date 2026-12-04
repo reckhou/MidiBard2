@@ -250,7 +250,7 @@ public class Plugin : IDalamudPlugin
             {
                 RemoteControl.TunnelStatus.Starting => Language.setting_tunnel_status_starting,
                 RemoteControl.TunnelStatus.Running => Language.setting_tunnel_status_running,
-                RemoteControl.TunnelStatus.Error => TunnelError ?? Language.setting_tunnel_status_error,
+                RemoteControl.TunnelStatus.Error => TunnelError ?? TunnelService?.LastError ?? Language.setting_tunnel_status_error,
                 _ => TunnelError ?? Language.setting_tunnel_status_error,
             };
 
@@ -317,13 +317,22 @@ public class Plugin : IDalamudPlugin
         if (string.IsNullOrWhiteSpace(Config.TunnelCommand))
             return;
 
+        // Only the client that owns the remote-control port runs the tunnel
+        if (RemoteControlServer?.IsListening != true)
+        {
+            TunnelError = RemoteControlError ?? "Remote control server is not running on this client";
+            DalamudApi.PluginLog.Information(
+                $"[Tunnel] Skipped - remote control server is not listening on this client ({TunnelError}).");
+            return;
+        }
+
         try
         {
             var svc = RemoteControl.TunnelService.TryStart(Config.TunnelCommand, Config.RemoteControlPort);
             if (svc == null)
             {
-                TunnelError = Language.setting_remote_port_in_use;
-                DalamudApi.PluginLog.Information("[Tunnel] Skipped - another instance is already running the tunnel.");
+                TunnelError = Language.setting_tunnel_status_error;
+                DalamudApi.PluginLog.Information("[Tunnel] Skipped - empty tunnel command.");
             }
             else
             {

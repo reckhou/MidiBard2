@@ -18,8 +18,10 @@ internal enum TunnelStatus
 /// Manages a tunnel process (e.g. Cloudflare Tunnel or ngrok) that exposes
 /// the local remote-control HTTP server via a public URL.
 ///
-/// Only one instance per port is allowed at a time; a named OS mutex
-/// (MidiBard2_Tunnel_{port}) enforces this across MidiBard instances.
+/// Single-instance is not enforced here: the caller only starts a tunnel on the
+/// client that owns the remote-control TCP port. A port bind is exclusive across
+/// processes and across Wine prefixes, unlike named mutexes, which are scoped to
+/// one wineserver (one prefix).
 /// </summary>
 internal sealed class TunnelService : IDisposable
 {
@@ -33,89 +35,50 @@ internal sealed class TunnelService : IDisposable
         RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
     private readonly Process _process;
-    private readonly Mutex _mutex;
     private readonly CancellationTokenSource _cts = new();
-    private bool _disposed;
+    private volatile bool _disposed;
+    private volatile bool _exited;
+    private volatile TunnelStatus _status = TunnelStatus.Starting;
+    private volatile string? _publicUrl;
+    private volatile string? _lastError;
 
-    public TunnelStatus Status { get; private set; } = TunnelStatus.Starting;
-    public string? PublicUrl { get; private set; }
-    public string? LastError { get; private set; }
+    public TunnelStatus Status => _status;
+    public string? PublicUrl => _publicUrl;
+    public string? LastError => _lastError;
 
-    private TunnelService(Process process, Mutex mutex)
+    private TunnelService(Process process)
     {
         _process = process;
-        _mutex = mutex;
     }
 
     /// <summary>
-    /// Tries to start a tunnel for the given port.
+    /// Starts a tunnel for the given port.
     /// <paramref name="command"/> is the full command string, e.g.
-    /// <c>cloudflared tunnel --url http://localhost:38471</c> or just
-    /// <c>ngrok http 38471</c>. <c>{port}</c> in the command is replaced
-    /// with the actual port value.
-    /// Returns <c>null</c> if another instance already holds the tunnel
-    /// mutex for this port, or if the command is empty.
+    /// <c>cloudflared tunnel --url http://127.0.0.1:38471</c> or
+    /// <c>ngrok http 127.0.0.1:38471</c>. <c>{port}</c> in the command is
+    /// replaced with the actual port value. The executable may be quoted to
+    /// allow spaces in its path: <c>"C:\Program Files\cloudflared.exe" tunnel ...</c>.
+    /// Returns <c>null</c> if the command is empty.
     /// </summary>
     public static TunnelService? TryStart(string command, int port)
     {
         if (string.IsNullOrWhiteSpace(command))
             return null;
 
-        // Substitute {port} placeholder
         var resolvedCommand = command.Replace("{port}", port.ToString());
-
-        // Parse binary + arguments (first token = binary, rest = args)
-        var firstSpace = resolvedCommand.IndexOf(' ');
-        var binary = firstSpace < 0 ? resolvedCommand : resolvedCommand[..firstSpace];
-        var arguments = firstSpace < 0 ? string.Empty : resolvedCommand[(firstSpace + 1)..];
-
-        // Acquire per-port singleton mutex
-        var mutex = new Mutex(false, $"MidiBard2_Tunnel_{port}");
-        bool acquired;
-        try
-        {
-            try { acquired = mutex.WaitOne(0); }
-            catch (AbandonedMutexException)
-            {
-                acquired = true;
-                DalamudApi.PluginLog.Warning(
-                    $"[Tunnel] Port-{port} mutex was abandoned; taking over.");
-            }
-        }
-        catch
-        {
-            mutex.Dispose();
-            throw;
-        }
-
-        if (!acquired)
-        {
-            mutex.Dispose();
-            DalamudApi.PluginLog.Information(
-                $"[Tunnel] Another MidiBard instance is already running the tunnel on port {port}.");
+        var (binary, arguments) = SplitCommand(resolvedCommand);
+        if (string.IsNullOrEmpty(binary))
             return null;
-        }
 
-        ProcessStartInfo psi;
-        try
+        var psi = new ProcessStartInfo
         {
-            psi = new ProcessStartInfo
-            {
-                FileName = binary,
-                Arguments = arguments,
-                UseShellExecute = false,
-                CreateNoWindow = true,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-            };
-        }
-        catch (Exception ex)
-        {
-            try { mutex.ReleaseMutex(); } catch { /* ignore */ }
-            mutex.Dispose();
-            throw new InvalidOperationException(
-                $"Failed to build tunnel process start info: {ex.Message}", ex);
-        }
+            FileName = binary,
+            Arguments = arguments,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+        };
 
         Process process;
         try
@@ -125,38 +88,78 @@ internal sealed class TunnelService : IDisposable
         }
         catch (Exception ex)
         {
-            try { mutex.ReleaseMutex(); } catch { /* ignore */ }
-            mutex.Dispose();
             throw new InvalidOperationException(
                 $"Failed to start tunnel process '{binary}': {ex.Message}", ex);
         }
 
-        var service = new TunnelService(process, mutex);
+        var service = new TunnelService(process);
         _ = service.MonitorOutputAsync();
         return service;
     }
 
+    /// <summary>
+    /// Splits a command line into executable and argument string.
+    /// The executable may be wrapped in double quotes; the argument string is
+    /// passed through unchanged (Windows parses it in the child process).
+    /// </summary>
+    internal static (string Binary, string Arguments) SplitCommand(string command)
+    {
+        var trimmed = command.Trim();
+        if (trimmed.Length == 0)
+            return (string.Empty, string.Empty);
+
+        if (trimmed[0] == '"')
+        {
+            var closing = trimmed.IndexOf('"', 1);
+            if (closing < 0)
+                return (trimmed[1..], string.Empty);
+
+            return (trimmed[1..closing], trimmed[(closing + 1)..].TrimStart());
+        }
+
+        var firstSpace = trimmed.IndexOf(' ');
+        return firstSpace < 0
+            ? (trimmed, string.Empty)
+            : (trimmed[..firstSpace], trimmed[(firstSpace + 1)..].TrimStart());
+    }
+
     private async Task MonitorOutputAsync()
     {
-        using var combined = CancellationTokenSource.CreateLinkedTokenSource(_cts.Token);
+        var token = _cts.Token;
 
         // Read stdout and stderr concurrently, looking for the public URL
-        var stdoutTask = ReadStreamAsync(_process.StandardOutput, combined.Token);
-        var stderrTask = ReadStreamAsync(_process.StandardError, combined.Token);
+        var stdoutTask = ReadStreamAsync(_process.StandardOutput, token);
+        var stderrTask = ReadStreamAsync(_process.StandardError, token);
 
-        // Also watch for process exit
+        // Watch for process exit at any time, including after the URL was detected:
+        // otherwise the UI keeps showing a dead URL (Cloudflare error 1033 for visitors).
         _ = Task.Run(async () =>
         {
-            try { await _process.WaitForExitAsync(combined.Token); }
+            try { await _process.WaitForExitAsync(token); }
             catch (OperationCanceledException) { return; }
-
-            if (!_disposed && Status != TunnelStatus.Running)
+            catch (Exception ex)
             {
-                Status = TunnelStatus.Error;
-                LastError = $"Tunnel process exited (code {_process.ExitCode})";
-                DalamudApi.PluginLog.Warning(
-                    $"[Tunnel] Process exited with code {_process.ExitCode}.");
+                if (!_disposed)
+                    DalamudApi.PluginLog.Warning(ex, "[Tunnel] Error waiting for process exit.");
+                return;
             }
+
+            if (_disposed)
+                return;
+
+            string exitCode;
+            try { exitCode = _process.ExitCode.ToString(); }
+            catch { exitCode = "unknown"; }
+
+            var wasRunning = _status == TunnelStatus.Running;
+            _exited = true;
+            _publicUrl = null;
+            _lastError = $"Tunnel process exited (code {exitCode})";
+            _status = TunnelStatus.Error;
+
+            DalamudApi.PluginLog.Warning(wasRunning
+                ? $"[Tunnel] Process exited with code {exitCode} after the tunnel was up; public URL is no longer valid."
+                : $"[Tunnel] Process exited with code {exitCode} before a public URL was detected.");
         });
 
         await Task.WhenAll(stdoutTask, stderrTask);
@@ -175,15 +178,15 @@ internal sealed class TunnelService : IDisposable
 
                 DalamudApi.PluginLog.Debug($"[Tunnel] {line}");
 
-                if (PublicUrl == null)
+                if (_publicUrl == null && !_exited && !_disposed)
                 {
                     var match = PublicUrlRegex.Match(line);
                     if (match.Success)
                     {
-                        PublicUrl = match.Value;
-                        Status = TunnelStatus.Running;
+                        _publicUrl = match.Value;
+                        _status = TunnelStatus.Running;
                         DalamudApi.PluginLog.Information(
-                            $"[Tunnel] Public URL detected: {PublicUrl}");
+                            $"[Tunnel] Public URL detected: {_publicUrl}");
                     }
                 }
             }
@@ -191,7 +194,8 @@ internal sealed class TunnelService : IDisposable
         catch (OperationCanceledException) { /* normal shutdown */ }
         catch (Exception ex)
         {
-            DalamudApi.PluginLog.Warning(ex, "[Tunnel] Error reading process output.");
+            if (!_disposed)
+                DalamudApi.PluginLog.Warning(ex, "[Tunnel] Error reading process output.");
         }
     }
 
@@ -201,7 +205,8 @@ internal sealed class TunnelService : IDisposable
             return;
 
         _disposed = true;
-        Status = TunnelStatus.Stopped;
+        _status = TunnelStatus.Stopped;
+        _publicUrl = null;
 
         _cts.Cancel();
 
@@ -219,9 +224,5 @@ internal sealed class TunnelService : IDisposable
             _process.Dispose();
             _cts.Dispose();
         }
-
-        try { _mutex.ReleaseMutex(); }
-        catch (ApplicationException) { /* already released or not owned */ }
-        finally { _mutex.Dispose(); }
     }
 }

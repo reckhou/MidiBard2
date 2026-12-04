@@ -240,6 +240,21 @@ public class Configuration : IPluginConfiguration
         MigrateChatTypes();
         MigrateEnsembleIndicatorDelay();
         MigrateInstrumentCompensation();
+        MigrateTunnelCommandLoopback();
+    }
+
+    /// <summary>
+    /// The remote-control server listens on IPv4 loopback only; "localhost" may resolve to ::1
+    /// in the tunnel client and fail to connect. Rewrite saved commands to use 127.0.0.1.
+    /// </summary>
+    private void MigrateTunnelCommandLoopback()
+    {
+        if (string.IsNullOrEmpty(TunnelCommand))
+            return;
+
+        TunnelCommand = TunnelCommand
+            .Replace("://localhost:", "://127.0.0.1:", StringComparison.OrdinalIgnoreCase)
+            .Replace(" localhost:{port}", " 127.0.0.1:{port}", StringComparison.OrdinalIgnoreCase);
     }
 
     public void MigrateInstrumentCompensation()

@@ -55,13 +55,14 @@ public sealed partial class RemoteControlSettingsWidget
 
         if (ImGui.Button(Language.setting_tunnel_preset_cloudflare + "##TunnelPresetCF"))
         {
-            cfg.TunnelCommand = "cloudflared tunnel --url http://localhost:{port}";
+            // 127.0.0.1, not localhost: the server listens on IPv4 loopback only.
+            cfg.TunnelCommand = "cloudflared tunnel --url http://127.0.0.1:{port}";
             ApplyTunnelCommand(cfg);
         }
         ImGui.SameLine();
         if (ImGui.Button(Language.setting_tunnel_preset_ngrok + "##TunnelPresetNgrok"))
         {
-            cfg.TunnelCommand = "ngrok http {port}";
+            cfg.TunnelCommand = "ngrok http 127.0.0.1:{port}";
             ApplyTunnelCommand(cfg);
         }
 
