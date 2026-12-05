@@ -1,10 +1,12 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Reflection;
+using System.Threading.Tasks;
 
 using Dalamud.Configuration;
 using Dalamud.Game.Text;
@@ -448,6 +450,24 @@ public class Configuration : IPluginConfiguration, IDetachedPageStore, IEditable
     {
         PluginInterface.SavePluginConfig(this);
         OnConfigurationChanged?.Invoke();
+    }
+
+    /// <summary>Saves on the thread pool, so a UI or network handler does not wait for the disk; failures are logged.</summary>
+    public void SaveInBackground()
+    {
+        var stopwatch = Stopwatch.StartNew();
+        Task.Run(() =>
+        {
+            try
+            {
+                Save();
+                DalamudApi.PluginLog.Verbose($"config saved in {stopwatch.Elapsed.TotalMilliseconds}ms");
+            }
+            catch (Exception e)
+            {
+                DalamudApi.PluginLog.Warning($"error when saving config {e.Message}");
+            }
+        });
     }
 
     public void PersistViewSettings()

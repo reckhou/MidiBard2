@@ -64,17 +64,17 @@ public sealed partial class RemoteControlSettingsWidget : Widget
         if (ImGui.Checkbox(Language.setting_remote_enable_on_client + "##RemoteControlEnabled", ref remoteEnabled))
         {
             cfg.RemoteControlEnabled = remoteEnabled;
-            plugin.RefreshRemoteControlServer();
+            plugin.RemoteControl.RefreshServer();
             // If server was just disabled, also stop the tunnel
             if (!remoteEnabled)
-                plugin.RefreshTunnelService();
+                plugin.RemoteControl.RefreshTunnel();
         }
         ImUi.HelpMarker(Language.setting_remote_enable_tooltip);
 
         if (cfg.RemoteControlEnabled)
         {
             ImGui.SameLine();
-            DrawStatusIcon(plugin.RemoteControlStatus, ServerState);
+            DrawStatusIcon(plugin.RemoteControl.StatusText, ServerState);
         }
 
         ImGui.AlignTextToFramePadding();
@@ -87,8 +87,8 @@ public sealed partial class RemoteControlSettingsWidget : Widget
         {
             cfg.RemoteControlPort = Math.Clamp(remotePort, 1, 65535);
             plugin.IpcProvider.SyncAllSettings();
-            plugin.RefreshRemoteControlServer();
-            plugin.RefreshTunnelService();
+            plugin.RemoteControl.RefreshServer();
+            plugin.RemoteControl.RefreshTunnel();
         }
 
         ImGui.AlignTextToFramePadding();
@@ -109,7 +109,7 @@ public sealed partial class RemoteControlSettingsWidget : Widget
         ImGui.SameLine();
         if (ImGui.Button(Language.setting_remote_regenerate_token + "##RCTokenRegen"))
         {
-            plugin.RegenerateRemoteControlToken();
+            plugin.RemoteControl.RegenerateToken();
             plugin.IpcProvider.SyncAllSettings();
         }
 
@@ -176,7 +176,7 @@ public sealed partial class RemoteControlSettingsWidget : Widget
     // Keep the SessionsChanged subscription in sync with the current server instance.
     private void SyncServerSubscription()
     {
-        var current = _plugin.RemoteControlServer;
+        var current = _plugin.RemoteControl.Server;
         if (current == _subscribedServer) return;
 
         if (_subscribedServer != null)
@@ -216,9 +216,9 @@ public sealed partial class RemoteControlSettingsWidget : Widget
     }
 
     private ServiceState ServerState =>
-        _plugin.RemoteControlServer?.IsListening == true ? ServiceState.Ok : ServiceState.Off;
+        _plugin.RemoteControl.Server?.IsListening == true ? ServiceState.Ok : ServiceState.Off;
 
-    private ServiceState TunnelState => _plugin.TunnelService?.Status switch
+    private ServiceState TunnelState => _plugin.RemoteControl.Tunnel?.Status switch
     {
         TunnelStatus.Running => ServiceState.Ok,
         TunnelStatus.Starting => ServiceState.Busy,

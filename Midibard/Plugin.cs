@@ -1,8 +1,5 @@
 using System;
-using System.Diagnostics;
 using System.Globalization;
-using System.Net.Sockets;
-using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -53,11 +50,9 @@ public sealed class Plugin : IAsyncDalamudPlugin
     internal LyricsPlayer LyricsPlayer { get; private set; }
     internal MidiFileConfigManager MidiFileConfigManager { get; private set; }
     internal RemotePlaybackLifecycle RemotePlaybackLifecycle { get; private set; }
-    internal RemoteControlServer? RemoteControlServer { get; private set; }
+    /// <summary>Transition: for the remote control settings; inject <see cref="MidiBard.RemoteControl.RemoteControlHost"/> elsewhere.</summary>
+    internal RemoteControlHost RemoteControl { get; private set; }
     internal SongRequestService SongRequests { get; private set; }
-    internal string? RemoteControlError { get; private set; }
-    internal TunnelService? TunnelService { get; private set; }
-    internal string? TunnelError { get; private set; }
     internal PerformanceSampleProbe PerformanceSampleProbe { get; private set; }
     internal static PartyWatcher PartyWatcher;
     internal IpcProvider IpcProvider { get; private set; }
@@ -178,7 +173,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
         // After every service: the handlers and the chat commands apply messages to them
         IpcProvider.RegisterHandlers(_services.GetServices<IIpcHandler>());
         ChatWatcher = Resolve<ChatWatcher>();
-        RefreshRemoteControlServer();
+        RemoteControl = Resolve<RemoteControlHost>();
 
         //GuitarTonePatch.InitAndApply();
     }
@@ -233,143 +228,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
         if (Windows.IsOpen<PlaylistWindow>()) _ = Windows.Get<PlaylistWindow>().LoadPlaylistsAsync();
     }
 
-    internal string RemoteControlStatus =>
-        !Config.RemoteControlEnabled
-            ? "Disabled"
-            : RemoteControlServer?.IsListening == true
-                ? $"Listening on localhost:{Config.RemoteControlPort}"
-                : RemoteControlError ?? "Unavailable";
-
-    internal string TunnelStatus =>
-        !Config.TunnelEnabled
-            ? Language.setting_tunnel_status_stopped
-            : TunnelService?.Status switch
-            {
-                ZuneCommon.RemoteControl.TunnelStatus.Starting => Language.setting_tunnel_status_starting,
-                ZuneCommon.RemoteControl.TunnelStatus.Running => Language.setting_tunnel_status_running,
-                ZuneCommon.RemoteControl.TunnelStatus.Error => TunnelError ?? TunnelService?.LastError ?? Language.setting_tunnel_status_error,
-                _ => TunnelError ?? Language.setting_tunnel_status_error,
-            };
-
-    internal void RefreshRemoteControlServer()
-    {
-        RemoteControlServer?.Dispose();
-        RemoteControlServer = null;
-        RemoteControlError = null;
-
-        if (!Config.RemoteControlEnabled)
-            return;
-
-        if (string.IsNullOrWhiteSpace(Config.RemoteControlToken))
-        {
-            Config.RemoteControlToken = GenerateRemoteControlToken();
-            SaveConfig();
-        }
-
-        RemoteControlServer? server = null;
-        try
-        {
-            server = new RemoteControlServer(
-                new RemoteControlService(this, _playbackSession, Resolve<PlaylistNavigator>(), Resolve<SongFlowCoordinator>()),
-                Config.RemoteControlPort,
-                Config.RemoteControlToken,
-                SongRequests,
-                () => Config.SongRequestEmbedOrigins);
-            server.Start();
-            RemoteControlServer = server;
-            DalamudApi.PluginLog.Information(
-                $"[RemoteControl] Listening on localhost:{Config.RemoteControlPort}");
-        }
-        catch (SocketException socketEx) when (
-            socketEx.SocketErrorCode == SocketError.AddressAlreadyInUse ||
-            socketEx.SocketErrorCode == SocketError.AccessDenied)
-        {
-            RemoteControlError = Language.setting_remote_port_in_use;
-            server?.Dispose();
-            RemoteControlServer = null;
-            DalamudApi.PluginLog.Warning(
-                socketEx,
-                $"[RemoteControl] Port {Config.RemoteControlPort} is already in use.");
-        }
-        catch (Exception exception)
-        {
-            RemoteControlError = exception.Message;
-            server?.Dispose();
-            RemoteControlServer = null;
-            DalamudApi.PluginLog.Warning(
-                exception,
-                "[RemoteControl] Failed to start listener; MidiBard will continue without remote control.");
-        }
-    }
-
-    internal void RefreshTunnelService()
-    {
-        TunnelService?.Dispose();
-        TunnelService = null;
-        TunnelError = null;
-
-        if (!Config.TunnelEnabled || !Config.RemoteControlEnabled)
-            return;
-
-        if (string.IsNullOrWhiteSpace(Config.TunnelCommand))
-            return;
-
-        // Only the client that owns the remote-control port runs the tunnel
-        if (RemoteControlServer?.IsListening != true)
-        {
-            TunnelError = RemoteControlError ?? "Remote control server is not running on this client";
-            DalamudApi.PluginLog.Information(
-                $"[Tunnel] Skipped - remote control server is not listening on this client ({TunnelError}).");
-            return;
-        }
-
-        try
-        {
-            var svc = ZuneCommon.RemoteControl.TunnelService.TryStart(Config.TunnelCommand, Config.RemoteControlPort);
-            if (svc == null)
-            {
-                TunnelError = Language.setting_tunnel_status_error;
-                DalamudApi.PluginLog.Information("[Tunnel] Skipped - empty tunnel command.");
-            }
-            else
-            {
-                TunnelService = svc;
-                DalamudApi.PluginLog.Information("[Tunnel] Started.");
-            }
-        }
-        catch (Exception exception)
-        {
-            TunnelError = exception.Message;
-            DalamudApi.PluginLog.Warning(exception, "[Tunnel] Failed to start tunnel process.");
-        }
-    }
-
-    internal void RegenerateRemoteControlToken()
-    {
-        Config.RemoteControlToken = GenerateRemoteControlToken();
-        SaveConfig();
-        RefreshRemoteControlServer();
-    }
-
-    private static string GenerateRemoteControlToken()
-        => Convert.ToHexString(RandomNumberGenerator.GetBytes(24)).ToLowerInvariant();
-
-    internal void SaveConfig()
-    {
-        var startNew = Stopwatch.StartNew();
-        Task.Run(() =>
-        {
-            try
-            {
-                Config.Save();
-                DalamudApi.PluginLog.Verbose($"config saved in {startNew.Elapsed.TotalMilliseconds}ms");
-            }
-            catch (Exception e)
-            {
-                DalamudApi.PluginLog.Warning($"error when saving config {e.Message}");
-            }
-        });
-    }
+    internal void SaveConfig() => Config.SaveInBackground();
 
     public static void OnLanguageChange(string langCode)
     {
@@ -409,11 +268,6 @@ public sealed class Plugin : IAsyncDalamudPlugin
         _pluginInterface.UiBuilder.OpenMainUi -= ToggleMainUi;
         await _host.StopAsync();
         ChatLinks.RemoveAll();
-
-        RemoteControlServer?.Dispose();
-        RemoteControlServer = null;
-        TunnelService?.Dispose();
-        TunnelService = null;
 
         IpcProvider?.Dispose();
         if (EnsembleManager != null && RemotePlaybackLifecycle != null)

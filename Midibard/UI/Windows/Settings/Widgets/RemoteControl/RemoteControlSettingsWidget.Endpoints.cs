@@ -81,7 +81,7 @@ public sealed partial class RemoteControlSettingsWidget
         var encodedToken = hasToken ? Uri.EscapeDataString(cfg.RemoteControlToken) : "";
 
         // Server
-        var serverStatus = plugin.RemoteControlStatus;
+        var serverStatus = plugin.RemoteControl.StatusText;
         var serverState = ServerState;
         var localBase = $"http://localhost:{cfg.RemoteControlPort}";
         var controllerUrl = localBase + "/";
@@ -89,7 +89,7 @@ public sealed partial class RemoteControlSettingsWidget
 
         // Tunnel
         var tunnelEnabled = cfg.TunnelEnabled;
-        var tunnelUrl = plugin.TunnelService?.PublicUrl;
+        var tunnelUrl = plugin.RemoteControl.Tunnel?.PublicUrl;
         var tunnelBase = tunnelUrl?.TrimEnd('/');
         var tunnelAccessUrl = hasToken && tunnelUrl != null ? tunnelUrl + "?token=" + encodedToken : null;
         var tunnelState = TunnelState;
@@ -109,7 +109,7 @@ public sealed partial class RemoteControlSettingsWidget
 
         if (tunnelEnabled)
             endpoints.Add(new("Controller", true, tunnelUrl, tunnelAccessUrl ?? tunnelUrl, tunnelAccessUrl,
-                plugin.TunnelStatus, tunnelState));
+                plugin.RemoteControl.TunnelStatusText, tunnelState));
 
         endpoints.Add(new(Language.setting_remote_api_docs_label, false, localBase + "/docs/", localBase + "/docs/", null,
             serverStatus, serverState));
@@ -120,7 +120,7 @@ public sealed partial class RemoteControlSettingsWidget
         if (tunnelEnabled)
             endpoints.Add(new("Request page", true, requestTunnelUrl, requestTunnelUrl, null,
                 // Through the tunnel the page is only as available as the tunnel itself.
-                tunnelState == ServiceState.Ok ? requests.Tooltip : plugin.TunnelStatus,
+                tunnelState == ServiceState.Ok ? requests.Tooltip : plugin.RemoteControl.TunnelStatusText,
                 tunnelState == ServiceState.Ok ? requests.State : tunnelState,
                 requestsOff));
 
@@ -137,10 +137,10 @@ public sealed partial class RemoteControlSettingsWidget
     {
         var plugin = _plugin;
         var options = cfg.SongRequests ?? new SongRequestOptions();
-        var serverOk = plugin.RemoteControlServer?.IsListening == true;
+        var serverOk = plugin.RemoteControl.Server?.IsListening == true;
 
         var tooltip = !serverOk
-            ? plugin.RemoteControlStatus
+            ? plugin.RemoteControl.StatusText
             : !options.Enabled
                 ? "Requests are off"
                 : options.AcceptingRequests ? "Accepting requests" : "Requests paused";

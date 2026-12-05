@@ -19,7 +19,7 @@ public sealed partial class RemoteControlSettingsWidget
             if (ImGui.Checkbox(Language.setting_tunnel_enable_on_client + "##TunnelEnabled", ref tunnelEnabled))
             {
                 cfg.TunnelEnabled = tunnelEnabled;
-                plugin.RefreshTunnelService();
+                plugin.RemoteControl.RefreshTunnel();
             }
         }
         ImUi.HelpMarker(Language.setting_tunnel_enable_tooltip);
@@ -32,9 +32,9 @@ public sealed partial class RemoteControlSettingsWidget
         else if (cfg.TunnelEnabled)
         {
             ImGui.SameLine();
-            DrawStatusIcon(plugin.TunnelStatus, TunnelState);
+            DrawStatusIcon(plugin.RemoteControl.TunnelStatusText, TunnelState);
             ImGui.SameLine();
-            ImGui.TextDisabled(plugin.TunnelStatus);
+            ImGui.TextDisabled(plugin.RemoteControl.TunnelStatusText);
         }
     }
 
@@ -74,6 +74,6 @@ public sealed partial class RemoteControlSettingsWidget
     {
         _plugin.IpcProvider.SyncAllSettings();
         if (cfg.TunnelEnabled && cfg.RemoteControlEnabled)
-            _plugin.RefreshTunnelService();
+            _plugin.RemoteControl.RefreshTunnel();
     }
 }

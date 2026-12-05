@@ -24,11 +24,14 @@ namespace MidiBard.RemoteControl;
 /// The catalog is the active playlist, so a request is only "play playlist index N";
 /// ensemble clients that share the playlist stay in sync through the existing IPC.
 /// </summary>
-internal sealed class SongRequestService : ISongRequestPublicApi
+[AutoConstruct]
+internal sealed partial class SongRequestService : ISongRequestPublicApi
 {
     private const int MaxLongPollMs = 25000;
 
-    private readonly Plugin _plugin;
+    private readonly Configuration _config;
+    private readonly RemotePlaybackLifecycle _lifecycle;
+    private readonly TunnelHost _tunnel;
     private readonly object _navigationSync = new();
 
     // The playlist song that was current before the first request of a run took over,
@@ -44,15 +47,7 @@ internal sealed class SongRequestService : ISongRequestPublicApi
     private readonly PlaylistNavigator _navigator;
     private readonly SongFlowCoordinator _songFlow;
 
-    internal SongRequestService(Plugin plugin, PlaybackSession session, PlaylistNavigator navigator, SongFlowCoordinator songFlow)
-    {
-        _plugin = plugin;
-        _navigator = navigator;
-        _songFlow = songFlow;
-        _session = session;
-    }
-
-    private SongRequestOptions Options => _plugin.Config.SongRequests ??= new SongRequestOptions();
+    private SongRequestOptions Options => _config.SongRequests ??= new SongRequestOptions();
 
     public bool IsEnabled => Options.Enabled;
 
@@ -122,7 +117,7 @@ internal sealed class SongRequestService : ISongRequestPublicApi
     {
         // Only after a song finished on its own: a Stop during the gap leaves the state
         // Idle, and a loaded next song leaves it Ready/Playing; both stay the performer's call.
-        if (_plugin.RemotePlaybackLifecycle.GetSnapshot().State == RemotePlaybackState.Completed)
+        if (_lifecycle.GetSnapshot().State == RemotePlaybackState.Completed)
             TryAutoStart(logRefusal: false);
     }
 
@@ -143,7 +138,7 @@ internal sealed class SongRequestService : ISongRequestPublicApi
             return "not the party leader";
 
         // Paused or loaded-and-waiting means the performer is in control.
-        var state = _plugin.RemotePlaybackLifecycle.GetSnapshot().State;
+        var state = _lifecycle.GetSnapshot().State;
         return state is RemotePlaybackState.Idle or RemotePlaybackState.Completed
             ? null
             : $"the current song is {state.ToString().ToLowerInvariant()} (performer in control)";
@@ -382,8 +377,8 @@ internal sealed class SongRequestService : ISongRequestPublicApi
 
         return await DalamudApi.Framework.RunOnFrameworkThread(() =>
         {
-            _plugin.Config.SongRequests = settings.Normalized();
-            _plugin.SaveConfig();
+            _config.SongRequests = settings.Normalized();
+            _config.SaveInBackground();
             Queue.NotifyChanged();
             // Turning auto-play on with requests already waiting starts the first one.
             TryAutoStart();
@@ -487,7 +482,7 @@ internal sealed class SongRequestService : ISongRequestPublicApi
                 startsIn.GetValueOrDefault(entry.RequestId)))
             .ToArray();
 
-        var tunnelUrl = _plugin.TunnelService?.PublicUrl?.TrimEnd('/');
+        var tunnelUrl = _tunnel.PublicUrl;
 
         return new SongRequestAdminStateResponse(
             version,
@@ -496,13 +491,13 @@ internal sealed class SongRequestService : ISongRequestPublicApi
             BuildNowPlaying(null),
             items,
             new SongRequestLinksResponse(
-                $"http://localhost:{_plugin.Config.RemoteControlPort}{SongRequestRoutes.PublicPage}",
+                $"http://localhost:{_config.RemoteControlPort}{SongRequestRoutes.PublicPage}",
                 tunnelUrl == null ? null : tunnelUrl + SongRequestRoutes.PublicPage));
     }
 
     private SongRequestNowPlayingResponse? BuildNowPlaying(string? requesterId)
     {
-        var snapshot = _plugin.RemotePlaybackLifecycle.GetSnapshot();
+        var snapshot = _lifecycle.GetSnapshot();
         if (snapshot.PlaybackId == null || snapshot.FileName == null)
             return null;
 
@@ -531,8 +526,8 @@ internal sealed class SongRequestService : ISongRequestPublicApi
     /// <summary>Estimated milliseconds until each queued request starts.</summary>
     private Dictionary<long, long> StartsInByRequest(IReadOnlyList<SongRequestEntry> queue)
     {
-        var snapshot = _plugin.RemotePlaybackLifecycle.GetSnapshot();
-        var gapMs = Math.Max(0, (long)(_plugin.Config.SecondsBetweenTracks * 1000));
+        var snapshot = _lifecycle.GetSnapshot();
+        var gapMs = Math.Max(0, (long)(_config.SecondsBetweenTracks * 1000));
         long cursor = 0;
 
         if (snapshot.PlaybackId != null &&
@@ -594,7 +589,7 @@ internal sealed class SongRequestService : ISongRequestPublicApi
 
     private int? CurrentSongId()
     {
-        var snapshot = _plugin.RemotePlaybackLifecycle.GetSnapshot();
+        var snapshot = _lifecycle.GetSnapshot();
         if (snapshot.PlaybackId == null || snapshot.State == RemotePlaybackState.Completed)
             return null;
 

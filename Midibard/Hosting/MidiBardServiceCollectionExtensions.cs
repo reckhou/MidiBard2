@@ -76,11 +76,10 @@ internal static class MidiBardServiceCollectionExtensions
         services.AddSingleton(sp => new RemoteControlStatusMonitor(sp.GetRequiredService<RemotePlaybackLifecycle>().Events));
         services.AddSingleton(sp => new RemoteControlStatusTicker(
             plugin, sp.GetRequiredService<RemoteControlStatusMonitor>(), sp.GetRequiredService<PlaylistNavigator>()));
-        services.AddSingleton(sp => new SongRequestService(
-            plugin,
-            sp.GetRequiredService<PlaybackSession>(),
-            sp.GetRequiredService<PlaylistNavigator>(),
-            sp.GetRequiredService<SongFlowCoordinator>()));
+        services.AddSingleton<SongRequestService>();
+        services.AddSingleton<TunnelHost>();
+        services.AddSingleton<RemoteControlService>();
+        services.AddHostedSingleton<RemoteControlHost>();
         services.AddSingleton(sp => new InstrumentSwitcher(plugin, sp.GetRequiredService<PlaybackSession>()));
         services.AddSingleton(sp => new EnsembleManager(
             plugin, sp.GetRequiredService<PlaybackSession>(), sp.GetRequiredService<EnsembleTiming>(), sp.GetRequiredService<EnsembleController>()));
