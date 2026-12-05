@@ -46,6 +46,7 @@ internal static class MidiBardServiceCollectionExtensions
         services.AddSingleton<OnlineLibraryService>();
         services.AddSingleton(sp => new FileDialogService(sp.GetRequiredService<Configuration>().PinnedImportFolders));
         services.AddSingleton(sp => new WindowManager(Plugin.Name, sp.GetRequiredService<Configuration>()));
+        services.AddSingleton<IUiNavigator, UiNavigator>();
         services.AddSingleton<PluginCommandManager>();
         // One per window that imports songs (holds that window's import progress)
         services.AddTransient<SongImportHelper>();

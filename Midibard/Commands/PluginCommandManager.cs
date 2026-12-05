@@ -11,7 +11,7 @@ internal sealed class PluginCommandManager : IDisposable
     public const string Root = "/midibard";
     public const string RootAlias = "/mbard";
 
-    private readonly WindowManager _windows;
+    private readonly IUiNavigator _ui;
     private readonly SlashCommands _slashCommands = new(DalamudApi.CommandManager, DalamudApi.PluginLog);
 
     /// <summary>"/midibard &lt;subcommand&gt;" handlers (Commands/Subcommands); "/midibard help" lists them.</summary>
@@ -21,9 +21,9 @@ internal sealed class PluginCommandManager : IDisposable
     public IReadOnlyList<SubcommandGroupInfo> Groups { get; }
 
     /// <param name="groups">The subcommand groups, in the order "help" lists them (their registration order).</param>
-    public PluginCommandManager(WindowManager windows, IEnumerable<ISubcommandGroup> groups)
+    public PluginCommandManager(IUiNavigator ui, IEnumerable<ISubcommandGroup> groups)
     {
-        _windows = windows;
+        _ui = ui;
         (Subcommands, Groups) = BuildSubcommands(groups);
 
         _slashCommands.Add(Root, OnMainCommand, "Toggle MidiBard window. Subcommands: /midibard help");
@@ -41,7 +41,7 @@ internal sealed class PluginCommandManager : IDisposable
         var parsedArgs = ArgumentParser.ParseChatArgs(args);
         if (parsedArgs.Count == 0)
         {
-            _windows.Toggle<MainWindow>();
+            _ui.ToggleMainWindow();
             return;
         }
 

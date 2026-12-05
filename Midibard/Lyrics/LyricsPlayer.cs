@@ -14,9 +14,11 @@ namespace MidiBard.Util.Lyrics;
 internal sealed class LyricsPlayer : IDisposable
 {
     private readonly Configuration _config;
-    private readonly WindowManager _windows;
 
     public Lyrics CurrentLyrics { get; set; }
+
+    /// <summary>Raised when <see cref="LoadLyrics"/> read the .lrc next to a song (the lyrics editor shows it).</summary>
+    public event Action<Lyrics>? LyricsLoadedFromFile;
 
     public long Offset { get; set; }
     public int LrcIdx = -1;
@@ -27,10 +29,9 @@ internal sealed class LyricsPlayer : IDisposable
 
     private readonly PlaybackSession _session;
 
-    public LyricsPlayer(Configuration config, WindowManager windows, PlaybackSession session)
+    public LyricsPlayer(Configuration config, PlaybackSession session)
     {
         _config = config;
-        _windows = windows;
         _session = session;
         CurrentLyrics = new Lyrics();
         DalamudApi.Framework.Update += Tick;
@@ -94,7 +95,7 @@ internal sealed class LyricsPlayer : IDisposable
         try
         {
             CurrentLyrics = new Lyrics(lrcFilePath);
-            _windows.Get<LyricsEditorWindow>().LoadLrcToEditor(CurrentLyrics);
+            LyricsLoadedFromFile?.Invoke(CurrentLyrics);
         }
         catch
         {

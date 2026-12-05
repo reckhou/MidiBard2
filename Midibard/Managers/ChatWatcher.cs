@@ -30,7 +30,7 @@ internal sealed partial class ChatWatcher : IDisposable
     private readonly MidiFileConfigManager _midiFileConfigManager;
     private readonly OnlineLibraryService _onlineLibrary;
     private readonly IpcProvider _ipc;
-    private readonly WindowManager _windows;
+    private readonly IUiNavigator _ui;
 
     // party chat only; commands are "<command> <args...>", split on whitespace
     private readonly ChatCommandRouter _router = new(DalamudApi.ChatGui, DalamudApi.PluginLog)
@@ -140,7 +140,7 @@ internal sealed partial class ChatWatcher : IDisposable
         {
             _songPlayer.StopLrc();
             _playlistManager.LoadPlayback(songIndex - 1);
-            _windows.Open<MainWindow>(focus: false);
+            _ui.OpenMainWindow(focus: false);
         }
     }
 

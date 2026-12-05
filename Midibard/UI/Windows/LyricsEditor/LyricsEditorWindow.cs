@@ -23,7 +23,7 @@ using MidiBard.Resources;
 
 namespace MidiBard;
 
-internal class LyricsEditorWindow : ThemedWindow
+internal class LyricsEditorWindow : ThemedWindow, IDisposable
 {
     private Configuration Config { get; }
     private IpcProvider IpcProvider { get; }
@@ -52,7 +52,9 @@ internal class LyricsEditorWindow : ThemedWindow
         FileDialogService = fileDialogService;
         LyricsPlayer = lyricsPlayer;
         _session = session;
-        EditingLyrics = GetEmptyLyrics;
+        // Lyrics loaded before the window existed (it is created on first use)
+        EditingLyrics = lyricsPlayer.LyricsLoaded() ? lyricsPlayer.CurrentLyrics : GetEmptyLyrics;
+        lyricsPlayer.LyricsLoadedFromFile += LoadLrcToEditor;
 
         Size = ImGuiHelpers.ScaledVector2(400, 300);
         SizeCondition = ImGuiCond.FirstUseEver;
@@ -476,6 +478,8 @@ internal class LyricsEditorWindow : ThemedWindow
 
         return newLrc;
     }
+
+    public void Dispose() => LyricsPlayer.LyricsLoadedFromFile -= LoadLrcToEditor;
 
     public void LoadLrcToEditor(Lyrics lrc)
     {

@@ -10,14 +10,14 @@ namespace MidiBard;
 internal sealed class ServerBarProvider : IDisposable
 {
     private readonly Configuration _config;
-    private readonly WindowManager _windows;
+    private readonly IUiNavigator _ui;
 
     public readonly IDtrBarEntry _midibardDtrBarEntry = DalamudApi.DtrBar.Get("midibard-serverbar");
 
-    public ServerBarProvider(Configuration config, WindowManager windows)
+    public ServerBarProvider(Configuration config, IUiNavigator ui)
     {
         _config = config;
-        _windows = windows;
+        _ui = ui;
 
         _midibardDtrBarEntry.OnClick += OnIconClick;
         _midibardDtrBarEntry.Shown = _config.ShowServerBarIcon;
@@ -33,11 +33,11 @@ internal sealed class ServerBarProvider : IDisposable
     {
         if (ev.ClickType == MouseClickType.Left)
         {
-            _windows.Toggle<MainWindow>();
+            _ui.ToggleMainWindow();
         }
         else if (ev.ClickType == MouseClickType.Right)
         {
-            _windows.Toggle<SettingsWindow>();
+            _ui.ToggleSettingsWindow();
         }
     }
 

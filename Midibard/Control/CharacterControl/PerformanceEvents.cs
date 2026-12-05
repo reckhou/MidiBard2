@@ -9,7 +9,7 @@ internal partial class PerformanceEvents : IFrameworkTickable
 {
     private readonly Configuration _config;
     private readonly InstrumentSwitcher _instrumentSwitcher;
-    private readonly WindowManager _windows;
+    private readonly IUiNavigator _ui;
     private bool inPerformanceMode { get; set; }
 
     private uint? savedFps;
@@ -20,7 +20,7 @@ internal partial class PerformanceEvents : IFrameworkTickable
     {
         if (_config.AutoOpenPlayerWhenPerforming)
             if (!_instrumentSwitcher.SwitchingInstrument)
-                _windows.Open<MainWindow>(focus: false);
+                _ui.OpenMainWindow(focus: false);
 
         if (_config.AutoSetOffAFKSwitchingTime)
         {
@@ -50,7 +50,7 @@ internal partial class PerformanceEvents : IFrameworkTickable
     {
         if (_config.AutoClosePlayerWhenPerforming)
             if (!_instrumentSwitcher.SwitchingInstrument)
-                _windows.Close<MainWindow>();
+                _ui.CloseMainWindow();
 
         if (_config.AutoSetFps && savedFps.HasValue)
         {

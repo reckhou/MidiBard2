@@ -12,7 +12,7 @@ internal sealed partial class SettingsIpcHandler : IIpcHandler
     private readonly EnsembleTiming _timing;
     private readonly MidiFileConfigManager _midiFileConfigManager;
     private readonly PlaybackSession _session;
-    private readonly WindowManager _windows;
+    private readonly IUiNavigator _ui;
 
     [IpcHandle(IpcMessageType.SyncAllSettings)]
     private void HandleSyncAllSettings(IpcMessage message)
@@ -50,11 +50,11 @@ internal sealed partial class SettingsIpcHandler : IIpcHandler
         switch (nCmdShow)
         {
             case WindowsApi.ShowWindowCommand.SW_RESTORE when isIconic:
-                _windows.Open<MainWindow>(focus: false);
+                _ui.OpenMainWindow(focus: false);
                 WindowsApi.ShowWindow(hWnd, nCmdShow);
                 break;
             case WindowsApi.ShowWindowCommand.SW_MINIMIZE when !isIconic:
-                _windows.Close<MainWindow>();
+                _ui.CloseMainWindow();
                 WindowsApi.ShowWindow(hWnd, nCmdShow);
                 break;
         }
