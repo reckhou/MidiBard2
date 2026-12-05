@@ -1,5 +1,3 @@
-#nullable enable
-
 namespace MidiBard.Control;
 
 internal enum PlaybackControlState
