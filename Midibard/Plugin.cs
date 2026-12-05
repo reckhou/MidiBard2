@@ -47,6 +47,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
     private IpcProvider? _ipcProvider;
     private FileDialogService? _fileDialogService;
     private WindowManager? _windows;
+    private int _disposed;
 
     /// <summary>
     /// Light setup only: loads the config and builds the service container without creating any service.
@@ -71,6 +72,29 @@ public sealed class Plugin : IAsyncDalamudPlugin
     }
 
     public async Task LoadAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await LoadCoreAsync(cancellationToken);
+        }
+        catch
+        {
+            // Dalamud does not dispose a plugin whose load failed: release what was already created
+            // (hooks, the IPC transport), or it keeps running in the unloaded assembly context.
+            try
+            {
+                await DisposeAsync();
+            }
+            catch (Exception e)
+            {
+                DalamudApi.PluginLog.Error(e, "error when cleaning up after a failed load");
+            }
+
+            throw;
+        }
+    }
+
+    private async Task LoadCoreAsync(CancellationToken cancellationToken)
     {
         // Disk and signature work stays off the framework thread
         await Task.Run(() =>
@@ -154,8 +178,6 @@ public sealed class Plugin : IAsyncDalamudPlugin
 
         // Last: windows take services by constructor, and the eager ones are created here
         RegisterWindows();
-
-        //GuitarTonePatch.InitAndApply();
     }
 
     private T Resolve<T>() where T : notnull => _services.GetRequiredService<T>();
@@ -215,27 +237,18 @@ public sealed class Plugin : IAsyncDalamudPlugin
     {
         try
         {
-            try
-            {
-                _playbackSession?.Shutdown();
-            }
-            catch (Exception e)
-            {
-                DalamudApi.PluginLog.Error(e, "error when disposing playback");
-            }
-
-#if DEBUG
-            // Testhooks.Instance?.Dispose();
-#endif
+            _playbackSession?.Shutdown();
         }
-        catch (Exception e2)
+        catch (Exception e)
         {
-            DalamudApi.PluginLog.Error(e2, "error when disposing midibard");
+            DalamudApi.PluginLog.Error(e, "error when disposing playback");
         }
     }
 
     public async ValueTask DisposeAsync()
     {
+        if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
+
         // Stop drawing and ticking first, then the inbound sources (remote control, IPC),
         // so nothing calls into a service while the container disposes it.
         _pluginInterface.LanguageChanged -= OnLanguageChange;
@@ -266,7 +279,6 @@ public sealed class Plugin : IAsyncDalamudPlugin
             DalamudApi.PluginLog.Error(e, "error when disposing services");
         }
 
-        // GuitarTonePatch.Dispose();
         DryWetMidiNativeResolver.Unregister();
 
         _config.SaveInBackground();
