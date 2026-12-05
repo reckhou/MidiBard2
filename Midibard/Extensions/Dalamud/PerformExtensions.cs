@@ -6,6 +6,8 @@ using Lumina.Excel.Sheets;
 
 using Melanchall.DryWetMidi.Common;
 
+using MidiBard.Control;
+
 namespace MidiBard.Extensions.Dalamud;
 
 public static class PerformExtensions
@@ -48,9 +50,8 @@ public static class PerformExtensions
 
     public static string GetInstrumentDisplayName(this Perform perform)
     {
-        var insturmentName = perform.Instrument.ToDalamudString().TextValue;
-        // return Regex.Replace(insturmentName, "[^a-zA-Z]", "");
-        return insturmentName;
+        // As the game shows it, in the client language (see InstrumentHelper.ToTrackName for track names)
+        return perform.Instrument.ToDalamudString().TextValue;
     }
 
     public static SevenBitNumber GetMidiProgramId(this Perform perform)
@@ -65,23 +66,7 @@ public static class PerformExtensions
         return name;
     }
 
-    public static bool IsGuitar(this Perform perform)
-    {
-        // instrumentId
-        return perform.RowId is 24 or 25 or 26 or 27 or 28;
-    }
+    public static bool IsGuitar(this Perform perform) => GuitarInstruments.IsGuitar(perform.RowId);
 
-    public static int GetGuitarTone(this Perform perform)
-    {
-        // instrumentId
-        return perform.RowId switch
-        {
-            24 => 0,
-            25 => 1,
-            26 => 2,
-            27 => 3,
-            28 => 4,
-            _ => -1
-        };
-    }
+    public static int GetGuitarTone(this Perform perform) => GuitarInstruments.GetTone(perform.RowId);
 }

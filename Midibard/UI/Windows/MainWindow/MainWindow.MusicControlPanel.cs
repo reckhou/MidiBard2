@@ -19,7 +19,7 @@ internal partial class MainWindow
         UIcurrentInstrument = PerformanceState.CurrentInstrument;
         if (PerformanceState.PlayingGuitar)
         {
-            UIcurrentInstrument = (uint)(AgentPerformanceMode.CurrentGroupTone + InstrumentHelper.GuitarGroup[0]);
+            UIcurrentInstrument = GuitarInstruments.FromTone(AgentPerformanceMode.CurrentGroupTone);
         }
     }
 

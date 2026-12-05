@@ -59,7 +59,7 @@ internal partial class MainWindow
     {
         var isAuto = PerformanceState.PlayingGuitar && Config.GuitarToneMode != GuitarToneMode.OverrideByTrack;
         var instrumentId = isAuto
-            ? (uint)(InstrumentHelper.GuitarGroup[0] + AgentPerformanceMode.CurrentGroupTone)
+            ? GuitarInstruments.FromTone(AgentPerformanceMode.CurrentGroupTone)
             : PerformanceState.CurrentInstrument;
 
         if (instrumentId == 0)

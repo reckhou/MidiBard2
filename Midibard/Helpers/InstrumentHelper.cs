@@ -21,7 +21,6 @@ internal static class InstrumentHelper
     public static Instrument[] Instruments { get; private set; }
     public static Instrument[] Guitars { get; private set; }
     public static string[] InstrumentStrings { get; private set; }
-    public static readonly byte[] GuitarGroup = { 24, 25, 26, 27, 28 };
     public static IDictionary<SevenBitNumber, uint> ProgramInstruments { get; private set; }
     // Maps instrument rowId → sanitized display name (letters only). Used for compensation dict keys.
     public static Dictionary<int, string> RowIdToName { get; private set; }
@@ -71,15 +70,15 @@ internal static class InstrumentHelper
     public static string GetDisplayName(uint rowId) =>
            InstrumentSheet.GetRow(rowId).GetInstrumentDisplayName();
 
-    internal static bool IsGuitar(uint instrumentId) => instrumentId is 24 or 25 or 26 or 27 or 28;
+    internal static bool IsGuitar(uint instrumentId) => GuitarInstruments.IsGuitar(instrumentId);
 
-    internal static int GetGuitarTone(uint instrumentId) => instrumentId switch
-    {
-        24 => 0,
-        25 => 1,
-        26 => 2,
-        27 => 3,
-        28 => 4,
-        _ => -1
-    };
+    internal static int GetGuitarTone(uint instrumentId) => GuitarInstruments.GetTone(instrumentId);
+
+    /// <summary>
+    /// An instrument name as a default track name: the colon of the guitar names ("Electric Guitar: Clean",
+    /// full-width "：" in Japanese) becomes a space. Any other character is kept, so it works in every
+    /// client language; the track name parser ignores spaces and colons, so the name still resolves.
+    /// </summary>
+    public static string ToTrackName(string instrumentName)
+        => Regex.Replace(Regex.Replace(instrumentName ?? string.Empty, "[:：]", " "), @"\s+", " ").Trim();
 }
