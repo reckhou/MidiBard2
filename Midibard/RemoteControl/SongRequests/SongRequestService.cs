@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Melanchall.DryWetMidi.Interaction;
 
 using MidiBard.Control.MidiControl;
+using MidiBard.Control.SongFlow;
 using MidiBard.Control;
 using MidiBard.Extensions.Dalamud.Party;
 using MidiBard.Playlist;
@@ -41,11 +42,13 @@ internal sealed class SongRequestService : ISongRequestPublicApi
     private readonly PlaybackSession _session;
 
     private readonly PlaylistNavigator _navigator;
+    private readonly SongFlowCoordinator _songFlow;
 
-    internal SongRequestService(Plugin plugin, PlaybackSession session, PlaylistNavigator navigator)
+    internal SongRequestService(Plugin plugin, PlaybackSession session, PlaylistNavigator navigator, SongFlowCoordinator songFlow)
     {
         _plugin = plugin;
         _navigator = navigator;
+        _songFlow = songFlow;
         _session = session;
     }
 
@@ -133,7 +136,7 @@ internal sealed class SongRequestService : ISongRequestPublicApi
         if (_session.IsRunning == true)
             return "a song is playing";
         // The automatic flow (gap, ensemble tail, next song) will take the request itself.
-        if (_plugin.FilePlayback.IsBetweenSongs)
+        if (_songFlow.IsBetweenSongs)
             return "moving to the next song";
         // In a party only the leader picks songs; members follow its loads.
         if (DalamudApi.PartyList.IsInParty() && !DalamudApi.PartyList.IsPartyLeader())

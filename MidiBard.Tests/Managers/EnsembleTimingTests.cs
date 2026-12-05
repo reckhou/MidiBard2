@@ -1,4 +1,5 @@
 using MidiBard.Managers;
+using MidiBard.Tests.Infrastructure;
 
 namespace MidiBard.Tests.Managers;
 
@@ -7,11 +8,13 @@ public class EnsembleTimingTests
     private const int Harp = 1;
     private const int Piano = 2;
 
-    private readonly Configuration _config = new();
+    private readonly Configuration _config;
     private readonly EnsembleTiming _timing;
 
     public EnsembleTimingTests()
     {
+        DalamudTestSetup.Initialize();
+        _config = new Configuration();
         _timing = new EnsembleTiming(_config);
     }
 

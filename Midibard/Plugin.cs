@@ -73,6 +73,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
     private readonly PluginHost _host;
     private DatabaseAccessor? _database;
     private PlaybackSession? _playbackSession;
+    private SongFlowCoordinator? _songFlow;
 
     /// <summary>
     /// Light setup only: loads the config and builds the service container without creating any service.
@@ -165,8 +166,9 @@ public sealed class Plugin : IAsyncDalamudPlugin
         EnsembleController = Resolve<EnsembleController>();
         BardPlayDevice = Resolve<BardPlayDevice>();
         MidiPlayerControl = Resolve<MidiPlayerControl>();
+        _songFlow = Resolve<SongFlowCoordinator>();
+        EnsembleManager.EnsembleEnded += OnEnsembleEnded;
         FilePlayback = Resolve<FilePlayback>();
-        EnsembleManager.EnsembleEnded += FilePlayback.OnEnsembleEnded;
         LyricsPlayer = Resolve<LyricsPlayer>();
         MidiFileConfigManager = Resolve<MidiFileConfigManager>();
         PlaybackUserActions = Resolve<PlaybackUserActions>();
@@ -181,6 +183,8 @@ public sealed class Plugin : IAsyncDalamudPlugin
     }
 
     private T Resolve<T>() where T : notnull => _services.GetRequiredService<T>();
+
+    private void OnEnsembleEnded() => _ = _songFlow?.OnEnsembleEnded();
 
     /// <summary>
     /// Windows are created on first use; register the ones other windows depend on before the eager ones.
@@ -414,6 +418,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
         if (EnsembleManager != null && RemotePlaybackLifecycle != null)
         {
             EnsembleManager.EnsembleStarted -= RemotePlaybackLifecycle.OnEnsembleStarted;
+            EnsembleManager.EnsembleEnded -= OnEnsembleEnded;
         }
         if (RemotePlaybackLifecycle != null && SongRequests != null)
         {
