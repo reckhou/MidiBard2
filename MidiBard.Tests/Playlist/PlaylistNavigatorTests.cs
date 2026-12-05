@@ -79,4 +79,30 @@ public class PlaylistNavigatorTests
         navigator.ResetPlayedMark();
         navigator.TryMarkCurrentSongPlayed().ShouldBeTrue();
     }
+
+    [Fact]
+    public void StepIndex_FollowsTheOrderedPlayModes()
+    {
+        var navigator = new PlaylistNavigator();
+        navigator.SetPlaylist(CreatePlaylist(3));
+
+        navigator.StepIndex(2, PlayMode.ListRepeat, next: true).ShouldBe(0);
+        navigator.StepIndex(0, PlayMode.ListRepeat, next: false).ShouldBe(2);
+        navigator.StepIndex(0, PlayMode.ListOrdered, next: true).ShouldBe(1);
+    }
+
+    [Fact]
+    public void StepIndex_Random_PlaysEverySongOnceAndStepsBack()
+    {
+        var navigator = new PlaylistNavigator();
+        navigator.SetPlaylist(CreatePlaylist(4));
+
+        var first = navigator.StepIndex(-1, PlayMode.Random, next: true);
+        var played = new List<int> { first };
+        for (var i = 0; i < 3; i++)
+            played.Add(navigator.StepIndex(played[^1], PlayMode.Random, next: true));
+
+        played.ShouldBe([0, 1, 2, 3], ignoreOrder: true);
+        navigator.StepIndex(played[^1], PlayMode.Random, next: false).ShouldBe(played[^2]);
+    }
 }

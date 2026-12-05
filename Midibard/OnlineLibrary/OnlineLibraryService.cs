@@ -25,7 +25,7 @@ internal sealed partial class OnlineLibraryService : IDisposable
 {
     private readonly Configuration _config;
     private readonly IpcProvider _ipcProvider;
-    private readonly FilePlayback _filePlayback;
+    private readonly SongLoader _songLoader;
     private readonly PlaylistManager _playlistManager;
     private readonly Lazy<MidiLibraryClient> _client = new(
         () => new MidiLibraryClient(MidiLibraryEndpoints.Default, $"MidiBard2/{Plugin.Version?.ToString()}"),
@@ -54,7 +54,7 @@ internal sealed partial class OnlineLibraryService : IDisposable
             if (ct.IsCancellationRequested) return;
             if (DalamudApi.PartyList.IsPartyLeader())
                 _ipcProvider.SendDownloadedSong(midi.FileName, midi.Data);
-            _ = _filePlayback.LoadPlayback(midi.FileName, new MemoryStream(midi.Data));
+            _ = _songLoader.LoadAsync(midi.FileName, new MemoryStream(midi.Data));
         }).ConfigureAwait(false);
     });
 

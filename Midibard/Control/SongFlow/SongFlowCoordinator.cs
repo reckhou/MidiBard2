@@ -42,8 +42,8 @@ internal enum SongFlowState
 /// and the older one's late steps are ignored.
 /// </summary>
 /// <remarks>
-/// Refactor phase 3g: absorbs FilePlayback's Playback_Finished, OnEnsembleEnded, TryFinishEnsembleSongEarly and
-/// TryEnsembleAutoAdvance, PlaybackUserActions, and MidiPlayerControl's choice of the next and previous song.
+/// Refactor phase 3g: absorbed the old FilePlayback's end-of-song handling (solo and ensemble, early finish,
+/// ensemble auto-advance), PlaybackUserActions, and the old MidiPlayerControl's choice of the next and previous song.
 /// <para>Flows:</para>
 /// <code>
 /// solo:     Finished → SongGap → LoadingNext → Idle

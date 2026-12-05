@@ -270,8 +270,7 @@ internal sealed class RemoteControlService : IRemoteControlApi, IRemoteControlWe
             }
 
             var position = TimeSpan.FromMilliseconds(request.PositionMs);
-            _plugin.MidiPlayerControl.SetTime(
-                new MetricTimeSpan(request.PositionMs * 1000));
+            _session.SeekTo(new MetricTimeSpan(request.PositionMs * 1000));
             _plugin.IpcProvider.SetPlaybackTime(position);
         });
     }
@@ -833,7 +832,7 @@ internal sealed class RemoteControlService : IRemoteControlApi, IRemoteControlWe
     {
         var previous = (PlayMode)_plugin.Config.PlayMode;
         _plugin.Config.PlayMode = (int)playMode;
-        _plugin.MidiPlayerControl.OnPlayModeChanged(previous, playMode);
+        _navigator.OnPlayModeChanged(previous, playMode);
         _plugin.Config.EnableEnsemblePlayMode =
             ShouldEnableEnsemblePlayMode(playMode);
         _plugin.IpcProvider.SyncAllSettings();

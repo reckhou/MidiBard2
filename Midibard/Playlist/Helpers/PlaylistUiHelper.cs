@@ -205,7 +205,7 @@ internal class PlaylistUiHelper
             {
                 if (startPlaying)
                 {
-                    _plugin.MidiPlayerControl.DoPlay();
+                    _plugin.SongPlayer.DoPlay();
                 }
                 return true;
             }

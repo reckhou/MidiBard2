@@ -23,7 +23,7 @@ internal enum PlaybackStatus
 /// </summary>
 /// <remarks>
 /// Refactor phase 3c: this is the transport only. What happens around it (post song to chat, lyrics,
-/// remote-control lifecycle, song changes) stays in MidiPlayerControl and FilePlayback until the
+/// remote-control lifecycle, song changes) stays in SongPlayer and SongLoader until the
 /// SongFlowCoordinator (phase 3g) takes it over.
 /// </remarks>
 [AutoConstruct]

@@ -18,7 +18,7 @@ namespace MidiBard.Control.MidiControl;
 /// Loads a MIDI file into the <see cref="PlaybackSession"/>: prepares it, switches the instrument, loads
 /// the lyrics and hands its end to the <see cref="SongFlowCoordinator"/>.
 /// </summary>
-public class FilePlayback
+internal sealed class SongLoader
 {
     private Plugin Plugin { get; }
 
@@ -27,7 +27,7 @@ public class FilePlayback
     private readonly PlaylistNavigator _navigator;
     private readonly SongFlowCoordinator _songFlow;
 
-    internal FilePlayback(
+    internal SongLoader(
         Plugin plugin,
         DatabaseAccessor database,
         PlaybackSession session,
@@ -62,20 +62,20 @@ public class FilePlayback
             _ = NowPlayingFileService.WriteAsync(Plugin.Config.NowPlayingFilePath, songName);
     }
 
-    internal async Task<bool> LoadPlayback(string filePath)
+    internal async Task<bool> LoadAsync(string filePath)
     {
         var midiFileService = _database.MidiFileService;
-        return await LoadPlayback(
+        return await LoadAsync(
             () => midiFileService.LoadMidiFile(filePath),
             filePath,
             Path.GetFileNameWithoutExtension(filePath),
             loadLyrics: true);
     }
 
-    internal async Task<bool> LoadPlayback(string filename, Stream stream)
+    internal async Task<bool> LoadAsync(string filename, Stream stream)
     {
         var midiFileService = _database.MidiFileService;
-        return await LoadPlayback(
+        return await LoadAsync(
             () => midiFileService.LoadMidiFile(stream),
             filePath: null,
             filename,
@@ -86,11 +86,11 @@ public class FilePlayback
     /// <param name="filePath">The file on disk, or null for a stream.</param>
     /// <param name="songName">Name used to pick the instrument and shown to remote control.</param>
     /// <param name="loadLyrics">Loads the lyrics next to <paramref name="filePath"/>.</param>
-    private async Task<bool> LoadPlayback(Func<MidiFile> readMidiFile, string? filePath, string songName, bool loadLyrics)
+    private async Task<bool> LoadAsync(Func<MidiFile> readMidiFile, string? filePath, string songName, bool loadLyrics)
     {
         if (!PlaybackControlAvailability.GetPlayerSnapshot().CanPerform)
         {
-            DalamudApi.PluginLog.Warning("[LoadPlayback] Bard job is required for performance playback.");
+            DalamudApi.PluginLog.Warning("[SongLoader] Bard job is required for performance playback.");
             return false;
         }
 
@@ -98,10 +98,10 @@ public class FilePlayback
         if (midiFile == null)
             return false;
 
-        DalamudApi.PluginLog.Debug($"[LoadPlayback] -> {filePath} START");
+        DalamudApi.PluginLog.Debug($"[SongLoader] -> {filePath} START");
         var stopwatch = Stopwatch.StartNew();
         var playback = await _session.LoadAsync(midiFile, filePath);
-        DalamudApi.PluginLog.Debug($"[LoadPlayback] -> {filePath} OK! in {stopwatch.Elapsed.TotalMilliseconds} ms");
+        DalamudApi.PluginLog.Debug($"[SongLoader] -> {filePath} OK! in {stopwatch.Elapsed.TotalMilliseconds} ms");
         OnPlaybackCreated(playback);
 
         Plugin.BardPlayDevice.ResetChannelStates();

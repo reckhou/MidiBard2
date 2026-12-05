@@ -89,10 +89,15 @@ The project uses xUnit for testing with Shouldly assertions. Tests are located i
 MidiFile (disk)
      │
      ▼
-MidiFileService.LoadMidiFile()          ← ReadingSettings
+SongLoader.LoadAsync()                  ← from PlaylistManager.LoadPlayback / IPC / online library
+     │
+     ├─► MidiFileService.LoadMidiFile() ← ReadingSettings
      │
      ▼
-FilePlayback.GetPlaybackInstance()
+PlaybackSession.LoadAsync()             ← owns the current BardPlayback
+     │
+     ▼
+BardPlaybackFactory.Create()
      │
      ▼
 BardPlayback.CreatePlayback()
@@ -136,7 +141,7 @@ BardPlayDevice.SendEventWithMetadata()
      │       false → return false          ← track disabled
      │       true  → continue
      │
-     ├─ EnsembleRunning?
+     ├─ EnsembleTiming.IsRunning?
      │       yes → QueuePlaybackMidiEvent() → MidiClock (compensation delay)
      │       no  → PlayMidiEvent() play
      │
@@ -185,11 +190,11 @@ T=0          T≈3s                  T≈4s (game t=0)            T≈3+D       
        ▼
   BardPlayDevice.SendEventWithMetadata()
        │
-       │  EnsembleRunning? ──► YES
+       │  EnsembleTiming.IsRunning? ──► YES
        ▼
   QueuePlaybackMidiEvent()
        │
-       │  delayMs = GetCompensationNew(instrument, note)   ← 0..~500ms
+       │  delayMs = EnsembleTiming.GetCompensation(instrument, note)   ← 0..~500ms
        │  slotIndex = (CurrentBufferIndex + delayMs) % 500
        ▼
   MidiEventsBuffer[slotIndex].Add(event)       ← circular buffer, 1 slot = 1ms
@@ -216,13 +221,29 @@ T=0          T≈3s                  T≈4s (game t=0)            T≈3+D       
   total wait = EnsembleStopDelay  +  abs(EnsembleIndicatorDelay)
              =  user extra margin  +  audio tail
 
-## Post song to chat flow
-EnsembleManager.MonitorEnsembleState()
-  └─► Plugin.FilePlayback.TryEnsembleAutoAdvance()   (EnableEnsemblePlayMode && IsPartyLeader)
-        └─► Plugin.PlaylistManager.LoadPlayback(nextIndex)   (load next song)
-              └─► BeginEnsembleReadyCheck()           (call ready check)
-                    └─► HandleNetworkEnsemble()        (callback start ensemble)
-                          └─► DoPlay(isEnsemble: true)
+## Song flow
+`SongFlowCoordinator` (`Control/SongFlow/`) decides which song plays next and when; side effects go through
+`ISongFlowHost` (`PluginSongFlowHost`). Its `State` (`SongFlowState`) replaces the old "between songs" flags;
+the waits (song gap, ensemble tail, ensemble gap) are `TransitionWaits`, which the UI reads and can skip or cancel.
+User commands (PlayPause, Stop, Next, Prev, LoadPlaylistSong, StartLoadedPlayback) go through it too.
+`SongPlayer` starts/pauses/stops the loaded song (post to chat, lyrics, remote control); `PlaylistNavigator`
+holds the current playlist/song and the play-mode order (`StepIndex`, shuffle).
+
+Solo:
+BardPlayback.Finished
+  └─► SongFlowCoordinator.OnPlaybackFinished(playbackId)
+        └─► SongGap wait (skip = play next now, cancel = stop)
+              └─► NextSongResolver → ChangeSongAsync(next, startPlaying: true) | Replay | stop
+
+Ensemble (party leader, EnableEnsemblePlayMode or song requests on):
+BardPlayback.Finished → OnPlaybackFinished → EnsembleTail wait (audio still in flight) → StopEnsemble()
+EnsembleManager.MonitorEnsembleState() → EnsembleEnded
+  └─► SongFlowCoordinator.OnEnsembleEnded()     (pause, unequip; leader only from here)
+        └─► EnsembleGap wait
+              └─► LoadSongForEnsembleAsync(next)  (PlaylistManager.LoadPlayback, synced to the party)
+                    └─► EnsembleController: equip instruments + BeginReadyCheck()
+                          └─► EnsembleManager.HandleNetworkEnsemble()   (ensemble start)
+                                └─► SongPlayer.DoPlay(isEnsemble: true) (posts the song to chat)
 
 ## Multi party sync
 Party device                    Non-party device

@@ -132,7 +132,7 @@ internal class ChatWatcher : IDisposable
 
         if (int.TryParse(args[0], out int songIndex))
         {
-            Plugin.MidiPlayerControl.StopLrc();
+            Plugin.SongPlayer.StopLrc();
             Plugin.PlaylistManager.LoadPlayback(songIndex - 1);
             Plugin.Windows.Open<MainWindow>(focus: false);
         }
@@ -183,7 +183,7 @@ internal class ChatWatcher : IDisposable
         else if (DalamudApi.PartyList.Length <= 1)
         {
             Plugin.InstrumentSwitcher.SwitchToContinue(0);
-            Plugin.MidiPlayerControl.Stop();
+            Plugin.SongPlayer.Stop();
             return;
         }
         else
@@ -235,7 +235,7 @@ internal class ChatWatcher : IDisposable
         }
         else
         {
-            Plugin.MidiPlayerControl.Stop();
+            Plugin.SongPlayer.Stop();
             Plugin.InstrumentSwitcher.SwitchToAsync(0);
         }
     }
@@ -346,7 +346,7 @@ internal class ChatWatcher : IDisposable
 
     private void HandleClose(string[] args)
     {
-        Plugin.MidiPlayerControl.Stop();
+        Plugin.SongPlayer.Stop();
         Plugin.InstrumentSwitcher.SwitchToAsync(0);
     }
 

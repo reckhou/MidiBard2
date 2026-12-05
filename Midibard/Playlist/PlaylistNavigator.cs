@@ -1,5 +1,7 @@
 using System.Threading;
 
+using MidiBard.Control.MidiControl;
+using MidiBard.Control.SongFlow;
 using MidiBard.Playlist;
 using MidiBard.Playlist.Helpers;
 
@@ -19,6 +21,8 @@ internal sealed class PlaylistNavigator
     // Guard against double-increment when Playback_Finished and Stop() both mark the song played
     // concurrently (e.g. the user clicks Stop during the gap after a song finishes naturally).
     private int _currentSongPlayedMarked;
+
+    private readonly PlaylistShuffleSession _shuffle = new();
 
     /// <summary>
     /// The current song by reference. Shared with the PlaylistManager helpers, which keep it in step with
@@ -57,6 +61,27 @@ internal sealed class PlaylistNavigator
     {
         SongController.Clear();
     }
+
+    /// <summary>
+    /// The index after (<paramref name="next"/>) or before <paramref name="songIndex"/> in
+    /// <paramref name="playMode"/> order. Random plays every song once per cycle and steps back through
+    /// what it played.
+    /// </summary>
+    public int StepIndex(int songIndex, PlayMode playMode, bool next)
+    {
+        if (playMode == PlayMode.Random)
+        {
+            return next
+                ? _shuffle.NextIndex(CurrentPlaylist, songIndex)
+                : _shuffle.PreviousIndex(CurrentPlaylist, songIndex);
+        }
+
+        _shuffle.Reset();
+        return NextSongResolver.StepIndex(playMode, songIndex, SongCount, next);
+    }
+
+    /// <summary>Starts a new shuffle when the play mode switches to or from Random.</summary>
+    public void OnPlayModeChanged(PlayMode previous, PlayMode current) => _shuffle.OnPlayModeChanged(previous, current);
 
     /// <summary>
     /// Claims the right to mark the current song as played; false when it is already marked

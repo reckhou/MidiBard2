@@ -47,8 +47,9 @@ public sealed class Plugin : IAsyncDalamudPlugin
     internal PlaybackSession PlaybackSession => _playbackSession;
     internal InstrumentSwitcher InstrumentSwitcher { get; private set; }
     internal ChatWatcher ChatWatcher { get; private set; }
-    internal FilePlayback FilePlayback { get; private set; }
-    internal MidiPlayerControl MidiPlayerControl { get; private set; }
+    /// <summary>Transition: for IpcProvider (a constructor dependency would be a cycle); inject <see cref="Control.MidiControl.SongLoader"/> elsewhere.</summary>
+    internal SongLoader SongLoader { get; private set; }
+    internal SongPlayer SongPlayer { get; private set; }
     /// <summary>Transition: for the chat subcommands and PlaylistManager; inject <see cref="SongFlowCoordinator"/> elsewhere.</summary>
     internal SongFlowCoordinator SongFlow => _songFlow;
     internal LyricsPlayer LyricsPlayer { get; private set; }
@@ -166,10 +167,10 @@ public sealed class Plugin : IAsyncDalamudPlugin
         EnsembleManager.EnsembleStarted += RemotePlaybackLifecycle.OnEnsembleStarted;
         EnsembleController = Resolve<EnsembleController>();
         BardPlayDevice = Resolve<BardPlayDevice>();
-        MidiPlayerControl = Resolve<MidiPlayerControl>();
+        SongPlayer = Resolve<SongPlayer>();
         _songFlow = Resolve<SongFlowCoordinator>();
         EnsembleManager.EnsembleEnded += OnEnsembleEnded;
-        FilePlayback = Resolve<FilePlayback>();
+        SongLoader = Resolve<SongLoader>();
         LyricsPlayer = Resolve<LyricsPlayer>();
         MidiFileConfigManager = Resolve<MidiFileConfigManager>();
         PerformanceSampleProbe = Resolve<PerformanceSampleProbe>();

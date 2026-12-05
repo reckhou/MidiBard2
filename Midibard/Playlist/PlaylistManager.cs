@@ -41,13 +41,15 @@ internal class PlaylistManager
     private readonly DatabaseAccessor _database;
 
     private readonly PlaybackSession _session;
+    private readonly SongLoader _songLoader;
 
-    internal PlaylistManager(Plugin plugin, DatabaseAccessor database, PlaybackSession session, PlaylistNavigator navigator)
+    internal PlaylistManager(Plugin plugin, DatabaseAccessor database, PlaybackSession session, PlaylistNavigator navigator, SongLoader songLoader)
     {
         _database = database;
         Plugin = plugin;
         _session = session;
         _navigator = navigator;
+        _songLoader = songLoader;
 
         // Initialize helpers (composition pattern); they share the navigator's current song
         _currentSongController = navigator.SongController;
@@ -746,7 +748,7 @@ internal class PlaylistManager
         {
             if (startPlaying)
             {
-                Plugin.MidiPlayerControl.DoPlay();
+                Plugin.SongPlayer.DoPlay();
             }
 
             return true;
@@ -769,7 +771,7 @@ internal class PlaylistManager
             // Reset played-mark guard so the new song can be marked played when it finishes
             _navigator.ResetPlayedMark();
 
-            return await Plugin.FilePlayback.LoadPlayback(song.FilePath);
+            return await _songLoader.LoadAsync(song.FilePath);
         }
         catch (Exception e)
         {

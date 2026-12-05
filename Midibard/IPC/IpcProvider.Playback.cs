@@ -55,7 +55,7 @@ internal partial class IpcProvider
         if (!takeout)
         {
             Plugin.InstrumentSwitcher.SwitchToContinue(0);
-            Plugin.MidiPlayerControl.Stop();
+            Plugin.SongPlayer.Stop();
             return;
         }
         _ = ApplyEquipInstrumentAsync();
@@ -128,7 +128,7 @@ internal partial class IpcProvider
     private void HandleMoveToTime(IpcMessage message)
     {
         if (!_session.IsLoaded) return;
-        Plugin.MidiPlayerControl.SetTime(new MetricTimeSpan(message.DataStruct<TimeSpan>()));
+        _session.SeekTo(new MetricTimeSpan(message.DataStruct<TimeSpan>()));
     }
 
     public void SendDownloadedSong(string filename, byte[] mididata)
@@ -142,7 +142,7 @@ internal partial class IpcProvider
     [IpcHandle(IpcMessageType.SendDownloadedSong)]
     private void HandleSendDownloadedSong(IpcMessage message)
     {
-        _ = Plugin.FilePlayback.LoadPlayback("NONE", new MemoryStream(message.Data));
+        _ = Plugin.SongLoader.LoadAsync("NONE", new MemoryStream(message.Data));
     }
 
     public void ErrPlaybackNull(string characterName)

@@ -34,7 +34,7 @@ public partial class MainWindow
 
         if (ImUi.SeekBar("SliderProgressBar", currentTime, duration, out var seekTo, Language.setting_perf_progress_tooltip))
         {
-            Plugin.MidiPlayerControl.SetTime(new MetricTimeSpan(seekTo));
+            _session.SeekTo(new MetricTimeSpan(seekTo));
             Plugin.IpcProvider.SetPlaybackTime(seekTo);
         }
 

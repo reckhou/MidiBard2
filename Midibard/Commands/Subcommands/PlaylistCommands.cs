@@ -28,7 +28,7 @@ internal static class PlaylistCommands
             return;
         }
 
-        plugin.MidiPlayerControl.StopLrc();
+        plugin.SongPlayer.StopLrc();
         plugin.PlaylistManager.LoadPlayback(songNumber - 1);
     }
 
@@ -41,7 +41,7 @@ internal static class PlaylistCommands
             return;
         }
 
-        plugin.MidiPlayerControl.StopLrc();
+        plugin.SongPlayer.StopLrc();
         plugin.PlaylistManager.LoadPlayback(songIndex);
     }
 }

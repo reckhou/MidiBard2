@@ -9,16 +9,19 @@ using MidiBard.Control.SongFlow;
 
 namespace MidiBard.Control.MidiControl;
 
-internal class MidiPlayerControl
+/// <summary>
+/// Plays the loaded song: start, pause, stop and song changes, with what goes with them (post to chat,
+/// lyrics, remote control). Which song plays and when is the <see cref="SongFlowCoordinator"/>'s decision.
+/// </summary>
+internal class SongPlayer
 {
     private Plugin Plugin { get; }
-    private readonly PlaylistShuffleSession _shuffleSession = new();
     private CancellationTokenSource _postSongCts;
     private readonly PlaybackSession _session;
 
     private readonly PlaylistNavigator _navigator;
 
-    internal MidiPlayerControl(Plugin plugin, PlaybackSession session, PlaylistNavigator navigator)
+    internal SongPlayer(Plugin plugin, PlaybackSession session, PlaylistNavigator navigator)
     {
         Plugin = plugin;
         _navigator = navigator;
@@ -38,7 +41,7 @@ internal class MidiPlayerControl
             if (_navigator.CurrentSongIndex < 0)
             {
                 var firstIndex = (PlayMode)Plugin.Config.PlayMode == PlayMode.Random
-                    ? GetSongIndex(-1, true)
+                    ? _navigator.StepIndex(-1, PlayMode.Random, true)
                     : 0;
                 Plugin.PlaylistManager.LoadPlayback(firstIndex, true);
             }
@@ -154,32 +157,6 @@ internal class MidiPlayerControl
         _session.MarkStopped();
         return Plugin.PlaylistManager.LoadPlayback(songIndex, startPlaying);
     }
-
-    internal void OnPlayModeChanged(PlayMode previous, PlayMode current)
-    {
-        _shuffleSession.OnPlayModeChanged(previous, current);
-    }
-
-    public int GetSongIndex(int songIndex, bool next)
-    {
-        var playMode = (PlayMode)Plugin.Config.PlayMode;
-        var playlist = _navigator.CurrentPlaylist;
-
-        if (playMode == PlayMode.Random)
-        {
-            return next
-                ? _shuffleSession.NextIndex(playlist, songIndex)
-                : _shuffleSession.PreviousIndex(playlist, songIndex);
-        }
-
-        _shuffleSession.Reset();
-
-        return NextSongResolver.StepIndex(playMode, songIndex, playlist?.Songs?.Count ?? 0, next);
-    }
-
-    public void SetTime(ITimeSpan time) => _session.SeekTo(time);
-
-    public void MoveTime(double timeInSeconds) => _session.MoveBy(timeInSeconds);
 
     internal void StopLrc()
     {

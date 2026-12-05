@@ -71,7 +71,11 @@ internal static class MidiBardServiceCollectionExtensions
 
         // Playlist, playback and ensemble
         services.AddSingleton(sp => new PlaylistManager(
-            plugin, sp.GetRequiredService<DatabaseAccessor>(), sp.GetRequiredService<PlaybackSession>(), sp.GetRequiredService<PlaylistNavigator>()));
+            plugin,
+            sp.GetRequiredService<DatabaseAccessor>(),
+            sp.GetRequiredService<PlaybackSession>(),
+            sp.GetRequiredService<PlaylistNavigator>(),
+            sp.GetRequiredService<SongLoader>()));
         services.AddSingleton<RemotePlaybackLifecycle>();
         services.AddSingleton(sp => new RemoteControlStatusMonitor(sp.GetRequiredService<RemotePlaybackLifecycle>().Events));
         services.AddSingleton(sp => new RemoteControlStatusTicker(
@@ -86,7 +90,7 @@ internal static class MidiBardServiceCollectionExtensions
             plugin, sp.GetRequiredService<PlaybackSession>(), sp.GetRequiredService<EnsembleTiming>(), sp.GetRequiredService<EnsembleController>()));
         services.AddSingleton<EnsembleController>();
         services.AddSingleton(sp => new BardPlayDevice(plugin, sp.GetRequiredService<PlaybackSession>(), sp.GetRequiredService<EnsembleTiming>()));
-        services.AddSingleton(sp => new MidiPlayerControl(
+        services.AddSingleton(sp => new SongPlayer(
             plugin, sp.GetRequiredService<PlaybackSession>(), sp.GetRequiredService<PlaylistNavigator>()));
         services.AddSingleton<ISongFlowHost>(sp => new PluginSongFlowHost(
             plugin,
@@ -96,7 +100,7 @@ internal static class MidiBardServiceCollectionExtensions
             sp.GetRequiredService<RemotePlaybackLifecycle>(),
             sp.GetRequiredService<PlaylistNavigator>()));
         services.AddSingleton<SongFlowCoordinator>();
-        services.AddSingleton(sp => new FilePlayback(
+        services.AddSingleton(sp => new SongLoader(
             plugin,
             sp.GetRequiredService<DatabaseAccessor>(),
             sp.GetRequiredService<PlaybackSession>(),

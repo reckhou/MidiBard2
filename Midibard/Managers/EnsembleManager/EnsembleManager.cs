@@ -170,7 +170,7 @@ internal partial class EnsembleManager : IDisposable, IFrameworkTickable
 
             try
             {
-                Plugin.MidiPlayerControl.DoPlay(true);
+                Plugin.SongPlayer.DoPlay(true);
                 DalamudApi.PluginLog.Warning($"Start ensemble: sw: {_timing.Elapsed.TotalMilliseconds}ms");
                 EnsembleStarted?.Invoke();
             }
