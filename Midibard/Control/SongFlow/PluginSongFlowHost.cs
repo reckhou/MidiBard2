@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Threading.Tasks;
 
 using Melanchall.DryWetMidi.Interaction;
@@ -20,24 +21,30 @@ namespace MidiBard.Control.SongFlow;
 /// </remarks>
 internal sealed class PluginSongFlowHost : ISongFlowHost
 {
+    private const int ChatLoadTimeoutMs = 10000;
+    private const int ChatLoadPollMs = 50;
+
     private readonly Plugin _plugin;
     private readonly PlaybackSession _session;
     private readonly EnsembleTiming _timing;
     private readonly EnsembleController _ensemble;
     private readonly RemotePlaybackLifecycle _lifecycle;
+    private readonly PlaylistNavigator _navigator;
 
     public PluginSongFlowHost(
         Plugin plugin,
         PlaybackSession session,
         EnsembleTiming timing,
         EnsembleController ensemble,
-        RemotePlaybackLifecycle lifecycle)
+        RemotePlaybackLifecycle lifecycle,
+        PlaylistNavigator navigator)
     {
         _plugin = plugin;
         _session = session;
         _timing = timing;
         _ensemble = ensemble;
         _lifecycle = lifecycle;
+        _navigator = navigator;
     }
 
     public bool IsEnsembleRunning => AgentPerformanceMetronome.IsEnsembleModeRunning;
@@ -85,17 +92,81 @@ internal sealed class PluginSongFlowHost : ISongFlowHost
         _plugin.PlaylistManager.SetCurrentSongAsPlayed();
     }
 
+    public bool IsPlaybackRunning => _session.IsRunning;
+
     public void Replay()
     {
         _session.Current.MoveToTime(new MidiTimeSpan(0));
         _plugin.MidiPlayerControl.DoPlay();
     }
 
-    public Task PlayRequestAsync(int songIndex) => _plugin.MidiPlayerControl.PlayRequestAsync(songIndex, true);
-
-    public Task PlayNextAsync() => _plugin.MidiPlayerControl.NextAsync(true);
+    public Task<bool> ChangeSongAsync(int songIndex, bool startPlaying) =>
+        _plugin.MidiPlayerControl.ChangeSongAsync(songIndex, startPlaying);
 
     public int NextIndex(int songIndex) => _plugin.MidiPlayerControl.GetSongIndex(songIndex, true);
+
+    public int PreviousIndex(int songIndex) => _plugin.MidiPlayerControl.GetSongIndex(songIndex, false);
+
+    public bool UsesChatPlaylistSync => UseChatPlaylistSync(_plugin.Config.playOnMultipleDevices, DalamudApi.PartyList.Length);
+
+    internal static bool UseChatPlaylistSync(bool playOnMultipleDevices, int partyMemberCount)
+        => playOnMultipleDevices && partyMemberCount > 1;
+
+    public async Task<bool> LoadSongThroughPartyChatAsync(int songIndex)
+    {
+        var song = _navigator.CurrentPlaylist?.Songs[songIndex].Song;
+        var expectedFileName = song == null ? null : Path.GetFileName(song.FilePath);
+
+        _plugin.ChatWatcher.SendSwitchTo(songIndex);
+
+        if (expectedFileName == null)
+            return false;
+
+        var deadline = DateTime.UtcNow.AddMilliseconds(ChatLoadTimeoutMs);
+        while (DateTime.UtcNow < deadline)
+        {
+            if (_navigator.CurrentSongIndex == songIndex &&
+                _session.IsLoaded &&
+                string.Equals(
+                    Path.GetFileName(_session.Current.FilePath),
+                    expectedFileName,
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+
+            await Task.Delay(ChatLoadPollMs);
+        }
+
+        return false;
+    }
+
+    public Task<bool> LoadSongAsync(int songIndex)
+    {
+        _plugin.MidiPlayerControl.StopLrc();
+        return _plugin.PlaylistManager.LoadPlayback(songIndex);
+    }
+
+    public (bool CanStartEnsemble, bool CanPlay) GetStartAvailability()
+    {
+        var snapshot = _lifecycle.GetSnapshot();
+        var availability = PlaybackControlAvailability.Evaluate(
+            PlaybackControlAvailability.GetPlayerSnapshot(),
+            RemoteControlService.ToControlState(snapshot.State),
+            snapshot.PlaybackId.HasValue && snapshot.FileName != null,
+            AgentPerformanceMetronome.IsEnsembleModeRunning,
+            DalamudApi.PartyList.IsInParty(),
+            DalamudApi.PartyList.IsPartyLeader(),
+            _plugin.Config.MonitorOnEnsemble,
+            _plugin.Config.SyncClients);
+        return (availability.CanStartEnsemble, availability.CanPlay);
+    }
+
+    public void Play() => _plugin.MidiPlayerControl.Play();
+
+    public void TogglePlayPause() => _plugin.MidiPlayerControl.TogglePlayPause();
+
+    public void StopPlayback() => _plugin.MidiPlayerControl.Stop();
 
     // sync: the leader's index is broadcast so every client lands on the same song.
     public Task<bool> LoadSongForEnsembleAsync(int songIndex) => _plugin.PlaylistManager.LoadPlayback(songIndex, false, true);
@@ -113,4 +184,10 @@ internal sealed class PluginSongFlowHost : ISongFlowHost
     public void UnequipInstrument() => _plugin.InstrumentSwitcher.SwitchToContinue(0);
 
     public void EquipInstrumentsAndBeginReadyCheck() => _ensemble.EquipInstrumentsAndBeginReadyCheck();
+
+    public void BroadcastEquipInstruments() => _ensemble.BroadcastEquipInstruments();
+
+    public void BroadcastUnequipInstruments() => _ensemble.BroadcastUnequipInstruments();
+
+    public void BeginReadyCheck(int delayMs) => _ensemble.BeginReadyCheck(delayMs);
 }

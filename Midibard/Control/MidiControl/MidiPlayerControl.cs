@@ -14,16 +14,14 @@ internal class MidiPlayerControl
     private Plugin Plugin { get; }
     private readonly PlaylistShuffleSession _shuffleSession = new();
     private CancellationTokenSource _postSongCts;
-    private readonly TransitionWaits _waits;
     private readonly PlaybackSession _session;
 
     private readonly PlaylistNavigator _navigator;
 
-    internal MidiPlayerControl(Plugin plugin, TransitionWaits waits, PlaybackSession session, PlaylistNavigator navigator)
+    internal MidiPlayerControl(Plugin plugin, PlaybackSession session, PlaylistNavigator navigator)
     {
         Plugin = plugin;
         _navigator = navigator;
-        _waits = waits;
         _session = session;
     }
 
@@ -118,24 +116,18 @@ internal class MidiPlayerControl
         Plugin.RemotePlaybackLifecycle.OnPlaybackPaused();
     }
 
-    public void PlayPause()
+    /// <summary>Pauses a playing song, plays a paused or loaded one. Skipping the gap between songs is the song flow's.</summary>
+    public void TogglePlayPause()
     {
-        if (_waits.SongGap.IsWaiting)
+        if (_session.IsRunning)
         {
-            _waits.SongGap.Skip();
+            Pause();
+            var TimeSpan = _session.Current.GetCurrentTime<MetricTimeSpan>();
+            DalamudApi.PluginLog.Information($"Timespan: [{TimeSpan.Minutes}:{TimeSpan.Seconds}:{TimeSpan.Milliseconds}]");
         }
         else
         {
-            if (_session.IsRunning)
-            {
-                Pause();
-                var TimeSpan = _session.Current.GetCurrentTime<MetricTimeSpan>();
-                DalamudApi.PluginLog.Information($"Timespan: [{TimeSpan.Minutes}:{TimeSpan.Seconds}:{TimeSpan.Milliseconds}]");
-            }
-            else
-            {
-                Play();
-            }
+            Play();
         }
     }
 
@@ -149,56 +141,18 @@ internal class MidiPlayerControl
         Plugin.LyricsPlayer.Stop();
     }
 
-    public void Next(bool startPlaying = false) => _ = NextAsync(startPlaying);
-
-    /// <summary>Same as <see cref="Next"/>, completing once the next song has loaded.</summary>
-    public Task<bool> NextAsync(bool startPlaying = false)
-    {
-        _postSongCts?.Cancel();
-        Plugin.RemotePlaybackLifecycle.OnPlaybackStopped();
-        Plugin.LyricsPlayer.Stop();
-        _session.MarkStopped();
-        // Pending song requests play before the play-mode order; once they are done the
-        // playlist resumes from where it was before the first request.
-        var songIndex = Plugin.SongRequests.TryTakeNextRequestIndex()
-            ?? GetSongIndex(
-                Plugin.SongRequests.NavigationBaseIndex(_navigator.CurrentSongIndex),
-                true);
-        return Plugin.PlaylistManager.LoadPlayback(songIndex, _session.IsRunning || startPlaying);
-    }
-
     /// <summary>
-    /// Loads the next pending song request, if any, and completes once it has loaded.
-    /// Returns false when none is pending, so the caller can fall back to its play-mode behaviour.
+    /// Ends the current song (lyrics, post to chat, remote control) and loads the song at
+    /// <paramref name="songIndex"/>; plays it when <paramref name="startPlaying"/>. Which song is the
+    /// song flow's decision (next, previous, a request).
     /// </summary>
-    public async Task<bool> TryPlayNextRequestAsync(bool startPlaying)
-    {
-        if (Plugin.SongRequests.TryTakeNextRequestIndex() is not int songIndex)
-            return false;
-
-        await PlayRequestAsync(songIndex, startPlaying);
-        return true;
-    }
-
-    /// <summary>Loads a song request already taken from the queue, completing once it has loaded.</summary>
-    public async Task PlayRequestAsync(int songIndex, bool startPlaying)
+    public Task<bool> ChangeSongAsync(int songIndex, bool startPlaying)
     {
         _postSongCts?.Cancel();
         Plugin.RemotePlaybackLifecycle.OnPlaybackStopped();
         Plugin.LyricsPlayer.Stop();
         _session.MarkStopped();
-        await Plugin.PlaylistManager.LoadPlayback(songIndex, startPlaying);
-    }
-
-    public void Prev()
-    {
-        _postSongCts?.Cancel();
-        Plugin.RemotePlaybackLifecycle.OnPlaybackStopped();
-        Plugin.LyricsPlayer.Stop();
-        _session.MarkStopped();
-        var songIndex = GetSongIndex(_navigator.CurrentSongIndex, false);
-        Plugin.PlaylistManager.LoadPlayback(songIndex, _session.IsRunning);
-
+        return Plugin.PlaylistManager.LoadPlayback(songIndex, startPlaying);
     }
 
     internal void OnPlayModeChanged(PlayMode previous, PlayMode current)

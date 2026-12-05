@@ -5,6 +5,14 @@ using Dalamud.Plugin.Services;
 
 namespace MidiBard.Control.SongFlow;
 
+/// <summary>How <see cref="SongFlowCoordinator.StartLoadedPlayback"/> started the loaded song.</summary>
+internal enum PlaybackStartMode
+{
+    None,
+    Solo,
+    Ensemble,
+}
+
 /// <summary>Where the automatic song change stands. Anything but <see cref="Idle"/> is "between songs".</summary>
 internal enum SongFlowState
 {
@@ -28,13 +36,14 @@ internal enum SongFlowState
 }
 
 /// <summary>
-/// Owns the automatic song change: what happens when a song finishes on its own, solo or in an ensemble,
-/// and when the game ends the ensemble. The state is explicit (<see cref="State"/>), and each transition
-/// belongs to one flow: a newer flow takes over and the older one's late steps are ignored.
+/// Owns the song changes: the user's commands (play/pause, stop, next, previous, load, start) and the automatic
+/// change when a song finishes on its own, solo or in an ensemble, and when the game ends the ensemble. The
+/// state is explicit (<see cref="State"/>), and each transition belongs to one flow: a newer flow takes over
+/// and the older one's late steps are ignored.
 /// </summary>
 /// <remarks>
-/// Refactor phase 3g, part 1: absorbs FilePlayback's Playback_Finished, OnEnsembleEnded,
-/// TryFinishEnsembleSongEarly and TryEnsembleAutoAdvance. User commands (play, stop, next) join it later.
+/// Refactor phase 3g: absorbs FilePlayback's Playback_Finished, OnEnsembleEnded, TryFinishEnsembleSongEarly and
+/// TryEnsembleAutoAdvance, PlaybackUserActions, and MidiPlayerControl's choice of the next and previous song.
 /// <para>Flows:</para>
 /// <code>
 /// solo:     Finished → SongGap → LoadingNext → Idle
@@ -98,6 +107,106 @@ internal sealed class SongFlowCoordinator
     /// when song requests are on (requests play before every play mode, even Single).
     /// </summary>
     public bool EnsembleAutoAdvanceEnabled => _config.EnableEnsemblePlayMode || _host.SongRequestsEnabled;
+
+    // ==================== User commands ====================
+
+    /// <summary>During the gap between solo songs, starts the next song now; otherwise pauses or plays.</summary>
+    public void PlayPause()
+    {
+        if (_waits.SongGap.IsWaiting)
+            _waits.SongGap.Skip();
+        else
+            _host.TogglePlayPause();
+    }
+
+    /// <summary>
+    /// During the gap between solo songs, cancels the next song (the finished one stays); otherwise stops and
+    /// unloads the song, and cancels a pending ensemble advance. Every client unequips.
+    /// </summary>
+    public void Stop()
+    {
+        if (_waits.SongGap.IsWaiting)
+        {
+            _waits.SongGap.Cancel();
+        }
+        else
+        {
+            _waits.EnsembleGap.Cancel();
+            _host.StopPlayback();
+        }
+
+        _host.BroadcastUnequipInstruments();
+    }
+
+    /// <summary>
+    /// Loads the next song and keeps playing when a song was playing. Pending song requests play before the
+    /// play-mode order; once they are done the playlist resumes from where it was before the first request.
+    /// </summary>
+    public Task<bool> Next()
+    {
+        var songIndex = _host.TakeNextSongRequest()
+            ?? _host.NextIndex(_host.NavigationBaseIndex(_navigator.CurrentSongIndex));
+        return _host.ChangeSongAsync(songIndex, _host.IsPlaybackRunning);
+    }
+
+    /// <summary>Loads the previous song and keeps playing when a song was playing.</summary>
+    public Task<bool> Prev()
+    {
+        var songIndex = _host.PreviousIndex(_navigator.CurrentSongIndex);
+        return _host.ChangeSongAsync(songIndex, _host.IsPlaybackRunning);
+    }
+
+    /// <summary>
+    /// Loads the playlist song at <paramref name="songIndex"/> without playing it, on every synced client
+    /// (through party chat when playing on multiple devices). Refused while an ensemble runs.
+    /// </summary>
+    public Task<bool> LoadPlaylistSong(int songIndex)
+    {
+        if (_host.IsEnsembleRunning || !_navigator.IsValidSongIndex(songIndex))
+            return Task.FromResult(false);
+
+        return _host.UsesChatPlaylistSync
+            ? _host.LoadSongThroughPartyChatAsync(songIndex)
+            : _host.LoadSongAsync(songIndex);
+    }
+
+    /// <summary>
+    /// Starts the loaded song the way this client can: an ensemble ready check when it leads a synchronized
+    /// party ensemble, otherwise solo playback. <paramref name="beforeEnsemble"/> runs right before the ready check.
+    /// </summary>
+    public PlaybackStartMode StartLoadedPlayback(Action? beforeEnsemble = null)
+    {
+        var (canStartEnsemble, canPlay) = _host.GetStartAvailability();
+
+        if (canStartEnsemble)
+        {
+            beforeEnsemble?.Invoke();
+            // A song was just loaded, so every client needs its instrument for it.
+            _host.EquipInstrumentsAndBeginReadyCheck();
+            return PlaybackStartMode.Ensemble;
+        }
+
+        if (canPlay)
+        {
+            _host.Play();
+            return PlaybackStartMode.Solo;
+        }
+
+        return PlaybackStartMode.None;
+    }
+
+    /// <summary>Begins the ensemble ready check, equipping every client first when configured.</summary>
+    public void BeginEnsembleReadyCheck()
+    {
+        if (_config.UpdateInstrumentBeforeReadyCheck)
+        {
+            _host.BroadcastEquipInstruments();
+            _host.BeginReadyCheck(_config.PreReadyCheckDelayMs);
+            return;
+        }
+
+        _host.BeginReadyCheck(0);
+    }
 
     // ==================== Song finished ====================
 
@@ -163,13 +272,13 @@ internal sealed class SongFlowCoordinator
             switch (next.Action)
             {
                 case NextSongAction.PlayRequest:
-                    await _host.PlayRequestAsync(next.Index);
+                    await _host.ChangeSongAsync(next.Index, startPlaying: true);
                     break;
                 case NextSongAction.Replay:
                     _host.Replay();
                     break;
                 case NextSongAction.Advance:
-                    await _host.PlayNextAsync();
+                    await _host.ChangeSongAsync(_host.NextIndex(next.Index), startPlaying: true);
                     break;
             }
         }

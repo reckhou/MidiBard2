@@ -93,13 +93,13 @@ internal sealed class SongRequestService : ISongRequestPublicApi
                     return;
 
                 DalamudApi.PluginLog.Information($"[SongRequests] Auto-starting request at playlist index {songIndex}.");
-                if (!await _plugin.PlaybackUserActions.LoadPlaylistSong(songIndex))
+                if (!await _songFlow.LoadPlaylistSong(songIndex))
                 {
                     DalamudApi.PluginLog.Warning("[SongRequests] Auto-start could not load the requested song.");
                     return;
                 }
 
-                _plugin.PlaybackUserActions.StartLoadedPlayback();
+                _songFlow.StartLoadedPlayback();
             }
             catch (Exception e)
             {

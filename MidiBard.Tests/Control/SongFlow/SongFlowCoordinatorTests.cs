@@ -68,12 +68,12 @@ public class SongFlowCoordinatorTests
         _flow.State.ShouldBe(SongFlowState.SongGap);
         _flow.IsBetweenSongs.ShouldBeTrue();
         _host.SongsFinished.ShouldBe(1);
-        _host.PlayedNext.ShouldBe(0);
+        _host.SongChanges.ShouldBeEmpty();
 
         _time.Advance(TimeSpan.FromSeconds(3));
         await finished;
 
-        _host.PlayedNext.ShouldBe(1);
+        _host.SongChanges.ShouldBe([(1, true)]);
         _flow.State.ShouldBe(SongFlowState.Idle);
         _states.ShouldBe([SongFlowState.SongGap, SongFlowState.LoadingNext, SongFlowState.Idle]);
         _host.TransitionStepsEnded.ShouldBe(1);
@@ -88,7 +88,7 @@ public class SongFlowCoordinatorTests
         _waits.SongGap.Cancel();
         await finished;
 
-        _host.PlayedNext.ShouldBe(0);
+        _host.SongChanges.ShouldBeEmpty();
         _flow.State.ShouldBe(SongFlowState.Idle);
         _host.TransitionStepsEnded.ShouldBe(1);
     }
@@ -102,7 +102,7 @@ public class SongFlowCoordinatorTests
         _waits.SongGap.Skip();
         await finished;
 
-        _host.PlayedNext.ShouldBe(1);
+        _host.SongChanges.ShouldBe([(1, true)]);
     }
 
     [Fact]
@@ -119,8 +119,7 @@ public class SongFlowCoordinatorTests
         _time.Advance(TimeSpan.FromSeconds(3));
         await finished;
 
-        _host.PlayedRequests.ShouldBe([2]);
-        _host.PlayedNext.ShouldBe(0);
+        _host.SongChanges.ShouldBe([(2, true)]);
     }
 
     [Fact]
@@ -132,7 +131,7 @@ public class SongFlowCoordinatorTests
         await _flow.OnPlaybackFinished(PlaybackId);
 
         _host.Replays.ShouldBe(1);
-        _host.PlayedNext.ShouldBe(0);
+        _host.SongChanges.ShouldBeEmpty();
     }
 
     [Fact]
@@ -155,7 +154,7 @@ public class SongFlowCoordinatorTests
         await _flow.OnPlaybackFinished(PlaybackId);
 
         _host.SongsFinished.ShouldBe(0);
-        _host.PlayedNext.ShouldBe(0);
+        _host.SongChanges.ShouldBeEmpty();
         _flow.State.ShouldBe(SongFlowState.Idle);
         _host.TransitionStepsEnded.ShouldBe(1);
     }
@@ -338,6 +337,147 @@ public class SongFlowCoordinatorTests
         _host.EnsembleLoads.ShouldBeEmpty();
     }
 
+    // ==================== User commands ====================
+
+    [Fact]
+    public async Task PlayPause_DuringTheGap_SkipsIt()
+    {
+        var finished = _flow.OnPlaybackFinished(PlaybackId);
+        await WaitUntil(() => _waits.SongGap.IsWaiting);
+
+        _flow.PlayPause();
+        await finished;
+
+        _host.Toggles.ShouldBe(0);
+        _host.SongChanges.ShouldBe([(1, true)]);
+    }
+
+    [Fact]
+    public void PlayPause_OtherwiseToggles()
+    {
+        _flow.PlayPause();
+
+        _host.Toggles.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Stop_DuringTheGap_CancelsTheNextSongOnly()
+    {
+        var finished = _flow.OnPlaybackFinished(PlaybackId);
+        await WaitUntil(() => _waits.SongGap.IsWaiting);
+
+        _flow.Stop();
+        await finished;
+
+        _host.Stops.ShouldBe(0);
+        _host.SongChanges.ShouldBeEmpty();
+        _host.Unequips.ShouldBe(0);
+        _host.UnequipBroadcasts.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Stop_DuringTheEnsembleGap_StopsAndCancelsTheAdvance()
+    {
+        await FinishEnsembleSongAsNonLeaderAsync();
+        _host.IsPartyLeader = true;
+        var advance = _flow.OnEnsembleEnded();
+        await WaitUntil(() => _waits.EnsembleGap.IsWaiting);
+
+        _flow.Stop();
+        await advance;
+
+        _host.Stops.ShouldBe(1);
+        _host.EnsembleLoads.ShouldBeEmpty();
+        _host.ReadyChecks.ShouldBe(0);
+        _flow.State.ShouldBe(SongFlowState.Idle);
+    }
+
+    [Fact]
+    public async Task Next_FollowsThePlayModeAndKeepsPlaying()
+    {
+        _host.IsPlaybackRunning = true;
+
+        await _flow.Next();
+
+        _host.SongChanges.ShouldBe([(1, true)]);
+    }
+
+    [Fact]
+    public async Task Next_PlaysAPendingRequestFirst()
+    {
+        _host.NextRequest = 2;
+
+        await _flow.Next();
+
+        _host.SongChanges.ShouldBe([(2, false)]);
+    }
+
+    [Fact]
+    public async Task Prev_LoadsThePreviousSong()
+    {
+        _navigator.SelectSong(2);
+
+        await _flow.Prev();
+
+        _host.SongChanges.ShouldBe([(1, false)]);
+    }
+
+    [Fact]
+    public async Task LoadPlaylistSong_IsRefusedDuringAnEnsembleOrOutOfRange()
+    {
+        (await _flow.LoadPlaylistSong(5)).ShouldBeFalse();
+
+        _host.IsEnsembleRunning = true;
+        (await _flow.LoadPlaylistSong(1)).ShouldBeFalse();
+
+        _host.Loads.ShouldBeEmpty();
+        _host.ChatLoads.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task LoadPlaylistSong_GoesThroughPartyChatWhenPlayingOnMultipleDevices(bool chat)
+    {
+        _host.UsesChatPlaylistSync = chat;
+
+        (await _flow.LoadPlaylistSong(1)).ShouldBeTrue();
+
+        (chat ? _host.ChatLoads : _host.Loads).ShouldBe([1]);
+        (chat ? _host.Loads : _host.ChatLoads).ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData(true, true, (int)PlaybackStartMode.Ensemble)]
+    [InlineData(false, true, (int)PlaybackStartMode.Solo)]
+    [InlineData(false, false, (int)PlaybackStartMode.None)]
+    public void StartLoadedPlayback_StartsTheWayThisClientCan(bool canStartEnsemble, bool canPlay, int expectedMode)
+    {
+        var expected = (PlaybackStartMode)expectedMode;
+        _host.StartAvailability = (canStartEnsemble, canPlay);
+        var beforeEnsemble = 0;
+
+        _flow.StartLoadedPlayback(() => beforeEnsemble++).ShouldBe(expected);
+
+        beforeEnsemble.ShouldBe(expected == PlaybackStartMode.Ensemble ? 1 : 0);
+        _host.ReadyChecks.ShouldBe(expected == PlaybackStartMode.Ensemble ? 1 : 0);
+        _host.Plays.ShouldBe(expected == PlaybackStartMode.Solo ? 1 : 0);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void BeginEnsembleReadyCheck_EquipsFirstWhenConfigured(bool updateInstrumentFirst)
+    {
+        _config.UpdateInstrumentBeforeReadyCheck = updateInstrumentFirst;
+        _config.PreReadyCheckDelayMs = 700;
+
+        _flow.BeginEnsembleReadyCheck();
+
+        _host.EquipBroadcasts.ShouldBe(updateInstrumentFirst ? 1 : 0);
+        _host.ReadyCheckDelays.ShouldBe([updateInstrumentFirst ? 700 : 0]);
+    }
+
     // ==================== Helpers ====================
 
     private async Task FinishEnsembleSongAsNonLeaderAsync()
@@ -377,13 +517,23 @@ public class SongFlowCoordinatorTests
         public int TryCompleteEarlyCalls;
         public int SongsFinished;
         public int Replays;
-        public int PlayedNext;
         public int Pauses;
+        public int Toggles;
+        public int Stops;
+        public int Plays;
+        public int UnequipBroadcasts;
+        public int EquipBroadcasts;
+        public bool IsPlaybackRunning { get; set; }
+        public bool UsesChatPlaylistSync { get; set; }
+        public (bool CanStartEnsemble, bool CanPlay) StartAvailability { get; set; }
+        public List<(int Index, bool StartPlaying)> SongChanges { get; } = [];
+        public List<int> Loads { get; } = [];
+        public List<int> ChatLoads { get; } = [];
+        public List<int> ReadyCheckDelays { get; } = [];
         public int EnsemblesStopped;
         public int EnsembleStoppedNotifications;
         public int Unequips;
         public int ReadyChecks;
-        public List<int> PlayedRequests { get; } = [];
         public List<int> EnsembleLoads { get; } = [];
 
         public int? TakeNextSongRequest()
@@ -407,19 +557,34 @@ public class SongFlowCoordinatorTests
         public void OnSongFinished() => Interlocked.Increment(ref SongsFinished);
         public void Replay() => Replays++;
 
-        public Task PlayRequestAsync(int songIndex)
+        public Task<bool> ChangeSongAsync(int songIndex, bool startPlaying)
         {
-            PlayedRequests.Add(songIndex);
-            return Task.CompletedTask;
-        }
-
-        public Task PlayNextAsync()
-        {
-            PlayedNext++;
-            return Task.CompletedTask;
+            SongChanges.Add((songIndex, startPlaying));
+            return Task.FromResult(true);
         }
 
         public int NextIndex(int songIndex) => songIndex + 1;
+        public int PreviousIndex(int songIndex) => songIndex - 1;
+
+        public Task<bool> LoadSongThroughPartyChatAsync(int songIndex)
+        {
+            ChatLoads.Add(songIndex);
+            return Task.FromResult(true);
+        }
+
+        public Task<bool> LoadSongAsync(int songIndex)
+        {
+            Loads.Add(songIndex);
+            return Task.FromResult(true);
+        }
+
+        public (bool CanStartEnsemble, bool CanPlay) GetStartAvailability() => StartAvailability;
+        public void Play() => Plays++;
+        public void TogglePlayPause() => Toggles++;
+        public void StopPlayback() => Stops++;
+        public void BroadcastEquipInstruments() => EquipBroadcasts++;
+        public void BroadcastUnequipInstruments() => UnequipBroadcasts++;
+        public void BeginReadyCheck(int delayMs) => ReadyCheckDelays.Add(delayMs);
 
         public Task<bool> LoadSongForEnsembleAsync(int songIndex)
         {

@@ -302,7 +302,7 @@ internal class PlaylistManager
         if (songIndex < 0)
             return PlaylistSongLoadResult.SongNotFound;
 
-        return await Plugin.PlaybackUserActions.LoadPlaylistSong(songIndex)
+        return await Plugin.SongFlow.LoadPlaylistSong(songIndex)
             ? PlaylistSongLoadResult.Loaded
             : PlaylistSongLoadResult.LoadFailed;
     }

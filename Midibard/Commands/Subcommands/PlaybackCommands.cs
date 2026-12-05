@@ -9,12 +9,12 @@ internal static class PlaybackCommands
 
     public static void Register(SubcommandRegistry r, Plugin plugin)
     {
-        r.Add("playpause", _ => plugin.MidiPlayerControl.PlayPause()).Describe("Play or pause");
+        r.Add("playpause", _ => plugin.SongFlow.PlayPause()).Describe("Play or pause");
         r.Add("play", _ => plugin.MidiPlayerControl.Play()).Describe("Play");
         r.Add("pause", _ => plugin.MidiPlayerControl.Pause()).Describe("Pause");
         r.Add("stop", _ => plugin.MidiPlayerControl.Stop()).Describe("Stop");
-        r.Add("next", _ => plugin.MidiPlayerControl.Next()).Describe("Next song");
-        r.Add("prev", _ => plugin.MidiPlayerControl.Prev()).Describe("Previous song");
+        r.Add("next", ctx => { _ = plugin.SongFlow.Next(); }).Describe("Next song");
+        r.Add("prev", ctx => { _ = plugin.SongFlow.Prev(); }).Describe("Previous song");
         r.Add("rewind", ctx => MoveTime(plugin, ctx, -1))
             .WithUsage($"{Root} rewind [seconds]").Describe("Rewind (default 5 seconds)");
         r.Add("fastforward", ctx => MoveTime(plugin, ctx, 1))

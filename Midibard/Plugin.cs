@@ -49,7 +49,8 @@ public sealed class Plugin : IAsyncDalamudPlugin
     internal ChatWatcher ChatWatcher { get; private set; }
     internal FilePlayback FilePlayback { get; private set; }
     internal MidiPlayerControl MidiPlayerControl { get; private set; }
-    internal PlaybackUserActions PlaybackUserActions { get; private set; }
+    /// <summary>Transition: for the chat subcommands and PlaylistManager; inject <see cref="SongFlowCoordinator"/> elsewhere.</summary>
+    internal SongFlowCoordinator SongFlow => _songFlow;
     internal LyricsPlayer LyricsPlayer { get; private set; }
     internal MidiFileConfigManager MidiFileConfigManager { get; private set; }
     internal RemotePlaybackLifecycle RemotePlaybackLifecycle { get; private set; }
@@ -171,7 +172,6 @@ public sealed class Plugin : IAsyncDalamudPlugin
         FilePlayback = Resolve<FilePlayback>();
         LyricsPlayer = Resolve<LyricsPlayer>();
         MidiFileConfigManager = Resolve<MidiFileConfigManager>();
-        PlaybackUserActions = Resolve<PlaybackUserActions>();
         PerformanceSampleProbe = Resolve<PerformanceSampleProbe>();
         // Lazy: no HTTP client until the browser or a chat download uses it
         OnlineLibrary = Resolve<OnlineLibraryService>();
@@ -193,7 +193,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
     {
         Windows.Register(() => new SettingsWindow(this));
         Windows.Register(() => new PianoRollWindow(this, _playbackSession, Resolve<PlaylistNavigator>()));
-        Windows.Register(() => new EnsembleWindow(this, _playbackSession, Resolve<EnsembleController>()));
+        Windows.Register(() => new EnsembleWindow(this, _playbackSession, Resolve<EnsembleController>(), Resolve<SongFlowCoordinator>()));
         Windows.Register(() => new LyricsEditorWindow(this, _database, _playbackSession));
         Windows.Register(() => new PlaylistWindow(this, _database, _playbackSession, Resolve<EnsembleController>(), Resolve<PlaylistNavigator>()));
         Windows.Register(() => new SongsWindow(this, _database));
@@ -212,7 +212,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
 
         // eager: the main window embeds the ensemble panel and is opened on startup
         Windows.Register(() => new MainWindow(
-            this, _database, Resolve<TransitionWaits>(), _playbackSession, Resolve<EnsembleTiming>(), Resolve<PlaylistNavigator>()), eager: true);
+            this, _database, Resolve<TransitionWaits>(), _playbackSession, Resolve<EnsembleTiming>(), Resolve<PlaylistNavigator>(), Resolve<SongFlowCoordinator>()), eager: true);
     }
 
     private void DrawUi()
@@ -269,7 +269,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
         try
         {
             server = new RemoteControlServer(
-                new RemoteControlService(this, _playbackSession, Resolve<PlaylistNavigator>()),
+                new RemoteControlService(this, _playbackSession, Resolve<PlaylistNavigator>(), Resolve<SongFlowCoordinator>()),
                 Config.RemoteControlPort,
                 Config.RemoteControlToken,
                 SongRequests,

@@ -18,9 +18,13 @@ internal class ChatWatcher : IDisposable
     private readonly PlaybackSession _session;
     private readonly EnsembleController _ensemble;
 
-    internal ChatWatcher(Plugin plugin, TransitionWaits waits, PlaybackSession session, EnsembleController ensemble)
+    private readonly SongFlowCoordinator _songFlow;
+
+
+    internal ChatWatcher(Plugin plugin, TransitionWaits waits, PlaybackSession session, EnsembleController ensemble, SongFlowCoordinator songFlow)
     {
         Plugin = plugin;
+        _songFlow = songFlow;
         _session = session;
         _ensemble = ensemble;
         _waits = waits;
@@ -205,7 +209,7 @@ internal class ChatWatcher : IDisposable
         if (!Plugin.Config.playOnMultipleDevices)
             return;
 
-        Plugin.MidiPlayerControl.PlayPause();
+        _songFlow.PlayPause();
     }
 
     // -------------------------

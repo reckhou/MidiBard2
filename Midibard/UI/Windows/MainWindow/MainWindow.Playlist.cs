@@ -181,7 +181,7 @@ public partial class MainWindow
             {
                 if (!AgentPerformanceMetronome.IsEnsembleModeRunning)
                 {
-                    _ = Plugin.PlaybackUserActions.LoadPlaylistSong(songIndex);
+                    _ = _songFlow.LoadPlaylistSong(songIndex);
                 }
             }
         }

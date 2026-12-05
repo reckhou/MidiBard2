@@ -1,8 +1,8 @@
-using MidiBard.Control;
+using MidiBard.Control.SongFlow;
 
-namespace MidiBard.Tests.Control;
+namespace MidiBard.Tests.Control.SongFlow;
 
-public class PlaybackUserActionsTests
+public class PluginSongFlowHostTests
 {
     [Theory]
     [InlineData(false, 8, false)]
@@ -14,7 +14,7 @@ public class PlaybackUserActionsTests
         int partyMemberCount,
         bool expected)
     {
-        PlaybackUserActions.UseChatPlaylistSync(
+        PluginSongFlowHost.UseChatPlaylistSync(
                 playOnMultipleDevices,
                 partyMemberCount)
             .ShouldBe(expected);

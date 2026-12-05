@@ -54,17 +54,44 @@ internal interface ISongFlowHost
     /// <summary>The current song finished: marks it played and tells song requests.</summary>
     void OnSongFinished();
 
+    /// <summary>The loaded song is playing.</summary>
+    bool IsPlaybackRunning { get; }
+
     /// <summary>Plays the loaded song again from the start.</summary>
     void Replay();
 
-    /// <summary>Solo: loads and plays the song request at <paramref name="songIndex"/>.</summary>
-    Task PlayRequestAsync(int songIndex);
-
-    /// <summary>Solo: loads and plays the next song in play-mode order.</summary>
-    Task PlayNextAsync();
+    /// <summary>
+    /// Changes song: ends the current one (lyrics, post to chat, remote control) and loads the song at
+    /// <paramref name="songIndex"/>, on every synced client; plays it when <paramref name="startPlaying"/>.
+    /// </summary>
+    Task<bool> ChangeSongAsync(int songIndex, bool startPlaying);
 
     /// <summary>The next index in play-mode order after <paramref name="songIndex"/> (shuffle included).</summary>
     int NextIndex(int songIndex);
+
+    /// <summary>The previous index in play-mode order before <paramref name="songIndex"/> (shuffle included).</summary>
+    int PreviousIndex(int songIndex);
+
+    /// <summary>Playlist selection goes through party chat (play on multiple devices, in a party).</summary>
+    bool UsesChatPlaylistSync { get; }
+
+    /// <summary>Asks the party to switch to <paramref name="songIndex"/> and waits until this client has loaded it.</summary>
+    Task<bool> LoadSongThroughPartyChatAsync(int songIndex);
+
+    /// <summary>Loads the song at <paramref name="songIndex"/> on every synced client, without playing it.</summary>
+    Task<bool> LoadSongAsync(int songIndex);
+
+    /// <summary>What this client may start for the loaded song.</summary>
+    (bool CanStartEnsemble, bool CanPlay) GetStartAvailability();
+
+    /// <summary>Plays the loaded song (loading the current one first when none is).</summary>
+    void Play();
+
+    /// <summary>Pauses a playing song, plays a paused or loaded one.</summary>
+    void TogglePlayPause();
+
+    /// <summary>Stops and unloads the song.</summary>
+    void StopPlayback();
 
     /// <summary>Ensemble: loads the song at <paramref name="songIndex"/> on every synced client, without playing it.</summary>
     Task<bool> LoadSongForEnsembleAsync(int songIndex);
@@ -85,4 +112,11 @@ internal interface ISongFlowHost
 
     /// <summary>Equips every client's instrument for the loaded song, then begins the ready check.</summary>
     void EquipInstrumentsAndBeginReadyCheck();
+
+    void BroadcastEquipInstruments();
+
+    void BroadcastUnequipInstruments();
+
+    /// <summary>Begins the ready check after <paramref name="delayMs"/>.</summary>
+    void BeginReadyCheck(int delayMs);
 }

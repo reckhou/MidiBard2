@@ -61,7 +61,11 @@ internal static class MidiBardServiceCollectionExtensions
             sp.GetRequiredService<PlaylistNavigator>()));
         services.AddSingleton<PartyWatcher>();
         services.AddSingleton(sp => new ChatWatcher(
-            plugin, sp.GetRequiredService<TransitionWaits>(), sp.GetRequiredService<PlaybackSession>(), sp.GetRequiredService<EnsembleController>()));
+            plugin,
+            sp.GetRequiredService<TransitionWaits>(),
+            sp.GetRequiredService<PlaybackSession>(),
+            sp.GetRequiredService<EnsembleController>(),
+            sp.GetRequiredService<SongFlowCoordinator>()));
         services.AddSingleton<InputDeviceManager>();
         services.AddSingleton<PerformanceEvents>();
 
@@ -83,13 +87,14 @@ internal static class MidiBardServiceCollectionExtensions
         services.AddSingleton<EnsembleController>();
         services.AddSingleton(sp => new BardPlayDevice(plugin, sp.GetRequiredService<PlaybackSession>(), sp.GetRequiredService<EnsembleTiming>()));
         services.AddSingleton(sp => new MidiPlayerControl(
-            plugin, sp.GetRequiredService<TransitionWaits>(), sp.GetRequiredService<PlaybackSession>(), sp.GetRequiredService<PlaylistNavigator>()));
+            plugin, sp.GetRequiredService<PlaybackSession>(), sp.GetRequiredService<PlaylistNavigator>()));
         services.AddSingleton<ISongFlowHost>(sp => new PluginSongFlowHost(
             plugin,
             sp.GetRequiredService<PlaybackSession>(),
             sp.GetRequiredService<EnsembleTiming>(),
             sp.GetRequiredService<EnsembleController>(),
-            sp.GetRequiredService<RemotePlaybackLifecycle>()));
+            sp.GetRequiredService<RemotePlaybackLifecycle>(),
+            sp.GetRequiredService<PlaylistNavigator>()));
         services.AddSingleton<SongFlowCoordinator>();
         services.AddSingleton(sp => new FilePlayback(
             plugin,
@@ -99,12 +104,6 @@ internal static class MidiBardServiceCollectionExtensions
             sp.GetRequiredService<SongFlowCoordinator>()));
         services.AddSingleton(sp => new LyricsPlayer(plugin, sp.GetRequiredService<PlaybackSession>()));
         services.AddSingleton<MidiFileConfigManager>();
-        services.AddSingleton(sp => new PlaybackUserActions(
-            plugin,
-            sp.GetRequiredService<TransitionWaits>(),
-            sp.GetRequiredService<PlaybackSession>(),
-            sp.GetRequiredService<EnsembleController>(),
-            sp.GetRequiredService<PlaylistNavigator>()));
         services.AddSingleton<PerformanceSampleProbe>();
         services.AddSingleton(_ => new ServerBarProvider(plugin));
 

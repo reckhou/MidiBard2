@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using Melanchall.DryWetMidi.Interaction;
 
 using MidiBard.Control.MidiControl;
+using MidiBard.Control.SongFlow;
 using MidiBard.Control;
 using MidiBard.Extensions.Dalamud.Party;
 using MidiBard.Util;
@@ -31,9 +32,13 @@ internal sealed class RemoteControlService : IRemoteControlApi, IRemoteControlWe
 
     private readonly PlaylistNavigator _navigator;
 
-    internal RemoteControlService(Plugin plugin, PlaybackSession session, PlaylistNavigator navigator)
+    private readonly SongFlowCoordinator _songFlow;
+
+
+    internal RemoteControlService(Plugin plugin, PlaybackSession session, PlaylistNavigator navigator, SongFlowCoordinator songFlow)
     {
         _plugin = plugin;
+        _songFlow = songFlow;
         _navigator = navigator;
         _session = session;
     }
@@ -117,7 +122,7 @@ internal sealed class RemoteControlService : IRemoteControlApi, IRemoteControlWe
                     $"More than one song named '{fileName}' exists in the current playlist.");
             }
 
-            var loaded = await _plugin.PlaybackUserActions.LoadPlaylistSong(matches[0]);
+            var loaded = await _songFlow.LoadPlaylistSong(matches[0]);
 
             if (!loaded)
             {
@@ -204,7 +209,7 @@ internal sealed class RemoteControlService : IRemoteControlApi, IRemoteControlWe
                 throw InvalidState($"Cannot play while playback state is {ToWireState(snapshot.State)}.");
             }
 
-            _plugin.PlaybackUserActions.PlayPause();
+            _songFlow.PlayPause();
         });
     }
 
@@ -218,7 +223,7 @@ internal sealed class RemoteControlService : IRemoteControlApi, IRemoteControlWe
             if (snapshot.State != RemotePlaybackState.Playing)
                 throw InvalidState("Cannot pause unless playback is currently playing.");
 
-            _plugin.PlaybackUserActions.PlayPause();
+            _songFlow.PlayPause();
         });
     }
 
@@ -227,7 +232,7 @@ internal sealed class RemoteControlService : IRemoteControlApi, IRemoteControlWe
         await DalamudApi.Framework.RunOnFrameworkThread(() =>
         {
             RequireCurrentPlayback(request.PlaybackId);
-            _plugin.PlaybackUserActions.StopPlayback();
+            _songFlow.Stop();
         });
     }
 
@@ -237,7 +242,7 @@ internal sealed class RemoteControlService : IRemoteControlApi, IRemoteControlWe
         {
             var snapshot = RequireCurrentPlayback(request.PlaybackId);
             RequireCanNavigate(snapshot);
-            _plugin.MidiPlayerControl.Prev();
+            _ = _songFlow.Prev();
         });
     }
 
@@ -247,7 +252,7 @@ internal sealed class RemoteControlService : IRemoteControlApi, IRemoteControlWe
         {
             var snapshot = RequireCurrentPlayback(request.PlaybackId);
             RequireCanNavigate(snapshot);
-            _plugin.MidiPlayerControl.Next();
+            _ = _songFlow.Next();
         });
     }
 
@@ -333,7 +338,7 @@ internal sealed class RemoteControlService : IRemoteControlApi, IRemoteControlWe
             // Reassert the sequence invariant at the point a remote ensemble
             // starts, so an existing desktop config cannot make the dropdown lie.
             ApplySequenceMode((PlayMode)_plugin.Config.PlayMode);
-            _plugin.PlaybackUserActions.BeginEnsembleReadyCheck();
+            _songFlow.BeginEnsembleReadyCheck();
         });
     }
 
@@ -401,7 +406,7 @@ internal sealed class RemoteControlService : IRemoteControlApi, IRemoteControlWe
                     "That request is no longer in the queue, or its song left the active playlist.");
             }
 
-            if (!await _plugin.PlaybackUserActions.LoadPlaylistSong(songIndex))
+            if (!await _songFlow.LoadPlaylistSong(songIndex))
             {
                 throw new RemoteControlException(
                     500,
@@ -433,7 +438,7 @@ internal sealed class RemoteControlService : IRemoteControlApi, IRemoteControlWe
         {
             // Reassert the sequence invariant before a remote ensemble starts,
             // as the ready-check endpoint does.
-            started = _plugin.PlaybackUserActions.StartLoadedPlayback(
+            started = _songFlow.StartLoadedPlayback(
                     () => ApplySequenceMode((PlayMode)_plugin.Config.PlayMode)) switch
                 {
                     PlaybackStartMode.Ensemble => "ensemble",

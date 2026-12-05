@@ -10,6 +10,7 @@ using Dalamud.Interface.Utility.Raii;
 using Dalamud.Interface.Windowing;
 
 using MidiBard.Control.MidiControl;
+using MidiBard.Control.SongFlow;
 using MidiBard.Extensions.Dalamud.Party;
 using MidiBard.Managers;
 using MidiBard.Resources;
@@ -101,9 +102,13 @@ public class EnsembleWindow : ThemedWindow
     private readonly PlaybackSession _session;
     private readonly EnsembleController _ensemble;
 
-    internal EnsembleWindow(Plugin plugin, PlaybackSession session, EnsembleController ensemble) : base($"{Language.window_ensemble}###EnsembleWindow")
+    private readonly SongFlowCoordinator _songFlow;
+
+
+    internal EnsembleWindow(Plugin plugin, PlaybackSession session, EnsembleController ensemble, SongFlowCoordinator songFlow) : base($"{Language.window_ensemble}###EnsembleWindow")
     {
         Plugin = plugin;
+        _songFlow = songFlow;
         _session = session;
         _ensemble = ensemble;
 
@@ -161,7 +166,7 @@ public class EnsembleWindow : ThemedWindow
             {
                 if (ImUi.IconButton(FontAwesomeIcon.UserCheck, "##btnEnsembleStart", Language.ensemble_action_ready_check, size: Style.Dimensions.ButtonLarge))
                 {
-                    Plugin.PlaybackUserActions.BeginEnsembleReadyCheck();
+                    _songFlow.BeginEnsembleReadyCheck();
                 }
             }
         }

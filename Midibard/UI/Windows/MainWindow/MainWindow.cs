@@ -31,11 +31,15 @@ public partial class MainWindow : ThemedWindow
 
     private readonly PlaylistNavigator _navigator;
 
-    internal MainWindow(Plugin plugin, DatabaseAccessor database, TransitionWaits waits, PlaybackSession session, EnsembleTiming timing, PlaylistNavigator navigator) : base($"{Plugin.Name} {Version}###MainWindow")
+    private readonly SongFlowCoordinator _songFlow;
+
+
+    internal MainWindow(Plugin plugin, DatabaseAccessor database, TransitionWaits waits, PlaybackSession session, EnsembleTiming timing, PlaylistNavigator navigator, SongFlowCoordinator songFlow) : base($"{Plugin.Name} {Version}###MainWindow")
     {
         _database = database;
         _waits = waits;
         Plugin = plugin;
+        _songFlow = songFlow;
         _navigator = navigator;
         _session = session;
         _timing = timing;

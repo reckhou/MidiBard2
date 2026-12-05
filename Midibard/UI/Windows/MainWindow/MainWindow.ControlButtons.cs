@@ -49,12 +49,12 @@ public partial class MainWindow
             {
                 if (ensembleStartMode)
                 {
-                    Plugin.PlaybackUserActions.BeginEnsembleReadyCheck();
+                    _songFlow.BeginEnsembleReadyCheck();
                 }
                 else
                 {
                     DalamudApi.PluginLog.Debug($"PlayPause pressed. was playing: {_session.IsRunning}");
-                    Plugin.PlaybackUserActions.PlayPause();
+                    _songFlow.PlayPause();
                 }
             }
         }
@@ -65,7 +65,7 @@ public partial class MainWindow
     {
         if (ImUi.IconButton(FontAwesomeIcon.Stop, "##btnStop", "Stop", size: Style.Dimensions.ButtonLarge))
         {
-            Plugin.PlaybackUserActions.StopPlayback();
+            _songFlow.Stop();
         }
     }
 
@@ -75,11 +75,11 @@ public partial class MainWindow
         ImGui.SameLine();
         if (ImUi.IconButton(FontAwesomeIcon.FastForward, "##btnFastForward", "Fast forward", size: Style.Dimensions.ButtonLarge))
         {
-            Plugin.MidiPlayerControl.Next();
+            _ = _songFlow.Next();
         }
         if (ImGui.IsItemHovered() && ImGui.IsItemClicked(ImGuiMouseButton.Right))
         {
-            Plugin.MidiPlayerControl.Prev();
+            _ = _songFlow.Prev();
         }
         ImGui.EndDisabled();
     }
