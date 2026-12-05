@@ -119,11 +119,24 @@ internal sealed class SongFlowCoordinator
             _host.TogglePlayPause();
     }
 
+    /// <summary>During the gap between solo songs, starts the next song now; otherwise plays the loaded (or current) song.</summary>
+    public void Play()
+    {
+        if (_waits.SongGap.IsWaiting)
+            _waits.SongGap.Skip();
+        else
+            _host.Play();
+    }
+
+    /// <summary>Pauses the loaded song.</summary>
+    public void Pause() => _host.Pause();
+
     /// <summary>
     /// During the gap between solo songs, cancels the next song (the finished one stays); otherwise stops and
-    /// unloads the song, and cancels a pending ensemble advance. Every client unequips.
+    /// unloads the song, cancels a pending ensemble advance and, with <paramref name="unequipInstrument"/>,
+    /// unequips this client's instrument. Every synced client unequips.
     /// </summary>
-    public void Stop()
+    public void Stop(bool unequipInstrument = false)
     {
         if (_waits.SongGap.IsWaiting)
         {
@@ -133,9 +146,23 @@ internal sealed class SongFlowCoordinator
         {
             _waits.EnsembleGap.Cancel();
             _host.StopPlayback();
+            if (unequipInstrument)
+                _host.UnequipInstrument();
         }
 
         _host.BroadcastUnequipInstruments();
+    }
+
+    /// <summary>
+    /// Ends everything on this client: cancels the waits between songs, stops and unloads the song and unequips
+    /// the instrument. Applies a party's close (other clients get their own); broadcasts nothing.
+    /// </summary>
+    public void Close()
+    {
+        _waits.SongGap.Cancel();
+        _waits.EnsembleGap.Cancel();
+        _host.StopPlayback();
+        _host.UnequipInstrument();
     }
 
     /// <summary>

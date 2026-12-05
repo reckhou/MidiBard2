@@ -393,6 +393,54 @@ public class SongFlowCoordinatorTests
     }
 
     [Fact]
+    public async Task Play_DuringTheGap_SkipsIt()
+    {
+        var finished = _flow.OnPlaybackFinished(PlaybackId);
+        await WaitUntil(() => _waits.SongGap.IsWaiting);
+
+        _flow.Play();
+        await finished;
+
+        _host.Plays.ShouldBe(0);
+        _host.SongChanges.ShouldBe([(1, true)]);
+    }
+
+    [Fact]
+    public void Play_And_Pause_OtherwiseGoToThePlayer()
+    {
+        _flow.Play();
+        _flow.Pause();
+
+        _host.Plays.ShouldBe(1);
+        _host.Pauses.ShouldBe(1);
+    }
+
+    [Fact]
+    public void Stop_WithUnequip_UnequipsThisClient()
+    {
+        _flow.Stop(unequipInstrument: true);
+
+        _host.Stops.ShouldBe(1);
+        _host.Unequips.ShouldBe(1);
+        _host.UnequipBroadcasts.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Close_DuringTheGap_CancelsItAndStopsEverything()
+    {
+        var finished = _flow.OnPlaybackFinished(PlaybackId);
+        await WaitUntil(() => _waits.SongGap.IsWaiting);
+
+        _flow.Close();
+        await finished;
+
+        _host.SongChanges.ShouldBeEmpty();
+        _host.Stops.ShouldBe(1);
+        _host.Unequips.ShouldBe(1);
+        _host.UnequipBroadcasts.ShouldBe(0);
+    }
+
+    [Fact]
     public async Task Next_FollowsThePlayModeAndKeepsPlaying()
     {
         _host.IsPlaybackRunning = true;

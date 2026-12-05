@@ -61,12 +61,7 @@ internal static class MidiBardServiceCollectionExtensions
         services.AddIpcHandler<DatabaseIpcHandler>();
         services.AddIpcHandler<LyricsIpcHandler>();
         services.AddSingleton<PartyWatcher>();
-        services.AddSingleton(sp => new ChatWatcher(
-            plugin,
-            sp.GetRequiredService<TransitionWaits>(),
-            sp.GetRequiredService<PlaybackSession>(),
-            sp.GetRequiredService<EnsembleController>(),
-            sp.GetRequiredService<SongFlowCoordinator>()));
+        services.AddSingleton<ChatWatcher>();
         services.AddSingleton<InputDeviceManager>();
         services.AddSingleton<PerformanceEvents>();
 

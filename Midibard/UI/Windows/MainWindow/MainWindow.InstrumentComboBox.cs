@@ -39,7 +39,7 @@ public partial class MainWindow
         if (ImGui.IsItemClicked(ImGuiMouseButton.Right))
         {
             Plugin.InstrumentSwitcher.SwitchToContinue(0);
-            Plugin.SongPlayer.Pause();
+            _songFlow.Pause();
         }
         ImUi.ToolTip(Language.setting_perf_instrument_tooltip);
     }

@@ -151,7 +151,6 @@ public sealed class Plugin : IAsyncDalamudPlugin
         IpcProvider = Resolve<IpcProvider>();
         // Listeners
         PartyWatcher = Resolve<PartyWatcher>();
-        ChatWatcher = Resolve<ChatWatcher>();
         InputDeviceManager = Resolve<InputDeviceManager>();
         PerformanceEvents = Resolve<PerformanceEvents>();
         PlaylistNavigator = Resolve<PlaylistNavigator>();
@@ -176,8 +175,9 @@ public sealed class Plugin : IAsyncDalamudPlugin
         OnlineLibrary = Resolve<OnlineLibraryService>();
         // load last
         ServerBarProvider = Resolve<ServerBarProvider>();
-        // After every service: the handlers apply messages to them
+        // After every service: the handlers and the chat commands apply messages to them
         IpcProvider.RegisterHandlers(_services.GetServices<IIpcHandler>());
+        ChatWatcher = Resolve<ChatWatcher>();
         RefreshRemoteControlServer();
 
         //GuitarTonePatch.InitAndApply();
