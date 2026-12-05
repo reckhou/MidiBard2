@@ -31,6 +31,7 @@ public class SettingsWindow : ThemedWindow
         _widgetManager.Add("remote-control", () => Language.setting_remote_title, FontAwesomeIcon.Wifi, () => new RemoteControlSettingsWidget(plugin));
         _widgetManager.Add("midi-devices", () => Language.setting_midi_devices_title, FontAwesomeIcon.Keyboard, () => new MidiDeviceSettingsWidget(plugin));
         _widgetManager.Add("midi-maps", "MIDI Editor Maps", FontAwesomeIcon.Map, () => new MidiMapsSettingsWidget(plugin));
+        _widgetManager.Add("slash-commands", "Slash Commands", FontAwesomeIcon.Terminal, () => new SlashCommandsSettingsWidget(plugin.PluginCommandManager));
     }
 
     public override void PreDraw()

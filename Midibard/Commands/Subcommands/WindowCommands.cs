@@ -3,26 +3,29 @@ using System.Numerics;
 namespace MidiBard;
 
 /// <summary>/midibard subcommands: windows.</summary>
-internal static class WindowCommands
+[AutoConstruct]
+internal sealed partial class WindowCommands : ISubcommandGroup
 {
-    public static void Register(SubcommandRegistry r, Plugin plugin)
+    private readonly WindowManager _windows;
+
+    public void Register(SubcommandRegistry r)
     {
-        r.Add("editor", _ => plugin.Windows.Toggle<MidiEditorWindow>()).Describe("Toggle the MIDI editor");
-        r.Add("visual", _ => plugin.Windows.Toggle<PianoRollWindow>()).Describe("Toggle the piano roll");
-        r.Add("debug", _ => plugin.Windows.Toggle<DebugWindow>()).Describe("Toggle the debug window");
-        r.Add("resetwindow", _ => ResetWindowPositions(plugin)).Describe("Move the main, playlist and songs windows back on screen");
+        r.Add("editor", _ => _windows.Toggle<MidiEditorWindow>()).Describe("Toggle the MIDI editor");
+        r.Add("visual", _ => _windows.Toggle<PianoRollWindow>()).Describe("Toggle the piano roll");
+        r.Add("debug", _ => _windows.Toggle<DebugWindow>()).Describe("Toggle the debug window");
+        r.Add("resetwindow", _ => ResetWindowPositions()).Describe("Move the main, playlist and songs windows back on screen");
     }
 
-    private static void ResetWindowPositions(Plugin plugin)
+    private void ResetWindowPositions()
     {
-        plugin.Windows.Get<MainWindow>().Position = new Vector2(10, 10);
-        plugin.Windows.Get<PlaylistWindow>().Position = new Vector2(10, 10);
-        plugin.Windows.Get<SongsWindow>().Position = new Vector2(10, 10);
+        _windows.Get<MainWindow>().Position = new Vector2(10, 10);
+        _windows.Get<PlaylistWindow>().Position = new Vector2(10, 10);
+        _windows.Get<SongsWindow>().Position = new Vector2(10, 10);
         DalamudApi.Framework.RunOnTick(() =>
         {
-            plugin.Windows.Get<MainWindow>().Position = null;
-            plugin.Windows.Get<PlaylistWindow>().Position = null;
-            plugin.Windows.Get<SongsWindow>().Position = null;
+            _windows.Get<MainWindow>().Position = null;
+            _windows.Get<PlaylistWindow>().Position = null;
+            _windows.Get<SongsWindow>().Position = null;
         }, delayTicks: 3);
     }
 }

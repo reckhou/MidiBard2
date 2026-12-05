@@ -1,20 +1,27 @@
+using MidiBard.Control.MidiControl;
+
 namespace MidiBard;
 
 /// <summary>/midibard subcommands: playlist.</summary>
-internal static class PlaylistCommands
+[AutoConstruct]
+internal sealed partial class PlaylistCommands : ISubcommandGroup
 {
     private const string Root = PluginCommandManager.Root;
 
-    public static void Register(SubcommandRegistry r, Plugin plugin)
+    private readonly PlaylistNavigator _navigator;
+    private readonly PlaylistManager _playlistManager;
+    private readonly SongPlayer _songPlayer;
+
+    public void Register(SubcommandRegistry r)
     {
-        r.Add("switchto", ctx => SwitchTo(plugin, ctx)).Requires(1).WithUsage($"{Root} switchto <song number>")
+        r.Add("switchto", ctx => SwitchTo(ctx)).Requires(1).WithUsage($"{Root} switchto <song number>")
             .Describe("Load a song by its playlist number");
-        r.Add("loadsong", ctx => LoadSong(plugin, ctx)).Requires(1).WithUsage($"{Root} loadsong <song name>")
+        r.Add("loadsong", ctx => LoadSong(ctx)).Requires(1).WithUsage($"{Root} loadsong <song name>")
             .Describe("Load a song by name");
-        r.Add("reloadplaylist", _ => plugin.PlaylistManager.LoadLastPlaylist()).Describe("Reload the current playlist");
+        r.Add("reloadplaylist", _ => _playlistManager.LoadLastPlaylist()).Describe("Reload the current playlist");
     }
 
-    private static void SwitchTo(Plugin plugin, CommandContext ctx)
+    private void SwitchTo(CommandContext ctx)
     {
         if (!ctx.TryInt(1, out var songNumber))
         {
@@ -22,26 +29,26 @@ internal static class PlaylistCommands
             return;
         }
 
-        if (!plugin.PlaylistNavigator.IsValidSongIndex(songNumber))
+        if (!_navigator.IsValidSongIndex(songNumber))
         {
             ctx.Error($"There is no song #{songNumber} in the current playlist.");
             return;
         }
 
-        plugin.SongPlayer.StopLrc();
-        plugin.PlaylistManager.LoadPlayback(songNumber - 1);
+        _songPlayer.StopLrc();
+        _playlistManager.LoadPlayback(songNumber - 1);
     }
 
-    private static void LoadSong(Plugin plugin, CommandContext ctx)
+    private void LoadSong(CommandContext ctx)
     {
-        var songIndex = plugin.PlaylistManager.FindSongIndex(ctx[1]);
+        var songIndex = _playlistManager.FindSongIndex(ctx[1]);
         if (songIndex < 0)
         {
             ctx.Error($"Song \"{ctx[1]}\" not found in the current playlist.");
             return;
         }
 
-        plugin.SongPlayer.StopLrc();
-        plugin.PlaylistManager.LoadPlayback(songIndex);
+        _songPlayer.StopLrc();
+        _playlistManager.LoadPlayback(songIndex);
     }
 }

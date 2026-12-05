@@ -1,27 +1,33 @@
 using System;
+using System.Collections.Generic;
 
 using MidiBard.Util;
 
 namespace MidiBard;
 
 /// <summary>"/midibard" (alias "/mbard"): no arguments toggles the main window, otherwise runs a subcommand.</summary>
-public class PluginCommandManager : IDisposable
+internal sealed class PluginCommandManager : IDisposable
 {
     public const string Root = "/midibard";
+    public const string RootAlias = "/mbard";
 
-    private Plugin Plugin { get; }
+    private readonly WindowManager _windows;
     private readonly SlashCommands _slashCommands = new(DalamudApi.CommandManager, DalamudApi.PluginLog);
 
     /// <summary>"/midibard &lt;subcommand&gt;" handlers (Commands/Subcommands); "/midibard help" lists them.</summary>
     public SubcommandRegistry Subcommands { get; }
 
-    public PluginCommandManager(Plugin plugin)
+    /// <summary>The subcommands by group, in the order "help" lists them (for the settings' command list).</summary>
+    public IReadOnlyList<SubcommandGroupInfo> Groups { get; }
+
+    /// <param name="groups">The subcommand groups, in the order "help" lists them (their registration order).</param>
+    public PluginCommandManager(WindowManager windows, IEnumerable<ISubcommandGroup> groups)
     {
-        Plugin = plugin;
-        Subcommands = BuildSubcommands(plugin);
+        _windows = windows;
+        (Subcommands, Groups) = BuildSubcommands(groups);
 
         _slashCommands.Add(Root, OnMainCommand, "Toggle MidiBard window. Subcommands: /midibard help");
-        _slashCommands.Add("/mbard", OnMainCommand, "Toggle MidiBard window");
+        _slashCommands.Add(RootAlias, OnMainCommand, "Toggle MidiBard window");
     }
 
     public void Dispose()
@@ -35,21 +41,38 @@ public class PluginCommandManager : IDisposable
         var parsedArgs = ArgumentParser.ParseChatArgs(args);
         if (parsedArgs.Count == 0)
         {
-            Plugin.Windows.Toggle<MainWindow>();
+            _windows.Toggle<MainWindow>();
             return;
         }
 
         Subcommands.Execute(parsedArgs);
     }
 
-    private static SubcommandRegistry BuildSubcommands(Plugin plugin)
+    private static (SubcommandRegistry, IReadOnlyList<SubcommandGroupInfo>) BuildSubcommands(IEnumerable<ISubcommandGroup> groups)
     {
         var registry = new SubcommandRegistry(Root);
-        WindowCommands.Register(registry, plugin);
-        PerformanceCommands.Register(registry, plugin);
-        PlaylistCommands.Register(registry, plugin);
-        PlaybackCommands.Register(registry, plugin);
+        var infos = new List<SubcommandGroupInfo>();
+        foreach (var group in groups)
+        {
+            var first = registry.Commands.Count;
+            group.Register(registry);
+            var commands = new List<Subcommand>();
+            for (var i = first; i < registry.Commands.Count; i++)
+                commands.Add(registry.Commands[i]);
+            infos.Add(new SubcommandGroupInfo(GroupTitle(group), commands));
+        }
+
         registry.Build();
-        return registry;
+        return (registry, infos);
+    }
+
+    // "PlaybackCommands" -> "Playback"
+    private static string GroupTitle(ISubcommandGroup group)
+    {
+        var name = group.GetType().Name;
+        return name.EndsWith("Commands", StringComparison.Ordinal) ? name[..^"Commands".Length] : name;
     }
 }
+
+/// <summary>A subcommand group and the subcommands it registered, in order.</summary>
+internal sealed record SubcommandGroupInfo(string Title, IReadOnlyList<Subcommand> Commands);

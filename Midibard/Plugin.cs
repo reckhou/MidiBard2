@@ -36,8 +36,6 @@ public sealed class Plugin : IAsyncDalamudPlugin
     internal PluginCommandManager PluginCommandManager { get; private set; }
     internal BardPlayDevice BardPlayDevice { get; private set; }
     internal EnsembleManager EnsembleManager { get; private set; }
-    /// <summary>Transition: for the chat subcommands; inject <see cref="Managers.EnsembleController"/> elsewhere.</summary>
-    internal EnsembleController EnsembleController { get; private set; }
     internal InputDeviceManager InputDeviceManager { get; private set; }
     internal PerformanceEvents PerformanceEvents { get; private set; }
     /// <summary>Transition: inject <see cref="Control.MidiControl.PlaybackSession"/> instead where the class is built.</summary>
@@ -45,7 +43,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
     internal InstrumentSwitcher InstrumentSwitcher { get; private set; }
     internal ChatWatcher ChatWatcher { get; private set; }
     internal SongPlayer SongPlayer { get; private set; }
-    /// <summary>Transition: for the chat subcommands and PlaylistManager; inject <see cref="SongFlowCoordinator"/> elsewhere.</summary>
+    /// <summary>Transition: for PlaylistManager; inject <see cref="SongFlowCoordinator"/> elsewhere.</summary>
     internal SongFlowCoordinator SongFlow => _songFlow;
     internal LyricsPlayer LyricsPlayer { get; private set; }
     internal MidiFileConfigManager MidiFileConfigManager { get; private set; }
@@ -60,8 +58,6 @@ public sealed class Plugin : IAsyncDalamudPlugin
     internal OnlineLibraryService OnlineLibrary { get; private set; }
 
     internal PlaylistManager PlaylistManager { get; private set; }
-    /// <summary>Transition: for the chat subcommands; inject <see cref="MidiBard.PlaylistNavigator"/> elsewhere.</summary>
-    internal PlaylistNavigator PlaylistNavigator { get; private set; }
 
     private readonly IDalamudPluginInterface _pluginInterface;
     private readonly ServiceProvider _services;
@@ -141,14 +137,13 @@ public sealed class Plugin : IAsyncDalamudPlugin
         Windows = Resolve<WindowManager>();
         RegisterWindows();
         _database!.Reopened += RefreshOpenWindows;
-        PluginCommandManager = Resolve<PluginCommandManager>();
 
         IpcProvider = Resolve<IpcProvider>();
         // Listeners
         PartyWatcher = Resolve<PartyWatcher>();
         InputDeviceManager = Resolve<InputDeviceManager>();
         PerformanceEvents = Resolve<PerformanceEvents>();
-        PlaylistNavigator = Resolve<PlaylistNavigator>();
+        Resolve<PlaylistNavigator>();
         PlaylistManager = Resolve<PlaylistManager>();
         RemotePlaybackLifecycle = Resolve<RemotePlaybackLifecycle>();
         Resolve<RemoteControlStatusTicker>();
@@ -157,7 +152,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
         InstrumentSwitcher = Resolve<InstrumentSwitcher>();
         EnsembleManager = Resolve<EnsembleManager>();
         EnsembleManager.EnsembleStarted += RemotePlaybackLifecycle.OnEnsembleStarted;
-        EnsembleController = Resolve<EnsembleController>();
+        Resolve<EnsembleController>();
         BardPlayDevice = Resolve<BardPlayDevice>();
         SongPlayer = Resolve<SongPlayer>();
         _songFlow = Resolve<SongFlowCoordinator>();
@@ -173,6 +168,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
         // After every service: the handlers and the chat commands apply messages to them
         IpcProvider.RegisterHandlers(_services.GetServices<IIpcHandler>());
         ChatWatcher = Resolve<ChatWatcher>();
+        PluginCommandManager = Resolve<PluginCommandManager>();
         RemoteControl = Resolve<RemoteControlHost>();
 
         //GuitarTonePatch.InitAndApply();

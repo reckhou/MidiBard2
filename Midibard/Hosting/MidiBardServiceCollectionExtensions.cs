@@ -49,7 +49,12 @@ internal static class MidiBardServiceCollectionExtensions
         services.AddSingleton<OnlineLibraryService>();
         services.AddSingleton(_ => new FileDialogService(plugin.Config.PinnedImportFolders));
         services.AddSingleton(_ => new WindowManager(Plugin.Name, plugin.Config));
-        services.AddSingleton(_ => new PluginCommandManager(plugin));
+        services.AddSingleton<PluginCommandManager>();
+        // "/midibard help" lists the groups in this order
+        services.AddSubcommandGroup<WindowCommands>();
+        services.AddSubcommandGroup<PerformanceCommands>();
+        services.AddSubcommandGroup<PlaylistCommands>();
+        services.AddSubcommandGroup<PlaybackCommands>();
 
         // IPC and listeners
         services.AddSingleton(sp => new IpcProvider(
