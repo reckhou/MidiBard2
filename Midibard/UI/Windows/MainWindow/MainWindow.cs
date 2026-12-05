@@ -6,6 +6,7 @@ using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 using Dalamud.Interface.Windowing;
 
+using MidiBard.Control.SongFlow;
 using MidiBard.Extensions.Dalamud.Party;
 using MidiBard.Extensions.DryWetMidi;
 using MidiBard.Resources;
@@ -21,10 +22,12 @@ public partial class MainWindow : ThemedWindow
     private static readonly Version Version = typeof(MainWindow).Assembly.GetName().Version;
 
     private readonly DatabaseAccessor _database;
+    private readonly TransitionWaits _waits;
 
-    internal MainWindow(Plugin plugin, DatabaseAccessor database) : base($"{Plugin.Name} {Version}###MainWindow")
+    internal MainWindow(Plugin plugin, DatabaseAccessor database, TransitionWaits waits) : base($"{Plugin.Name} {Version}###MainWindow")
     {
         _database = database;
+        _waits = waits;
         Plugin = plugin;
         _importHelper = new SongImportHelper(plugin, database);
         Size = ImGuiHelpers.ScaledVector2(350, 630);

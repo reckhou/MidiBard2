@@ -20,29 +20,9 @@ namespace MidiBard.Control.MidiControl;
 public class FilePlayback
 {
     private Plugin Plugin { get; }
-    internal float waitProgress = 0;
-    internal Status waitStatus = Status.notWaiting;
-    public bool IsWaiting => waitStatus == Status.waiting;
-    public float GetWaitWaitProgress => waitProgress;
-    internal void CancelWaiting() => waitStatus = Status.canceled;
-    internal void SkipWaiting() => waitStatus = Status.skipped;
 
     // Ensemble auto-advance state
     private volatile bool _ensembleSongFinished = false;
-    internal float ensembleWaitProgress = 0;
-    internal Status ensembleWaitStatus = Status.notWaiting;
-    public bool IsEnsembleWaiting => ensembleWaitStatus == Status.waiting || ensembleStopWaitStatus == Status.waiting;
-    internal void CancelEnsembleWaiting()
-    {
-        ensembleWaitStatus = Status.canceled;
-        ensembleStopWaitStatus = Status.canceled;
-    }
-    internal void SkipEnsembleWaiting() => ensembleWaitStatus = Status.skipped;
-
-    // Audio-tail wait between Playback_Finished and StopEnsemble. Kept apart from
-    // ensembleWaitStatus so the two waits can never end each other early.
-    private float ensembleStopWaitProgress = 0;
-    private Status ensembleStopWaitStatus = Status.notWaiting;
 
     // Minimum gap before the next ensemble song loads: every client detects the ensemble
     // end on its own frame (network lag), and its unequip must land before the leader's
@@ -58,7 +38,7 @@ public class FilePlayback
     /// for the ensemble's audio tail, or loading the next song.
     /// </summary>
     internal bool IsBetweenSongs =>
-        IsWaiting || IsEnsembleWaiting || _ensembleSongFinished || Volatile.Read(ref _autoAdvanceCount) > 0;
+        _waits.IsAnyWaiting || _ensembleSongFinished || Volatile.Read(ref _autoAdvanceCount) > 0;
 
     /// <summary>
     /// The leader advances an ensemble after each song when the play mode continues, or
@@ -68,10 +48,12 @@ public class FilePlayback
         Plugin.Config.EnableEnsemblePlayMode || Plugin.SongRequests.IsEnabled;
 
     private readonly DatabaseAccessor _database;
+    private readonly TransitionWaits _waits;
 
-    public FilePlayback(Plugin plugin, DatabaseAccessor database)
+    internal FilePlayback(Plugin plugin, DatabaseAccessor database, TransitionWaits waits)
     {
         _database = database;
+        _waits = waits;
         Plugin = plugin;
     }
 
@@ -133,8 +115,7 @@ public class FilePlayback
                             $"[EnsembleEnd] MIDI finished {Plugin.EnsembleManager.EnsembleTimer.Elapsed.TotalSeconds:F2}s after ensemble start; " +
                             $"stopping ensemble in {fromSecondsDelay.TotalSeconds:F1}s " +
                             $"(indicator delay {Plugin.Config.EnsembleIndicatorDelay:F1}s + stop delay {Plugin.Config.EnsembleStopDelay:F1}s).");
-                        PerformWaiting(fromSecondsDelay, ref ensembleStopWaitProgress, ref ensembleStopWaitStatus);
-                        if (ensembleStopWaitStatus == Status.canceled) return;
+                        if (await _waits.EnsembleTail.WaitAsync(fromSecondsDelay) == TransitionWaitResult.Canceled) return;
                         if (!AgentPerformanceMetronome.IsEnsembleModeRunning)
                         {
                             DalamudApi.PluginLog.Warning(
@@ -167,8 +148,7 @@ public class FilePlayback
                     Plugin.PlaylistManager.SetCurrentSongAsPlayed();
 
                     var fromSeconds = TimeSpan.FromSeconds(Plugin.Config.SecondsBetweenTracks);
-                    PerformWaiting(fromSeconds, ref waitProgress, ref waitStatus);
-                    if (waitStatus == Status.canceled) return;
+                    if (await _waits.SongGap.WaitAsync(fromSeconds) == TransitionWaitResult.Canceled) return;
 
                     var next = ResolveNextSong();
                     switch (next.Action)
@@ -319,37 +299,6 @@ public class FilePlayback
 
     }
 
-    internal enum Status
-    {
-        notWaiting,
-        waiting,
-        skipped,
-        canceled,
-    }
-
-    internal void PerformWaiting(TimeSpan waitTime, ref float progress, ref Status status)
-    {
-        status = Status.waiting;
-        progress = 0;
-        var end = DateTime.UtcNow + waitTime;
-        try
-        {
-            while (status == Status.waiting && progress < 1)
-            {
-                var remain = end - DateTime.UtcNow;
-                progress = (float)(1 - remain / waitTime);
-                Thread.Sleep(25);
-                if (status != Status.waiting) return;
-            }
-        }
-        finally
-        {
-            progress = 0;
-        }
-
-        status = Status.notWaiting;
-    }
-
     /// <summary>
     /// Called (framework thread) when the game ended the ensemble before Playback.Finished fired.
     /// When every note has already been played, the rest of the file is silence the game
@@ -413,8 +362,7 @@ public class FilePlayback
                 var wait = TimeSpan.FromSeconds(Plugin.Config.SecondsBetweenTracks);
                 if (wait < MinEnsembleGap) wait = MinEnsembleGap;
                 DalamudApi.PluginLog.Information($"[EnsembleEnd] Ensemble ended; next song in {wait.TotalSeconds:F1}s.");
-                PerformWaiting(wait, ref ensembleWaitProgress, ref ensembleWaitStatus);
-                if (ensembleWaitStatus == Status.canceled) return;
+                if (await _waits.EnsembleGap.WaitAsync(wait) == TransitionWaitResult.Canceled) return;
 
                 // The leader picks the index and LoadPlayback(sync: true) broadcasts it so every
                 // client lands on the same song. Awaited so the instruments are equipped before

@@ -2,6 +2,7 @@ using System;
 
 using Dalamud.Game.Text;
 
+using MidiBard.Control.SongFlow;
 using MidiBard.Extensions.Dalamud.Party;
 
 namespace MidiBard;
@@ -10,10 +11,12 @@ internal class ChatWatcher : IDisposable
 {
     private Plugin Plugin { get; }
     private readonly ChatCommandRouter _router;
+    private readonly TransitionWaits _waits;
 
-    public ChatWatcher(Plugin plugin)
+    public ChatWatcher(Plugin plugin, TransitionWaits waits)
     {
         Plugin = plugin;
+        _waits = waits;
 
         // party chat only; commands are "<command> <args...>", split on whitespace
         _router = new ChatCommandRouter(DalamudApi.ChatGui, DalamudApi.PluginLog)
@@ -215,9 +218,9 @@ internal class ChatWatcher : IDisposable
         if (!Plugin.Config.playOnMultipleDevices)
             return;
 
-        if (Plugin.FilePlayback.IsWaiting)
+        if (_waits.SongGap.IsWaiting)
         {
-            Plugin.FilePlayback.CancelWaiting();
+            _waits.SongGap.Cancel();
         }
         else
         {

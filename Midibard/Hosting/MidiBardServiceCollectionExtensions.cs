@@ -6,6 +6,7 @@ using MidiBard.Control;
 using MidiBard.Control.CharacterControl;
 using MidiBard.Control.MidiControl;
 using MidiBard.Control.MidiControl.Preview;
+using MidiBard.Control.SongFlow;
 using MidiBard.Ipc;
 using MidiBard.Managers;
 using MidiBard.OnlineLibrary;
@@ -38,6 +39,7 @@ internal static class MidiBardServiceCollectionExtensions
         services.AddSingleton(plugin.Config);
         services.AddSingleton<DatabaseAccessor>();
         services.AddSingleton<PlaybackSession>();
+        services.AddSingleton<TransitionWaits>();
 
         // UI infrastructure
         services.AddSingleton<OnlineLibraryService>();
@@ -51,7 +53,7 @@ internal static class MidiBardServiceCollectionExtensions
             IpcTransportFactory.CreateForHost("MidiBard.IPC", sp.GetRequiredService<IPluginLog>()),
             sp.GetRequiredService<DatabaseAccessor>()));
         services.AddSingleton<PartyWatcher>();
-        services.AddSingleton(_ => new ChatWatcher(plugin));
+        services.AddSingleton(sp => new ChatWatcher(plugin, sp.GetRequiredService<TransitionWaits>()));
         services.AddSingleton<InputDeviceManager>();
         services.AddSingleton<PerformanceEvents>();
 
@@ -64,11 +66,12 @@ internal static class MidiBardServiceCollectionExtensions
         services.AddSingleton(_ => new InstrumentSwitcher(plugin));
         services.AddSingleton(_ => new EnsembleManager(plugin));
         services.AddSingleton(_ => new BardPlayDevice(plugin));
-        services.AddSingleton(_ => new MidiPlayerControl(plugin));
-        services.AddSingleton(sp => new FilePlayback(plugin, sp.GetRequiredService<DatabaseAccessor>()));
+        services.AddSingleton(sp => new MidiPlayerControl(plugin, sp.GetRequiredService<TransitionWaits>()));
+        services.AddSingleton(sp => new FilePlayback(
+            plugin, sp.GetRequiredService<DatabaseAccessor>(), sp.GetRequiredService<TransitionWaits>()));
         services.AddSingleton(_ => new LyricsPlayer(plugin));
         services.AddSingleton<MidiFileConfigManager>();
-        services.AddSingleton(_ => new PlaybackUserActions(plugin));
+        services.AddSingleton(sp => new PlaybackUserActions(plugin, sp.GetRequiredService<TransitionWaits>()));
         services.AddSingleton<PerformanceSampleProbe>();
         services.AddSingleton(_ => new ServerBarProvider(plugin));
 

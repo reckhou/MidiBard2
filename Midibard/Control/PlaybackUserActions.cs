@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Threading.Tasks;
 
+using MidiBard.Control.SongFlow;
 using MidiBard.Extensions.Dalamud.Party;
 using MidiBard.RemoteControl;
 using MidiBard.Structs;
@@ -21,10 +22,12 @@ internal sealed class PlaybackUserActions
     private const int ChatLoadPollMs = 50;
 
     private readonly Plugin _plugin;
+    private readonly TransitionWaits _waits;
 
-    public PlaybackUserActions(Plugin plugin)
+    public PlaybackUserActions(Plugin plugin, TransitionWaits waits)
     {
         _plugin = plugin;
+        _waits = waits;
     }
 
     public async Task<bool> LoadPlaylistSong(int songIndex)
@@ -79,8 +82,8 @@ internal sealed class PlaybackUserActions
 
     public void StopPlayback()
     {
-        if (_plugin.FilePlayback.IsWaiting)
-            _plugin.FilePlayback.CancelWaiting();
+        if (_waits.SongGap.IsWaiting)
+            _waits.SongGap.Cancel();
         else
             _plugin.MidiPlayerControl.Stop();
 

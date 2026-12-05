@@ -1,7 +1,6 @@
 using System;
 using System.Diagnostics;
 using System.Globalization;
-using System.IO;
 using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
@@ -17,12 +16,11 @@ using MidiBard.Control.CharacterControl;
 using MidiBard.Control.MidiControl;
 using MidiBard.Control.MidiControl.PlaybackInstance;
 using MidiBard.Control.MidiControl.Preview;
+using MidiBard.Control.SongFlow;
 using MidiBard.Ipc;
 using MidiBard.Hosting;
 using MidiBard.Managers;
 using MidiBard.OnlineLibrary;
-using MidiBard.Playlist;
-using MidiBard.Playlist.Helpers;
 using MidiBard.RemoteControl;
 using MidiBard.Util;
 using MidiBard.Util.Lyrics;
@@ -210,7 +208,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
         Windows.Register(() => new MidiEditorWindow(this, _database));
 
         // eager: the main window embeds the ensemble panel and is opened on startup
-        Windows.Register(() => new MainWindow(this, _database), eager: true);
+        Windows.Register(() => new MainWindow(this, _database, Resolve<TransitionWaits>()), eager: true);
     }
 
     private void DrawUi()

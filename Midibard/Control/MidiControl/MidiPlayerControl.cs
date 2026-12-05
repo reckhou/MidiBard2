@@ -17,10 +17,12 @@ internal class MidiPlayerControl
     public int playDeltaTime = 0;
     public MidiPlayerStatus _status = MidiPlayerStatus.Stopped;
     private CancellationTokenSource _postSongCts;
+    private readonly TransitionWaits _waits;
 
-    public MidiPlayerControl(Plugin plugin)
+    public MidiPlayerControl(Plugin plugin, TransitionWaits waits)
     {
         Plugin = plugin;
+        _waits = waits;
     }
 
     public void Play()
@@ -123,9 +125,9 @@ internal class MidiPlayerControl
 
     public void PlayPause()
     {
-        if (Plugin.FilePlayback.IsWaiting)
+        if (_waits.SongGap.IsWaiting)
         {
-            Plugin.FilePlayback.SkipWaiting();
+            _waits.SongGap.Skip();
         }
         else
         {
