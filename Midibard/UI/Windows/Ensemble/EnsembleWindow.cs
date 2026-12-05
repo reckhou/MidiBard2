@@ -421,7 +421,7 @@ internal class EnsembleWindow : ThemedWindow
                             changed |= ImGui.Checkbox($"{dbTrack.Index + 1:00} {dbTrack.Name}", ref dbTrack.Enabled);
 
                             ImGui.TableNextColumn();
-                            changed |= UiComponents.InstrumentPicker($"##ensembleInstrumentPicker", ref dbTrack.Instrument, ImGuiHelpers.ScaledVector2(instrumentIconSize));
+                            changed |= InstrumentPicker.Draw($"##ensembleInstrumentPicker", ref dbTrack.Instrument, ImGuiHelpers.ScaledVector2(instrumentIconSize));
 
                             ImGui.TableNextColumn();
                             ImGui.SetNextItemWidth(ImGui.GetFrameHeight() * 3.4f);

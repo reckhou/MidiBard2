@@ -6,7 +6,7 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
-namespace MidiBard.Util.ImGuiExt;
+namespace MidiBard;
 
 /// <summary>
 /// Combo widget with an editable filter input and a filtered suggestion list.

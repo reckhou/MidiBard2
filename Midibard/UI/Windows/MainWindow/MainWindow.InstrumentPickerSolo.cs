@@ -10,7 +10,7 @@ internal partial class MainWindow
     {
         RefreshUICurrentInstrument();
 
-        if (UiComponents.InstrumentPicker($"##instrumentPicker", ref UIcurrentInstrument))
+        if (InstrumentPicker.Draw($"##instrumentPicker", ref UIcurrentInstrument))
         {
             InstrumentSwitcher.SwitchToContinue(UIcurrentInstrument);
         }

@@ -12,7 +12,6 @@ using Dalamud.Interface.Utility.Raii;
 
 using MidiBard.Control;
 using MidiBard.Util;
-using MidiBard.Util.ImGuiExt;
 
 namespace MidiBard;
 

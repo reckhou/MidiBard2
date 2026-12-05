@@ -507,7 +507,7 @@ internal partial class MidiEditorWindow
             return true;
         }
 
-        if (UiComponents.IconGridPicker(
+        if (ImUi.IconGridPicker(
                 $"##TrackNameInstrumentPopup_{index}",
                 iconId,
                 BuildTrackInstrumentIconTooltip(instrumentName, includePickerHelp: true),
@@ -762,7 +762,7 @@ internal partial class MidiEditorWindow
                 (uint)i,
                 option.IconId,
                 option.DisplayName,
-                UiComponents.IsInstrumentGroupBreak(instrumentId)));
+                InstrumentPicker.IsGroupBreak(instrumentId)));
         }
 
         return items;

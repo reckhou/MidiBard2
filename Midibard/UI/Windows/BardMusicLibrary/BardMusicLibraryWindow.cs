@@ -43,8 +43,8 @@ enum DownloadTarget
 
 internal class BardMusicLibraryWindow : ThemedWindow, IDisposable
 {
-    private static readonly Vector4 XivTagColor = Style.HexToVector4("#6DA7EC");
-    private static readonly Vector4 BmpTagColor = Style.HexToVector4("#A096EB");
+    private static readonly Vector4 XivTagColor = ColorUtil.HexToVector4("#6DA7EC");
+    private static readonly Vector4 BmpTagColor = ColorUtil.HexToVector4("#A096EB");
 
     private Configuration Config { get; }
     private IpcProvider IpcProvider { get; }

@@ -16,7 +16,6 @@ using MidiBard.Ipc;
 using MidiBard.Managers;
 using MidiBard.Resources;
 using MidiBard.Util;
-using MidiBard.Util.ImGuiExt;
 
 namespace MidiBard;
 
