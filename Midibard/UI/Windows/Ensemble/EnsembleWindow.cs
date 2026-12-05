@@ -99,11 +99,13 @@ public class EnsembleWindow : ThemedWindow
     }
 
     private readonly PlaybackSession _session;
+    private readonly EnsembleController _ensemble;
 
-    internal EnsembleWindow(Plugin plugin, PlaybackSession session) : base($"{Language.window_ensemble}###EnsembleWindow")
+    internal EnsembleWindow(Plugin plugin, PlaybackSession session, EnsembleController ensemble) : base($"{Language.window_ensemble}###EnsembleWindow")
     {
         Plugin = plugin;
         _session = session;
+        _ensemble = ensemble;
 
         Size = ImGuiHelpers.ScaledVector2(400, 300);
         SizeCondition = ImGuiCond.FirstUseEver;
@@ -167,7 +169,7 @@ public class EnsembleWindow : ThemedWindow
         {
             if (ImUi.IconButton(FontAwesomeIcon.Stop, "##btnEnsembleStop", Language.ensemble_action_stop, size: Style.Dimensions.ButtonLarge))
             {
-                Plugin.EnsembleManager.BroadcastUnequipInstruments();
+                _ensemble.BroadcastUnequipInstruments();
             }
         }
 
@@ -176,12 +178,12 @@ public class EnsembleWindow : ThemedWindow
         {
             if (ImUi.IconButton(FontAwesomeIcon.Guitar, "##btnUpdateInstrument", Language.ensemble_action_update_instruments, size: Style.Dimensions.ButtonLarge))
             {
-                Plugin.EnsembleManager.BroadcastEquipInstruments();
+                _ensemble.BroadcastEquipInstruments();
             }
 
             if (ImGui.IsItemClicked(ImGuiMouseButton.Right))
             {
-                Plugin.EnsembleManager.BroadcastUnequipInstruments();
+                _ensemble.BroadcastUnequipInstruments();
             }
         }
 

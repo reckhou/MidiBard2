@@ -52,9 +52,18 @@ public class FilePlayback
     private readonly PlaybackSession _session;
     private readonly EnsembleTiming _timing;
 
-    internal FilePlayback(Plugin plugin, DatabaseAccessor database, TransitionWaits waits, PlaybackSession session, EnsembleTiming timing)
+    private readonly EnsembleController _ensemble;
+
+    internal FilePlayback(
+        Plugin plugin,
+        DatabaseAccessor database,
+        TransitionWaits waits,
+        PlaybackSession session,
+        EnsembleTiming timing,
+        EnsembleController ensemble)
     {
         _timing = timing;
+        _ensemble = ensemble;
         _database = database;
         _waits = waits;
         _session = session;
@@ -118,7 +127,7 @@ public class FilePlayback
                             return;
                         }
                         DalamudApi.PluginLog.Information("[EnsembleEnd] Stopping ensemble.");
-                        Plugin.EnsembleManager.StopEnsemble();
+                        _ensemble.Stop();
                     }
                     return;
                 }
@@ -266,12 +275,39 @@ public class FilePlayback
     }
 
     /// <summary>
+    /// Handles <see cref="EnsembleManager.EnsembleEnded"/> (framework thread), in this order: settles a song
+    /// cut in its silent tail, stops the ensemble clock, pauses and unequips when configured, then lets the
+    /// leader advance to the next song.
+    /// </summary>
+    internal void OnEnsembleEnded()
+    {
+        // The game ends an ensemble a few seconds after the last sound, so a MIDI file
+        // with a long silent tail is cut before Playback.Finished fires. Without this,
+        // the song stayed "paused" and auto-advance / song requests stalled.
+        TryFinishEnsembleSongEarly();
+
+        // Before pausing: the notes interrupted by Pause must play at once, not go through the compensation buffer.
+        _timing.Reset();
+        Plugin.RemotePlaybackLifecycle.OnEnsembleStopped();
+
+        if (Plugin.Config.StopPlayingWhenEnsembleEnds)
+            Plugin.MidiPlayerControl.Pause();
+
+        // Fallback unequip: catches clients that missed the IPC unequip broadcast
+        if (Plugin.Config.UnequipInstrumentsOnEnsembleEnd)
+            Plugin.InstrumentSwitcher.SwitchToContinue(0);
+
+        if (EnsembleAutoAdvanceEnabled && DalamudApi.PartyList.IsPartyLeader())
+            TryEnsembleAutoAdvance();
+    }
+
+    /// <summary>
     /// Called (framework thread) when the game ended the ensemble before Playback.Finished fired.
     /// When every note has already been played, the rest of the file is silence the game
     /// gave up on: the song is treated as finished so auto-advance and song requests
     /// continue. Returns false when notes remain (stopped early on purpose: the performer decides).
     /// </summary>
-    internal bool TryFinishEnsembleSongEarly()
+    private bool TryFinishEnsembleSongEarly()
     {
         if (_ensembleSongFinished)
             return true;
@@ -304,10 +340,10 @@ public class FilePlayback
         return true;
     }
 
-    // Called from EnsembleManager.MonitorEnsembleState after the ensemble ends.
+    // Called from OnEnsembleEnded on the leader.
     // Waits SecondsBetweenTracks, then applies PlayMode logic: loads the next song (if applicable),
     // equips instruments and starts a new ensemble ready check.
-    internal void TryEnsembleAutoAdvance()
+    private void TryEnsembleAutoAdvance()
     {
         if (!_ensembleSongFinished) return;
 
@@ -353,7 +389,7 @@ public class FilePlayback
                         break;
                 }
 
-                Plugin.EnsembleManager.EquipInstrumentsAndBeginReadyCheck();
+                _ensemble.EquipInstrumentsAndBeginReadyCheck();
             }
             catch (Exception e)
             {

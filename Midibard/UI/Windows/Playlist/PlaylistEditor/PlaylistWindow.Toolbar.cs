@@ -116,12 +116,12 @@ public partial class PlaylistWindow
             {
                 if (Plugin.Config.UpdateInstrumentBeforeReadyCheck)
                 {
-                    Plugin.EnsembleManager.BroadcastEquipInstruments();
-                    Plugin.EnsembleManager.BeginEnsembleReadyCheck(Plugin.Config.PreReadyCheckDelayMs);
+                    _ensemble.BroadcastEquipInstruments();
+                    _ensemble.BeginReadyCheck(Plugin.Config.PreReadyCheckDelayMs);
                 }
                 else
                 {
-                    Plugin.EnsembleManager.BeginEnsembleReadyCheck();
+                    _ensemble.BeginReadyCheck();
                 }
             }
         }
@@ -129,7 +129,7 @@ public partial class PlaylistWindow
         {
             if (ImUi.IconButton(FontAwesomeIcon.Stop, "##PlaylistEnsembleStop", Language.ensemble_action_stop, size: Style.Dimensions.ButtonLarge))
             {
-                Plugin.EnsembleManager.BroadcastUnequipInstruments();
+                _ensemble.BroadcastUnequipInstruments();
             }
         }
     }

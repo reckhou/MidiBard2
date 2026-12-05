@@ -1,12 +1,10 @@
 using System;
-using System.Threading.Tasks;
 
 using Dalamud.Hooking;
 using Dalamud.Interface.ImGuiNotification;
 using Dalamud.Plugin.Services;
 
 using MidiBard.Control.MidiControl;
-using MidiBard.Extensions.Dalamud.Party;
 using MidiBard.Structs;
 
 namespace MidiBard.Managers;
@@ -14,9 +12,15 @@ namespace MidiBard.Managers;
 internal partial class EnsembleManager : IDisposable, IFrameworkTickable
 {
     private Plugin Plugin { get; }
-    public event Action EnsembleStart;
+    /// <summary>Raised on the framework thread once this client's playback has started for the ensemble.</summary>
+    public event Action EnsembleStarted;
     public event Action EnsemblePrepare;
-    public event Action EnsembleStopped;
+
+    /// <summary>
+    /// Raised on the framework thread when the game ends the ensemble (or this client leaves performance mode)
+    /// while <see cref="Configuration.MonitorOnEnsemble"/> is on. The song flow decides what follows.
+    /// </summary>
+    public event Action EnsembleEnded;
     private delegate long NetworkEnsembleDelegate(IntPtr a1, IntPtr a2);
     private readonly Hook<NetworkEnsembleDelegate> NetworkEnsembleHook;
 
@@ -46,12 +50,14 @@ internal partial class EnsembleManager : IDisposable, IFrameworkTickable
 
     private readonly PlaybackSession _session;
     private readonly EnsembleTiming _timing;
+    private readonly EnsembleController _controller;
 
-    internal EnsembleManager(Plugin plugin, PlaybackSession session, EnsembleTiming timing)
+    internal EnsembleManager(Plugin plugin, PlaybackSession session, EnsembleTiming timing, EnsembleController controller)
     {
         Plugin = plugin;
         _session = session;
         _timing = timing;
+        _controller = controller;
         //UpdateMetronomeHook = new Hook<sub_140C87B40>(Offsets.UpdateMetronome, HandleUpdateMetronome);
         //UpdateMetronomeHook.Enable();
 
@@ -67,8 +73,6 @@ internal partial class EnsembleManager : IDisposable, IFrameworkTickable
 
         _ensemblePerformanceHook = DalamudApi.GameInteropProvider.HookFromAddress<EnsemblePerformanceDelegate>(Offsets.EnsembleReceivedHandler, HandlePerformancePacket);
         _ensemblePerformanceHook.Enable();
-
-        EnsembleStopped += _timing.Reset;
     }
 
     // Tracks whether ensemble was running on the previous frame to detect the running→stopped transition.
@@ -88,32 +92,19 @@ internal partial class EnsembleManager : IDisposable, IFrameworkTickable
     }
 
     // Called each framework update when Config.MonitorOnEnsemble is true.
-    // Detects when ensemble mode ends and triggers cleanup (stop playback, unequip instrument).
-    public void MonitorEnsembleState()
+    // Detects the running→stopped transition and raises EnsembleEnded.
+    private void MonitorEnsembleState()
     {
-        if (_wasEnsembleModeRunning)
+        if (_wasEnsembleModeRunning &&
+            (!AgentPerformanceMetronome.IsEnsembleModeRunning || !AgentPerformanceMode.IsInPerformanceMode))
         {
-            if (!AgentPerformanceMetronome.IsEnsembleModeRunning || !AgentPerformanceMode.IsInPerformanceMode)
+            try
             {
-                // The game ends an ensemble a few seconds after the last sound, so a MIDI file
-                // with a long silent tail is cut before Playback.Finished fires. Without this,
-                // the song stayed "paused" and auto-advance / song requests stalled.
-                Plugin.FilePlayback.TryFinishEnsembleSongEarly();
-
-                InvokeEnsembleStop();
-                if (Plugin.Config.StopPlayingWhenEnsembleEnds)
-                    Plugin.MidiPlayerControl.Pause();
-
-                // Fallback unequip: catches clients that missed the IPC unequip broadcast
-                if (Plugin.Config.UnequipInstrumentsOnEnsembleEnd)
-                {
-                    Plugin.InstrumentSwitcher.SwitchToContinue(0);
-                }
-
-                if (Plugin.FilePlayback.EnsembleAutoAdvanceEnabled && DalamudApi.PartyList.IsPartyLeader())
-                {
-                    Plugin.FilePlayback.TryEnsembleAutoAdvance();
-                }
+                EnsembleEnded?.Invoke();
+            }
+            catch (Exception e)
+            {
+                DalamudApi.PluginLog.Error(e, "error handling the end of the ensemble");
             }
         }
         _wasEnsembleModeRunning = AgentPerformanceMetronome.IsEnsembleModeRunning && AgentPerformanceMode.IsInPerformanceMode;
@@ -127,71 +118,6 @@ internal partial class EnsembleManager : IDisposable, IFrameworkTickable
 
     //private delegate IntPtr sub_140C87B40(IntPtr agentMetronome, byte beat);
     //   private Hook<sub_140C87B40> UpdateMetronomeHook;
-
-    public void BeginEnsembleReadyCheck(int delayMs = 0)
-    {
-        if (delayMs > 0)
-        {
-            _ = Task.Run(async () =>
-            {
-                await Task.Delay(delayMs);
-                await DalamudApi.Framework.RunOnFrameworkThread(DoBeginEnsembleReadyCheck);
-            });
-            return;
-        }
-
-        DoBeginEnsembleReadyCheck();
-    }
-
-    private unsafe void DoBeginEnsembleReadyCheck()
-    {
-        if (AgentPerformanceMetronome.IsEnsembleModeRunning) return;
-
-        if (AgentPerformanceMode.IsInPerformanceMode && !AgentPerformanceMetronome.Instance()->AgentInterface.IsAgentActive())
-            AgentPerformanceMetronome.Instance()->AgentInterface.Show();
-
-        Playlib.BeginReadyCheck();
-        Playlib.ConfirmBeginReadyCheck();
-    }
-
-    internal void StopEnsemble()
-    {
-        Playlib.BeginReadyCheck();
-        Playlib.ConfirmSelectYesno();
-    }
-
-    /// <summary>
-    /// Equips every client's instrument for the loaded song, then begins the ready check
-    /// after <see cref="Configuration.PreReadyCheckDelayMs"/> so the instruments are out first.
-    /// </summary>
-    internal void EquipInstrumentsAndBeginReadyCheck()
-    {
-        BroadcastEquipInstruments();
-        BeginEnsembleReadyCheck(Plugin.Config.PreReadyCheckDelayMs);
-    }
-
-    internal void BroadcastEquipInstruments()
-    {
-        if (_session.Current?.MidiFileConfig is { } config)
-            Plugin.IpcProvider.UpdateMidiFileConfig(config);
-
-        if (!Plugin.Config.playOnMultipleDevices)
-            Plugin.IpcProvider.UpdateInstrument(true);
-        else
-            Plugin.ChatWatcher.SendUpdateInstrument();
-    }
-
-    internal void BroadcastUnequipInstruments()
-    {
-        if (Plugin.Config.playOnMultipleDevices)
-        {
-            Plugin.ChatWatcher.SendClose();
-            return;
-        }
-
-        Plugin.IpcProvider.UpdateInstrument(false); // broadcast to other clients
-        Plugin.InstrumentSwitcher.SwitchToContinue(0); // always self-unequip directly
-    }
 
     //private unsafe IntPtr HandleUpdateMetronome(IntPtr agentMetronome, byte currentBeat)
     //{
@@ -231,7 +157,7 @@ internal partial class EnsembleManager : IDisposable, IFrameworkTickable
         {
             if (Plugin.Config.SyncClients)
             {
-                StopEnsemble();
+                _controller.Stop();
                 DalamudApi.ShowNotification("Please load a song before starting ensemble!", NotificationType.Error, 5000);
                 Plugin.IpcProvider.ErrPlaybackNull(DalamudApi.PlayerState.CharacterName);
             }
@@ -246,7 +172,7 @@ internal partial class EnsembleManager : IDisposable, IFrameworkTickable
             {
                 Plugin.MidiPlayerControl.DoPlay(true);
                 DalamudApi.PluginLog.Warning($"Start ensemble: sw: {_timing.Elapsed.TotalMilliseconds}ms");
-                EnsembleStart?.Invoke();
+                EnsembleStarted?.Invoke();
             }
             catch (Exception e)
             {
@@ -254,8 +180,6 @@ internal partial class EnsembleManager : IDisposable, IFrameworkTickable
             }
         }
     }
-
-    internal void InvokeEnsembleStop() => EnsembleStopped?.Invoke();
 
     public void Dispose()
     {

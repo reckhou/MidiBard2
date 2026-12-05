@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using MidiBard.Control.MidiControl;
 using MidiBard.Control.SongFlow;
 using MidiBard.Extensions.Dalamud.Party;
+using MidiBard.Managers;
 using MidiBard.RemoteControl;
 using MidiBard.Structs;
 
@@ -26,11 +27,13 @@ internal sealed class PlaybackUserActions
     private readonly TransitionWaits _waits;
 
     private readonly PlaybackSession _session;
+    private readonly EnsembleController _ensemble;
 
-    internal PlaybackUserActions(Plugin plugin, TransitionWaits waits, PlaybackSession session)
+    internal PlaybackUserActions(Plugin plugin, TransitionWaits waits, PlaybackSession session, EnsembleController ensemble)
     {
         _plugin = plugin;
         _session = session;
+        _ensemble = ensemble;
         _waits = waits;
     }
 
@@ -91,7 +94,7 @@ internal sealed class PlaybackUserActions
         else
             _plugin.MidiPlayerControl.Stop();
 
-        _plugin.EnsembleManager.BroadcastUnequipInstruments();
+        _ensemble.BroadcastUnequipInstruments();
     }
 
     /// <summary>
@@ -116,7 +119,7 @@ internal sealed class PlaybackUserActions
         {
             beforeEnsemble?.Invoke();
             // A song was just loaded, so every client needs its instrument for it.
-            _plugin.EnsembleManager.EquipInstrumentsAndBeginReadyCheck();
+            _ensemble.EquipInstrumentsAndBeginReadyCheck();
             return PlaybackStartMode.Ensemble;
         }
 
@@ -133,13 +136,13 @@ internal sealed class PlaybackUserActions
     {
         if (_plugin.Config.UpdateInstrumentBeforeReadyCheck)
         {
-            _plugin.EnsembleManager.BroadcastEquipInstruments();
-            _plugin.EnsembleManager.BeginEnsembleReadyCheck(
+            _ensemble.BroadcastEquipInstruments();
+            _ensemble.BeginReadyCheck(
                 _plugin.Config.PreReadyCheckDelayMs);
             return;
         }
 
-        _plugin.EnsembleManager.BeginEnsembleReadyCheck();
+        _ensemble.BeginReadyCheck();
     }
 
     internal static bool UseChatPlaylistSync(

@@ -8,6 +8,7 @@ using Dalamud.Interface.Utility;
 using Dalamud.Interface.Windowing;
 
 using MidiBard.Control.MidiControl;
+using MidiBard.Managers;
 using MidiBard.Resources;
 using MidiBard.Playlist;
 
@@ -75,12 +76,14 @@ public partial class PlaylistWindow : ThemedWindow
     private readonly DatabaseAccessor _database;
 
     private readonly PlaybackSession _session;
+    private readonly EnsembleController _ensemble;
 
-    internal PlaylistWindow(Plugin plugin, DatabaseAccessor database, PlaybackSession session) : base($"{Plugin.Name} {Language.window_playlist_tab} Editor###PlaylistWindow")
+    internal PlaylistWindow(Plugin plugin, DatabaseAccessor database, PlaybackSession session, EnsembleController ensemble) : base($"{Plugin.Name} {Language.window_playlist_tab} Editor###PlaylistWindow")
     {
         _database = database;
         Plugin = plugin;
         _session = session;
+        _ensemble = ensemble;
         _importHelper = new SongImportHelper(plugin, database);
 
         Flags = ImGuiWindowFlags.MenuBar;

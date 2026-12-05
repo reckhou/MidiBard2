@@ -13,7 +13,7 @@ internal static class PerformanceCommands
         r.Add("cancel", _ => PerformActions.DoPerformActionOnTick(0)).Describe("Leave performance mode");
         r.Add("perform", ctx => Perform(plugin, ctx)).Requires(1).WithUsage($"{Root} perform <instrument name|id|cancel>")
             .Describe("Equip an instrument");
-        r.Add("startensemble", _ => plugin.EnsembleManager.BeginEnsembleReadyCheck()).Describe("Start the ensemble ready check");
+        r.Add("startensemble", _ => plugin.EnsembleController.BeginReadyCheck()).Describe("Start the ensemble ready check");
         r.Add("stopensemble", _ => plugin.IpcProvider.UpdateInstrument(false)).Describe("Stop the ensemble on every client");
         r.Add("updateinstrument", ctx =>
         {

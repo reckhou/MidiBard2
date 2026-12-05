@@ -5,6 +5,7 @@ using Dalamud.Game.Text;
 using MidiBard.Control.MidiControl;
 using MidiBard.Control.SongFlow;
 using MidiBard.Extensions.Dalamud.Party;
+using MidiBard.Managers;
 
 namespace MidiBard;
 
@@ -15,11 +16,13 @@ internal class ChatWatcher : IDisposable
     private readonly TransitionWaits _waits;
 
     private readonly PlaybackSession _session;
+    private readonly EnsembleController _ensemble;
 
-    internal ChatWatcher(Plugin plugin, TransitionWaits waits, PlaybackSession session)
+    internal ChatWatcher(Plugin plugin, TransitionWaits waits, PlaybackSession session, EnsembleController ensemble)
     {
         Plugin = plugin;
         _session = session;
+        _ensemble = ensemble;
         _waits = waits;
 
         // party chat only; commands are "<command> <args...>", split on whitespace
@@ -148,7 +151,7 @@ internal class ChatWatcher : IDisposable
         if (!Plugin.Config.playOnMultipleDevices || !DalamudApi.PartyList.IsPartyLeader())
             return;
 
-        Plugin.EnsembleManager.BeginEnsembleReadyCheck();
+        _ensemble.BeginReadyCheck();
     }
 
     // -------------------------
@@ -171,7 +174,7 @@ internal class ChatWatcher : IDisposable
         // StopEnsemble();
         if (Plugin.Config.playOnMultipleDevices && DalamudApi.PartyList.Length > 1)
         {
-            Plugin.ChatWatcher.SendClose();
+            SendClose(Plugin.Config);
         }
         else if (DalamudApi.PartyList.Length <= 1)
         {
@@ -327,9 +330,9 @@ internal class ChatWatcher : IDisposable
 
     // -------------------------
 
-    internal void SendClose()
+    internal static void SendClose(Configuration config)
     {
-        if (!Plugin.Config.playOnMultipleDevices || DalamudApi.PartyList.Length < 2)
+        if (!config.playOnMultipleDevices || DalamudApi.PartyList.Length < 2)
         {
             return;
         }
@@ -379,7 +382,7 @@ internal class ChatWatcher : IDisposable
 
     // -------------------------
 
-    internal void SendUpdateInstrument()
+    internal static void SendUpdateInstrument()
     {
         if (DalamudApi.PartyList.Length < 2)
         {
