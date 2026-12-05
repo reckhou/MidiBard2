@@ -10,13 +10,15 @@ using MidiBard.Extensions.DryWetMidi;
 
 namespace MidiBard;
 
-public sealed class MidiDeviceDebugWidget : Widget
+internal sealed class MidiDeviceDebugWidget : Widget
 {
-    private readonly Plugin _plugin;
+    private Configuration Config { get; }
+    private InputDeviceManager InputDeviceManager { get; }
 
-    public MidiDeviceDebugWidget(Plugin plugin)
+    public MidiDeviceDebugWidget(Configuration config, InputDeviceManager inputDeviceManager)
     {
-        _plugin = plugin;
+        Config = config;
+        InputDeviceManager = inputDeviceManager;
     }
 
     public override void Draw()
@@ -50,7 +52,7 @@ public sealed class MidiDeviceDebugWidget : Widget
 
     private void DrawConfigState()
     {
-        var cfg = _plugin.Config;
+        var cfg = Config;
         ImGui.Text("Config");
         ImGui.Separator();
 
@@ -87,7 +89,7 @@ public sealed class MidiDeviceDebugWidget : Widget
 
         ImGui.SameLine();
         if (ImGui.SmallButton("Manual Scan"))
-            _plugin.InputDeviceManager.TriggerManualScan();
+            InputDeviceManager.TriggerManualScan();
     }
 
     // Input device list
@@ -157,7 +159,7 @@ public sealed class MidiDeviceDebugWidget : Widget
         ImGui.Text($"  Name:      {dev.Name}");
         ImGui.Text($"  DeviceName:{dev.DeviceName()}");
 
-        bool listening = _plugin.InputDeviceManager.IsListeningForEvents;
+        bool listening = InputDeviceManager.IsListeningForEvents;
         ImGui.Text("  Listening: ");
         ImGui.SameLine();
         using (ImRaii.PushColor(ImGuiCol.Text, listening ? Style.Colors.GrassGreen : Style.Colors.Yellow))

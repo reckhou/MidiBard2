@@ -8,7 +8,7 @@ namespace MidiBard;
 /// <summary>
 /// Handles input operations for the Piano Roll (mouse, keyboard).
 /// </summary>
-public partial class PianoRollWindow
+internal partial class PianoRollWindow
 {
     private void HandlePianoInput(PianoRenderContext ctx)
     {

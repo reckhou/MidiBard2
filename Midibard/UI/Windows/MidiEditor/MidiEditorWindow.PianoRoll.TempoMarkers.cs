@@ -10,7 +10,7 @@ using Melanchall.DryWetMidi.Interaction;
 
 namespace MidiBard;
 
-public partial class MidiEditorWindow
+internal partial class MidiEditorWindow
 {
     private const uint TempoMarkerColor = 0xFFE0A030; // warm amber
     private const uint TimeSigMarkerColor = 0xFF30A0E0; // cool blue

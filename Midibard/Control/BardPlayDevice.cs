@@ -14,9 +14,9 @@ using MidiBard.Structs;
 
 namespace MidiBard.Control;
 
-public class BardPlayDevice : IOutputDevice
+internal sealed class BardPlayDevice : IOutputDevice
 {
-    private Plugin Plugin { get; }
+    private readonly Configuration _config;
     // Immutable snapshot stored as a volatile reference - CLR guarantees atomic
     // reads/writes for reference-type fields, so no lock is needed here.
     private sealed record LastNoteOnState(MidiPlaybackMetaData Metadata, int DelayMs);
@@ -47,9 +47,9 @@ public class BardPlayDevice : IOutputDevice
     private readonly PlaybackSession _session;
     private readonly EnsembleTiming _timing;
 
-    internal BardPlayDevice(Plugin plugin, PlaybackSession session, EnsembleTiming timing)
+    public BardPlayDevice(Configuration config, PlaybackSession session, EnsembleTiming timing)
     {
-        Plugin = plugin;
+        _config = config;
         _session = session;
         _timing = timing;
 
@@ -211,7 +211,7 @@ public class BardPlayDevice : IOutputDevice
                 var bardPlayback = _session.Current;
                 var trackInfos = bardPlayback?.TrackInfos;
                 if (trackInfos == null) return false;
-                if (trackInfos[midiPlaybackMeta.TrackIndex].IsPlaying(Plugin.Config.SoloedTrack, Plugin.Config.TrackStatus) != true)
+                if (trackInfos[midiPlaybackMeta.TrackIndex].IsPlaying(_config.SoloedTrack, _config.TrackStatus) != true)
                     return false;
                 if (_timing.IsRunning)
                 {
@@ -235,7 +235,7 @@ public class BardPlayDevice : IOutputDevice
         switch (midiEvent)
         {
             case ProgramChangeEvent programChangeEvent:
-                if (trackInfos != null && trackInfos[trackIndex].IsProgramElectricGuitar && Plugin.Config.GuitarToneMode == GuitarToneMode.ProgramElectricGuitarMode)
+                if (trackInfos != null && trackInfos[trackIndex].IsProgramElectricGuitar && _config.GuitarToneMode == GuitarToneMode.ProgramElectricGuitarMode)
                     Channels[programChangeEvent.Channel].Program = programChangeEvent.ProgramNumber;
                 else
                     ProcessProgramChange(programChangeEvent);
@@ -246,13 +246,13 @@ public class BardPlayDevice : IOutputDevice
 
                 if (PerformanceState.PlayingGuitar)
                 {
-                    if (trackInfos != null && currentPlayback.IsLoaded && trackInfos[trackIndex].IsProgramElectricGuitar && Plugin.Config.GuitarToneMode == GuitarToneMode.ProgramElectricGuitarMode)
+                    if (trackInfos != null && currentPlayback.IsLoaded && trackInfos[trackIndex].IsProgramElectricGuitar && _config.GuitarToneMode == GuitarToneMode.ProgramElectricGuitarMode)
                     {
                         ApplyToneByChannel(noteEvent.Channel);
                     }
                     else
                     {
-                        switch (Plugin.Config.GuitarToneMode)
+                        switch (_config.GuitarToneMode)
                         {
                             case GuitarToneMode.Off:
                                 break;
@@ -329,7 +329,7 @@ public class BardPlayDevice : IOutputDevice
 
     private void ApplyToneByTrack(int trackIndex)
     {
-        int tone = Plugin.Config.TrackStatus[trackIndex].Tone;
+        int tone = _config.TrackStatus[trackIndex].Tone;
         Playlib.GuitarSwitchTone(tone);
     }
 
@@ -342,7 +342,7 @@ public class BardPlayDevice : IOutputDevice
 
     private void ProcessProgramChange(ProgramChangeEvent programChangeEvent)
     {
-        switch (Plugin.Config.GuitarToneMode)
+        switch (_config.GuitarToneMode)
         {
             case GuitarToneMode.Off:
                 break;
@@ -371,12 +371,12 @@ public class BardPlayDevice : IOutputDevice
 
     public int GetNoteNumberTranslatedByTrack(int noteNumber, int trackIndex)
     {
-        noteNumber += Plugin.Config.TrackStatus[trackIndex].Transpose;
+        noteNumber += _config.TrackStatus[trackIndex].Transpose;
         return GetNoteNumberTranslated(noteNumber);
     }
 
     private int GetNoteNumberTranslated(int noteNumber)
-        => TrackInfo.TranslateNoteNumber(noteNumber, Plugin.Config.TransposeGlobal, Plugin.Config.AdaptNotesOOR);
+        => TrackInfo.TranslateNoteNumber(noteNumber, _config.TransposeGlobal, _config.AdaptNotesOOR);
 
     private bool IsDisposed;
     private void ReleaseUnmanagedResources()

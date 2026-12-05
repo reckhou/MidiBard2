@@ -6,12 +6,17 @@ using Dalamud.Plugin.Services;
 
 using MidiBard.Control.MidiControl;
 using MidiBard.Structs;
+using MidiBard.Ipc;
 
 namespace MidiBard.Managers;
 
 internal partial class EnsembleManager : IDisposable, IFrameworkTickable
 {
-    private Plugin Plugin { get; }
+    private readonly Configuration _config;
+    private readonly IpcProvider _ipc;
+    private readonly SongPlayer _songPlayer;
+    // Lazy: ChatWatcher depends on this class
+    private readonly Lazy<ChatWatcher> _chatWatcher;
     /// <summary>Raised on the framework thread once this client's playback has started for the ensemble.</summary>
     public event Action EnsembleStarted;
     public event Action EnsemblePrepare;
@@ -29,15 +34,15 @@ internal partial class EnsembleManager : IDisposable, IFrameworkTickable
 
     private long HandleNetworkEnsemble(IntPtr a1, IntPtr a2)
     {
-        if (Plugin.Config.MonitorOnEnsemble)
+        if (_config.MonitorOnEnsemble)
         {
-            if (Plugin.Config.UseHeartbeatSync && HeartbeatSyncArmed)
+            if (_config.UseHeartbeatSync && HeartbeatSyncArmed)
             {
                 // Party mode + heartbeat sync: each client arms itself when the game packet arrives,
                 // then waits for the first performance heartbeat to trigger actual playback.
                 // Also broadcast to same-machine non-party clients via IPC.
                 ArmHeartbeatSync(0);
-                Plugin.IpcProvider.ArmHeartbeatSync(0);
+                _ipc.ArmHeartbeatSync(0);
             }
             else
             {
@@ -52,9 +57,19 @@ internal partial class EnsembleManager : IDisposable, IFrameworkTickable
     private readonly EnsembleTiming _timing;
     private readonly EnsembleController _controller;
 
-    internal EnsembleManager(Plugin plugin, PlaybackSession session, EnsembleTiming timing, EnsembleController controller)
+    public EnsembleManager(
+        Configuration config,
+        IpcProvider ipc,
+        SongPlayer songPlayer,
+        PlaybackSession session,
+        EnsembleTiming timing,
+        EnsembleController controller,
+        Lazy<ChatWatcher> chatWatcher)
     {
-        Plugin = plugin;
+        _chatWatcher = chatWatcher;
+        _config = config;
+        _ipc = ipc;
+        _songPlayer = songPlayer;
         _session = session;
         _timing = timing;
         _controller = controller;
@@ -63,7 +78,7 @@ internal partial class EnsembleManager : IDisposable, IFrameworkTickable
 
         // NetworkEnsembleHook = DalamudApi.GameInteropProvider.HookFromAddress<sub_1410F4EC0>(Offsets.NetworkEnsembleStart, (a1, a2) =>
         // {
-        //     if (Plugin.Config.MonitorOnEnsemble) StartEnsemble();
+        //     if (_config.MonitorOnEnsemble) StartEnsemble();
         //     return NetworkEnsembleHook.Original(a1, a2);
         // });
         // NetworkEnsembleHook.Enable();
@@ -81,7 +96,7 @@ internal partial class EnsembleManager : IDisposable, IFrameworkTickable
     /// <summary>Watches the ensemble once per framework tick while <c>Config.MonitorOnEnsemble</c> is on.</summary>
     public void Tick(IFramework framework)
     {
-        if (!Plugin.Config.MonitorOnEnsemble) return;
+        if (!_config.MonitorOnEnsemble) return;
 
         MonitorEnsembleState();
 
@@ -155,11 +170,11 @@ internal partial class EnsembleManager : IDisposable, IFrameworkTickable
         // if playback is null, cancel ensemble mode.
         if (!_session.IsLoaded)
         {
-            if (Plugin.Config.SyncClients)
+            if (_config.SyncClients)
             {
                 _controller.Stop();
                 DalamudApi.ShowNotification("Please load a song before starting ensemble!", NotificationType.Error, 5000);
-                Plugin.IpcProvider.ErrPlaybackNull(DalamudApi.PlayerState.CharacterName);
+                _ipc.ErrPlaybackNull(DalamudApi.PlayerState.CharacterName);
             }
         }
         else
@@ -170,7 +185,7 @@ internal partial class EnsembleManager : IDisposable, IFrameworkTickable
 
             try
             {
-                Plugin.SongPlayer.DoPlay(true);
+                _songPlayer.DoPlay(true);
                 DalamudApi.PluginLog.Warning($"Start ensemble: sw: {_timing.Elapsed.TotalMilliseconds}ms");
                 EnsembleStarted?.Invoke();
             }

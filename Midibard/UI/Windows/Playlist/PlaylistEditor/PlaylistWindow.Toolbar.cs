@@ -14,7 +14,7 @@ using MidiBard.Structs;
 
 namespace MidiBard;
 
-public partial class PlaylistWindow
+internal partial class PlaylistWindow
 {
     private void DrawMenuButtons()
     {
@@ -63,20 +63,20 @@ public partial class PlaylistWindow
             // ImGui.SameLine();
             // if (ImUi.IconButton(FontAwesomeIcon.FileImport, "##SongsImportSettingsBtn", "Import Rules\nDefine rules to extract info from file name", size: Style.Dimensions.ButtonLarge))
             // {
-            //     Plugin.Windows.Toggle<ExtractionRulesWindow>();
+            //     Windows.Toggle<ExtractionRulesWindow>();
             // }
 
             // ImGui.SameLine();
             // if (ImUi.IconButton(FontAwesomeIcon.FileExport, "##PlaylistExportBtn", "Export", size: Style.Dimensions.ButtonLarge))
             // {
             //     if (_selectedPlaylist != null)
-            //         Plugin.Windows.Get<ExportWindow>().OpenForPlaylist(_selectedPlaylist.Name, PlaylistSongs);
+            //         Windows.Get<ExportWindow>().OpenForPlaylist(_selectedPlaylist.Name, PlaylistSongs);
             // }
 
             // ImGui.SameLine();
             // if (ImUi.IconButton(FontAwesomeIcon.Tags, "#TagsWindowBtn", "Tags", size: Style.Dimensions.ButtonLarge))
             // {
-            //     Plugin.Windows.Toggle<TagsWindow>();
+            //     Windows.Toggle<TagsWindow>();
             // }
 
             // ImGui.SameLine();
@@ -114,10 +114,10 @@ public partial class PlaylistWindow
             using var _ = ImRaii.Disabled(!_session.IsLoaded || _session.IsRunning);
             if (ImUi.IconButton(FontAwesomeIcon.UserCheck, "##PlaylistEnsembleStart", Language.ensemble_action_ready_check, size: Style.Dimensions.ButtonLarge))
             {
-                if (Plugin.Config.UpdateInstrumentBeforeReadyCheck)
+                if (Config.UpdateInstrumentBeforeReadyCheck)
                 {
                     _ensemble.BroadcastEquipInstruments();
-                    _ensemble.BeginReadyCheck(Plugin.Config.PreReadyCheckDelayMs);
+                    _ensemble.BeginReadyCheck(Config.PreReadyCheckDelayMs);
                 }
                 else
                 {
@@ -138,7 +138,7 @@ public partial class PlaylistWindow
     {
         if (_selectedPlaylist == null) return;
 
-        var files = await _importHelper.GetMidiFilesFromFileDialogAsync(Plugin);
+        var files = await _importHelper.GetMidiFilesFromFileDialogAsync();
         if (files != null)
             StartPlaylistImport(files);
     }
@@ -147,7 +147,7 @@ public partial class PlaylistWindow
     {
         if (_selectedPlaylist == null) return;
 
-        var files = await _importHelper.GetMidiFilesFromFolderDialogAsync(Plugin);
+        var files = await _importHelper.GetMidiFilesFromFolderDialogAsync();
         if (files != null)
             StartPlaylistImport(files);
     }
@@ -156,7 +156,7 @@ public partial class PlaylistWindow
     {
         if (_selectedPlaylist == null) return;
 
-        var mplPath = await _importHelper.GetMplFilePathAsync(Plugin);
+        var mplPath = await _importHelper.GetMplFilePathAsync();
         if (string.IsNullOrEmpty(mplPath) || !File.Exists(mplPath)) return;
 
         var filePaths = ParseMplFilePaths(mplPath);
@@ -166,7 +166,7 @@ public partial class PlaylistWindow
             return;
         }
 
-        Plugin.Config.lastOpenedFolderPath = Path.GetDirectoryName(mplPath) ?? Plugin.Config.lastOpenedFolderPath;
+        Config.lastOpenedFolderPath = Path.GetDirectoryName(mplPath) ?? Config.lastOpenedFolderPath;
         StartPlaylistImport(filePaths);
     }
 
@@ -209,12 +209,12 @@ public partial class PlaylistWindow
 
         _importHelper.OnImportCompleted = async () =>
         {
-            _selectedPlaylist = await Plugin.PlaylistManager.GetPlaylistByIdAsync(playlistId);
+            _selectedPlaylist = await PlaylistManager.GetPlaylistByIdAsync(playlistId);
             await LoadPlaylistSongsAsync(playlistId);
 
             // Broadcast to other clients when importing into the currently active playlist
             if (_navigator.CurrentPlaylist?.Id == playlistId)
-                Plugin.IpcProvider.LoadPlaylist(playlistId);
+                IpcProvider.LoadPlaylist(playlistId);
         };
 
         // - Fast path: song already exists in DB → apply SyncId if needed

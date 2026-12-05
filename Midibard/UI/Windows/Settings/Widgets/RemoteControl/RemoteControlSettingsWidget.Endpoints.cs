@@ -11,7 +11,7 @@ using MidiBard.Util;
 
 namespace MidiBard;
 
-public sealed partial class RemoteControlSettingsWidget
+internal sealed partial class RemoteControlSettingsWidget
 {
     /// <summary>One page served by the remote control server, reached locally or through the tunnel.</summary>
     /// <param name="Url">Shown and copied; null while the tunnel has no public URL yet.</param>
@@ -75,13 +75,12 @@ public sealed partial class RemoteControlSettingsWidget
 
     private List<Endpoint> BuildEndpoints(Configuration cfg)
     {
-        var plugin = _plugin;
         var options = cfg.SongRequests ?? new SongRequestOptions();
         var hasToken = !string.IsNullOrWhiteSpace(cfg.RemoteControlToken);
         var encodedToken = hasToken ? Uri.EscapeDataString(cfg.RemoteControlToken) : "";
 
         // Server
-        var serverStatus = plugin.RemoteControl.StatusText;
+        var serverStatus = RemoteControl.StatusText;
         var serverState = ServerState;
         var localBase = $"http://localhost:{cfg.RemoteControlPort}";
         var controllerUrl = localBase + "/";
@@ -89,7 +88,7 @@ public sealed partial class RemoteControlSettingsWidget
 
         // Tunnel
         var tunnelEnabled = cfg.TunnelEnabled;
-        var tunnelUrl = plugin.RemoteControl.Tunnel?.PublicUrl;
+        var tunnelUrl = RemoteControl.Tunnel?.PublicUrl;
         var tunnelBase = tunnelUrl?.TrimEnd('/');
         var tunnelAccessUrl = hasToken && tunnelUrl != null ? tunnelUrl + "?token=" + encodedToken : null;
         var tunnelState = TunnelState;
@@ -109,7 +108,7 @@ public sealed partial class RemoteControlSettingsWidget
 
         if (tunnelEnabled)
             endpoints.Add(new("Controller", true, tunnelUrl, tunnelAccessUrl ?? tunnelUrl, tunnelAccessUrl,
-                plugin.RemoteControl.TunnelStatusText, tunnelState));
+                RemoteControl.TunnelStatusText, tunnelState));
 
         endpoints.Add(new(Language.setting_remote_api_docs_label, false, localBase + "/docs/", localBase + "/docs/", null,
             serverStatus, serverState));
@@ -120,7 +119,7 @@ public sealed partial class RemoteControlSettingsWidget
         if (tunnelEnabled)
             endpoints.Add(new("Request page", true, requestTunnelUrl, requestTunnelUrl, null,
                 // Through the tunnel the page is only as available as the tunnel itself.
-                tunnelState == ServiceState.Ok ? requests.Tooltip : plugin.RemoteControl.TunnelStatusText,
+                tunnelState == ServiceState.Ok ? requests.Tooltip : RemoteControl.TunnelStatusText,
                 tunnelState == ServiceState.Ok ? requests.State : tunnelState,
                 requestsOff));
 
@@ -135,12 +134,11 @@ public sealed partial class RemoteControlSettingsWidget
 
     private SongRequestState GetSongRequestState(Configuration cfg)
     {
-        var plugin = _plugin;
         var options = cfg.SongRequests ?? new SongRequestOptions();
-        var serverOk = plugin.RemoteControl.Server?.IsListening == true;
+        var serverOk = RemoteControl.Server?.IsListening == true;
 
         var tooltip = !serverOk
-            ? plugin.RemoteControl.StatusText
+            ? RemoteControl.StatusText
             : !options.Enabled
                 ? "Requests are off"
                 : options.AcceptingRequests ? "Accepting requests" : "Requests paused";

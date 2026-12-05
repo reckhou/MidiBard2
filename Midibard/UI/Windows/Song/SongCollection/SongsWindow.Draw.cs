@@ -8,7 +8,7 @@ using MidiBard.Resources;
 
 namespace MidiBard;
 
-public partial class SongsWindow
+internal partial class SongsWindow
 {
     public override void Draw()
     {
@@ -55,7 +55,7 @@ public partial class SongsWindow
 
                 if (ImGui.MenuItem(Language.playlist_menu_tags))
                 {
-                    Plugin.Windows.Toggle<TagsWindow>();
+                    Windows.Toggle<TagsWindow>();
                 }
 
                 if (ImGui.MenuItem(Language.playlist_menu_columns))
@@ -75,7 +75,7 @@ public partial class SongsWindow
         ImGui.SameLine();
         if (ImGui.Selectable(Language.playlist_menu_import_rules))
         {
-            Plugin.Windows.Toggle<ExtractionRulesWindow>();
+            Windows.Toggle<ExtractionRulesWindow>();
         }
         ImUi.ToolTip(Language.playlist_menu_import_rules_tooltip);
 
@@ -83,14 +83,14 @@ public partial class SongsWindow
         ImGui.SameLine();
         if (ImGui.Selectable(Language.playlist_menu_export))
         {
-            Plugin.Windows.Get<ExportWindow>().OpenForSongs(_songs);
+            Windows.Get<ExportWindow>().OpenForSongs(_songs);
         }
 
         ImUi.TextIcon(FontAwesomeIcon.Database);
         ImGui.SameLine();
         if (ImGui.Selectable("Backup"))
         {
-            Plugin.Windows.Toggle<BackupWindow>();
+            Windows.Toggle<BackupWindow>();
         }
     }
 
@@ -100,11 +100,11 @@ public partial class SongsWindow
         if (!menu) return;
 
         // Sync by File ID toggle
-        var useSyncById = Plugin.Config.UseSyncByFileId;
+        var useSyncById = Config.UseSyncByFileId;
         if (ImGui.Checkbox("##UseSyncByFileId", ref useSyncById))
         {
-            Plugin.Config.UseSyncByFileId = useSyncById;
-            Plugin.Config.Save();
+            Config.UseSyncByFileId = useSyncById;
+            Config.Save();
         }
         ImGui.SameLine();
         ImGui.Text(Language.songs_bulk_sync_by_file_id);
@@ -113,7 +113,7 @@ public partial class SongsWindow
         ImGui.Separator();
 
         // Stamp IDs
-        using (ImRaii.Disabled(!Plugin.Config.UseSyncByFileId))
+        using (ImRaii.Disabled(!Config.UseSyncByFileId))
         {
             ImUi.TextIcon(FontAwesomeIcon.Stamp);
             ImGui.SameLine();
@@ -128,7 +128,7 @@ public partial class SongsWindow
         ImGui.SameLine();
         if (ImGui.Selectable(Language.songs_bulk_replace_path))
         {
-            Plugin.Windows.Get<BulkReplaceWindow>().Open(_songs);
+            Windows.Get<BulkReplaceWindow>().Open(_songs);
         }
         ImUi.ToolTip(Language.songs_bulk_replace_path_tooltip);
 
@@ -255,7 +255,7 @@ public partial class SongsWindow
             // ImGui.SameLine();
             // if (ImUi.IconButton(FontAwesomeIcon.FileImport, "##SongsImportSettingsBtn", "Import Rules\nDefine rules to extract info from file name", size: Style.Dimensions.ButtonLarge))
             // {
-            //     Plugin.Windows.Toggle<ExtractionRulesWindow>();
+            //     Windows.Toggle<ExtractionRulesWindow>();
             // }
 
             // ImGui.SameLine();
@@ -281,24 +281,24 @@ public partial class SongsWindow
 
             // ImGui.SameLine();
             // if (ImUi.IconButton(FontAwesomeIcon.ExchangeAlt, "##SongsBulkReplacePathBtn", "Bulk Replace File Path Prefix\nUse this option if you move the songs folder", size: Style.Dimensions.ButtonLarge))
-            //     Plugin.Windows.Get<BulkReplaceWindow>().Open(_songs);
+            //     Windows.Get<BulkReplaceWindow>().Open(_songs);
 
             // ImGui.SameLine();
             // if (ImUi.IconButton(FontAwesomeIcon.FileExport, "##SongsExportBtn", "Export", size: Style.Dimensions.ButtonLarge))
             // {
-            //     Plugin.Windows.Get<ExportWindow>().OpenForSongs(_songs);
+            //     Windows.Get<ExportWindow>().OpenForSongs(_songs);
             // }
 
             // ImGui.SameLine();
             // if (ImUi.IconButton(FontAwesomeIcon.Database, "##SongsBackupBtn", "Backup", size: Style.Dimensions.ButtonLarge))
             // {
-            //     Plugin.Windows.Toggle<BackupWindow>();
+            //     Windows.Toggle<BackupWindow>();
             // }
 
             // ImGui.SameLine();
             // if (ImUi.IconButton(FontAwesomeIcon.Tags, "#TagsWindowBtn", "Tags", size: Style.Dimensions.ButtonLarge))
             // {
-            //     Plugin.Windows.Toggle<TagsWindow>();
+            //     Windows.Toggle<TagsWindow>();
             // }
             DrawViewColumnsPopup();
             DrawStampIdsPopup();
@@ -322,19 +322,19 @@ public partial class SongsWindow
 
         ImGui.Text(Language.playlist_col_popup_title);
         ImGui.Separator();
-        if (ImGui.Checkbox(Language.common_label_name, ref Plugin.Config.SongsWindowColumns.Name)) Plugin.IpcProvider.SyncAllSettings();
-        if (ImGui.Checkbox(Language.common_label_artist, ref Plugin.Config.SongsWindowColumns.Artist)) Plugin.IpcProvider.SyncAllSettings();
-        if (ImGui.Checkbox(Language.common_label_year, ref Plugin.Config.SongsWindowColumns.Year)) Plugin.IpcProvider.SyncAllSettings();
-        if (ImGui.Checkbox(Language.common_label_duration, ref Plugin.Config.SongsWindowColumns.Duration)) Plugin.IpcProvider.SyncAllSettings();
-        if (ImGui.Checkbox(Language.common_label_play_count, ref Plugin.Config.SongsWindowColumns.PlayCount)) Plugin.IpcProvider.SyncAllSettings();
-        if (ImGui.Checkbox(Language.playlist_col_last_played, ref Plugin.Config.SongsWindowColumns.LastPlayed)) Plugin.IpcProvider.SyncAllSettings();
-        if (ImGui.Checkbox(Language.common_label_rating, ref Plugin.Config.SongsWindowColumns.Rating)) Plugin.IpcProvider.SyncAllSettings();
-        if (ImGui.Checkbox(Language.common_label_file_path, ref Plugin.Config.SongsWindowColumns.FilePath)) Plugin.IpcProvider.SyncAllSettings();
-        if (ImGui.Checkbox(Language.playlist_col_file_modified, ref Plugin.Config.SongsWindowColumns.FileModified)) Plugin.IpcProvider.SyncAllSettings();
-        if (ImGui.Checkbox(Language.playlist_col_song_created, ref Plugin.Config.SongsWindowColumns.SongCreatedAt)) Plugin.IpcProvider.SyncAllSettings();
-        if (ImGui.Checkbox(Language.common_label_comments, ref Plugin.Config.SongsWindowColumns.Comments)) Plugin.IpcProvider.SyncAllSettings();
-        if (ImGui.Checkbox(Language.common_label_tags, ref Plugin.Config.SongsWindowColumns.Tags)) Plugin.IpcProvider.SyncAllSettings();
-        if (ImGui.Checkbox(Language.songs_col_valid, ref Plugin.Config.SongsWindowColumns.IsValid)) Plugin.IpcProvider.SyncAllSettings();
+        if (ImGui.Checkbox(Language.common_label_name, ref Config.SongsWindowColumns.Name)) IpcProvider.SyncAllSettings();
+        if (ImGui.Checkbox(Language.common_label_artist, ref Config.SongsWindowColumns.Artist)) IpcProvider.SyncAllSettings();
+        if (ImGui.Checkbox(Language.common_label_year, ref Config.SongsWindowColumns.Year)) IpcProvider.SyncAllSettings();
+        if (ImGui.Checkbox(Language.common_label_duration, ref Config.SongsWindowColumns.Duration)) IpcProvider.SyncAllSettings();
+        if (ImGui.Checkbox(Language.common_label_play_count, ref Config.SongsWindowColumns.PlayCount)) IpcProvider.SyncAllSettings();
+        if (ImGui.Checkbox(Language.playlist_col_last_played, ref Config.SongsWindowColumns.LastPlayed)) IpcProvider.SyncAllSettings();
+        if (ImGui.Checkbox(Language.common_label_rating, ref Config.SongsWindowColumns.Rating)) IpcProvider.SyncAllSettings();
+        if (ImGui.Checkbox(Language.common_label_file_path, ref Config.SongsWindowColumns.FilePath)) IpcProvider.SyncAllSettings();
+        if (ImGui.Checkbox(Language.playlist_col_file_modified, ref Config.SongsWindowColumns.FileModified)) IpcProvider.SyncAllSettings();
+        if (ImGui.Checkbox(Language.playlist_col_song_created, ref Config.SongsWindowColumns.SongCreatedAt)) IpcProvider.SyncAllSettings();
+        if (ImGui.Checkbox(Language.common_label_comments, ref Config.SongsWindowColumns.Comments)) IpcProvider.SyncAllSettings();
+        if (ImGui.Checkbox(Language.common_label_tags, ref Config.SongsWindowColumns.Tags)) IpcProvider.SyncAllSettings();
+        if (ImGui.Checkbox(Language.songs_col_valid, ref Config.SongsWindowColumns.IsValid)) IpcProvider.SyncAllSettings();
     }
 
     private void DrawColSortButton(string label, SongSortColumn colId)
@@ -358,11 +358,11 @@ public partial class SongsWindow
 
     private async void RunImportFileTask()
     {
-        await _importHelper.ShowAndImportFilesAsync(Plugin);
+        await _importHelper.ShowAndImportFilesAsync();
     }
 
     private async void RunImportFolderTask()
     {
-        await _importHelper.ShowAndImportFolderAsync(Plugin);
+        await _importHelper.ShowAndImportFolderAsync();
     }
 }

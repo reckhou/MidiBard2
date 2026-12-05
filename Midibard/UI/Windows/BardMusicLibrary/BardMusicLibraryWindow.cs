@@ -13,6 +13,7 @@ using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 using Dalamud.Utility;
 
+using MidiBard.Ipc;
 using MidiBard.OnlineLibrary;
 using MidiBard.Resources;
 
@@ -40,12 +41,16 @@ enum DownloadTarget
     Playlist
 }
 
-public class BardMusicLibraryWindow : ThemedWindow, IDisposable
+internal class BardMusicLibraryWindow : ThemedWindow, IDisposable
 {
     private static readonly Vector4 XivTagColor = Style.HexToVector4("#6DA7EC");
     private static readonly Vector4 BmpTagColor = Style.HexToVector4("#A096EB");
 
-    private Plugin Plugin { get; }
+    private Configuration Config { get; }
+    private IpcProvider IpcProvider { get; }
+    private FileDialogService FileDialogService { get; }
+    private ChatWatcher ChatWatcher { get; }
+    private OnlineLibraryService OnlineLibrary { get; }
 
     // Created on the first search, so the HTTP client is not created until the user searches.
     private OnlineSearch? _search;
@@ -93,10 +98,14 @@ public class BardMusicLibraryWindow : ThemedWindow, IDisposable
         EnsembleSizes.Labels.Select((label, size) => (label, size)).ToArray();
 
 
-    public BardMusicLibraryWindow(Plugin plugin)
+    public BardMusicLibraryWindow(Configuration config, IpcProvider ipcProvider, FileDialogService fileDialogService, ChatWatcher chatWatcher, OnlineLibraryService onlineLibrary)
         : base($"{Plugin.Name} {Language.window_online_midi_browser}###BardMusicLibraryWindow")
     {
-        Plugin = plugin;
+        Config = config;
+        IpcProvider = ipcProvider;
+        FileDialogService = fileDialogService;
+        ChatWatcher = chatWatcher;
+        OnlineLibrary = onlineLibrary;
         Size = ImGuiHelpers.ScaledVector2(640, 420);
         SizeCondition = ImGuiCond.FirstUseEver;
     }
@@ -160,7 +169,7 @@ public class BardMusicLibraryWindow : ThemedWindow, IDisposable
 
     private void StartSearch()
     {
-        _search ??= new OnlineSearch(Plugin.OnlineLibrary.Client);
+        _search ??= new OnlineSearch(OnlineLibrary.Client);
         _search.Start(new SearchFilters(_artist.Trim(), _title.Trim(), _editor.Trim(), _ensemble, _source, _sort));
     }
 
@@ -228,7 +237,7 @@ public class BardMusicLibraryWindow : ThemedWindow, IDisposable
     // Right-aligned on the search bar: shortened download folder path, then open / change buttons.
     private void DrawDownloadFolder()
     {
-        var cfg = Plugin.Config;
+        var cfg = Config;
         var folder = string.IsNullOrWhiteSpace(cfg.OnlineLibraryDownloadFolder)
             ? Configuration.DefaultOnlineLibraryDownloadFolder
             : cfg.OnlineLibraryDownloadFolder;
@@ -272,7 +281,7 @@ public class BardMusicLibraryWindow : ThemedWindow, IDisposable
             startPath = Directory.Exists(Configuration.DefaultOnlineLibraryDownloadFolder) ? Configuration.DefaultOnlineLibraryDownloadFolder : null;
         }
 
-        Plugin.FileDialogService.FileDialogManager.OpenFolderDialog(
+        FileDialogService.FileDialogManager.OpenFolderDialog(
             "Select download folder",
             (ok, path) => tcs.TrySetResult(ok && Directory.Exists(path) ? path : null),
             startPath);
@@ -280,8 +289,8 @@ public class BardMusicLibraryWindow : ThemedWindow, IDisposable
         var selected = await tcs.Task;
         if (selected == null) return;
 
-        Plugin.Config.OnlineLibraryDownloadFolder = selected;
-        Plugin.IpcProvider.SyncAllSettings();
+        Config.OnlineLibraryDownloadFolder = selected;
+        IpcProvider.SyncAllSettings();
     }
 
     private void DrawLocalFilter(SearchSnapshot snapshot)
@@ -636,11 +645,11 @@ public class BardMusicLibraryWindow : ThemedWindow, IDisposable
 
         if (target == DownloadTarget.Playlist)
         {
-            Plugin.OnlineLibrary.DownloadToPlaylist(url);
+            OnlineLibrary.DownloadToPlaylist(url);
             return;
         }
 
-        Plugin.ChatWatcher.SendDownloadSong(entry.Url);
-        Plugin.OnlineLibrary.DownloadToPlayback(url);
+        ChatWatcher.SendDownloadSong(entry.Url);
+        OnlineLibrary.DownloadToPlayback(url);
     }
 }

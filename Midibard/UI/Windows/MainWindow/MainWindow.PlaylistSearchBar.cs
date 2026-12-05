@@ -13,7 +13,7 @@ using MidiBard.Playlist;
 
 namespace MidiBard;
 
-public partial class MainWindow
+internal partial class MainWindow
 {
     private Regex? PlaylistSearchRegex = null;
     private string PlaylistSearchString = "";
@@ -26,7 +26,7 @@ public partial class MainWindow
     {
         using (ImRaii.Disabled(_importHelper.IsRunning))
         {
-            var regexError = Plugin.Config.SearchUseRegex && RegexError;
+            var regexError = Config.SearchUseRegex && RegexError;
 
             if (regexError)
                 ImGui.PushStyleColor(ImGuiCol.FrameBg, Vector4.Lerp(Style.Components.FrameBg, Style.Colors.RedVivid, 0.5f));
@@ -37,7 +37,7 @@ public partial class MainWindow
             float totalButtonsWidth = iconButtonWidth * totalButtons + spacing * totalButtons;
             float inputWidth = ImGui.GetContentRegionAvail().X - totalButtonsWidth;
             ImGui.SetNextItemWidth(inputWidth);
-            if (ImGui.InputTextWithHint("##searchplaylist", Plugin.Config.SearchUseRegex ? "Enter regex to search" : Language.common_hint_search, ref PlaylistSearchString, 255, ImGuiInputTextFlags.AutoSelectAll))
+            if (ImGui.InputTextWithHint("##searchplaylist", Config.SearchUseRegex ? "Enter regex to search" : Language.common_hint_search, ref PlaylistSearchString, 255, ImGuiInputTextFlags.AutoSelectAll))
             {
                 RefreshPlaylistSearchResult();
             }
@@ -63,21 +63,21 @@ public partial class MainWindow
 
     private void DrawUseRegexButton()
     {
-        Vector4? color = Plugin.Config.SearchUseRegex ? Plugin.Config.themeColor : null;
+        Vector4? color = Config.SearchUseRegex ? Config.themeColor : null;
         ImGui.SameLine();
         if (ImUi.IconButton(FontAwesomeIcon.StarOfLife, "buttonUseRegex", "Use regex", color))
         {
-            Plugin.Config.SearchUseRegex = !Plugin.Config.SearchUseRegex;
+            Config.SearchUseRegex = !Config.SearchUseRegex;
             RefreshPlaylistSearchResult();
         }
     }
 
     private void DrawFilterPlayedSongsButton()
     {
-        (var filterPlayedSongsIcon, Vector4? filterPlayedSongsIconColor, string filterPlayedSongsTooltip) = Plugin.Config.SearchFilterPlayedOption switch
+        (var filterPlayedSongsIcon, Vector4? filterPlayedSongsIconColor, string filterPlayedSongsTooltip) = Config.SearchFilterPlayedOption switch
         {
             FilterPlayedSongOptions.ShowAll => (FontAwesomeIcon.Music, null, "Show all songs"),
-            FilterPlayedSongOptions.ShowPlayed => (FontAwesomeIcon.Check, Plugin.Config.playedSongColor, "Filter played songs"),
+            FilterPlayedSongOptions.ShowPlayed => (FontAwesomeIcon.Check, Config.playedSongColor, "Filter played songs"),
             FilterPlayedSongOptions.ShowUnPlayed => (FontAwesomeIcon.Times, Style.Colors.Red, "Filter unplayed songs"),
             _ => (FontAwesomeIcon.List, (Vector4?)null, "Show all songs")
         };
@@ -85,7 +85,7 @@ public partial class MainWindow
         ImGui.SameLine();
         if (ImUi.IconButton(filterPlayedSongsIcon, "##btnFilterPlayedSongs", filterPlayedSongsTooltip, filterPlayedSongsIconColor))
         {
-            Plugin.Config.ToggleSearchFilterPlayedOption();
+            Config.ToggleSearchFilterPlayedOption();
             RefreshPlaylistSearchResult();
         }
     }
@@ -111,14 +111,14 @@ public partial class MainWindow
             .Select((item, index) => new { Index = index, FileName = item.GetFileName(), IsFilePlayed = item.IsPlayed })
             .Where((item) =>
             {
-                var showPlayedSongsFilterResult = Plugin.Config.SearchFilterPlayedOption switch
+                var showPlayedSongsFilterResult = Config.SearchFilterPlayedOption switch
                 {
                     FilterPlayedSongOptions.ShowPlayed => item.IsFilePlayed == true,
                     FilterPlayedSongOptions.ShowUnPlayed => item.IsFilePlayed == false,
                     _ => true
                 };
 
-                var isRegexSearch = Plugin.Config.SearchUseRegex && !RegexError && PlaylistSearchRegex != null;
+                var isRegexSearch = Config.SearchUseRegex && !RegexError && PlaylistSearchRegex != null;
                 var textSearchResult = isRegexSearch ? PlaylistSearchRegex.IsMatch(item.FileName) : item.FileName.ContainsIgnoreCase(PlaylistSearchString);
 
                 return showPlayedSongsFilterResult && textSearchResult;

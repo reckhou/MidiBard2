@@ -11,14 +11,14 @@ namespace MidiBard.RemoteControl;
 /// </summary>
 internal sealed class RemoteControlStatusTicker : IFrameworkTickable
 {
-    private readonly Plugin _plugin;
+    private readonly Configuration _config;
     private readonly RemoteControlStatusMonitor _monitor;
 
     private readonly PlaylistNavigator _navigator;
 
-    internal RemoteControlStatusTicker(Plugin plugin, RemoteControlStatusMonitor monitor, PlaylistNavigator navigator)
+    public RemoteControlStatusTicker(Configuration config, RemoteControlStatusMonitor monitor, PlaylistNavigator navigator)
     {
-        _plugin = plugin;
+        _config = config;
         _navigator = navigator;
         _monitor = monitor;
     }
@@ -27,7 +27,7 @@ internal sealed class RemoteControlStatusTicker : IFrameworkTickable
     {
         var player = PlaybackControlAvailability.GetPlayerSnapshot();
         var playlist = _navigator.CurrentPlaylist;
-        var config = _plugin.Config;
+        var config = _config;
 
         _monitor.Observe(new RemoteControlStatusFingerprint(
             player.PlayerLoaded,

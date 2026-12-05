@@ -6,21 +6,26 @@ using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
 using MidiBard.Control.MidiControl;
+using MidiBard.Ipc;
 using MidiBard.Managers;
 using MidiBard.Util;
 
 namespace MidiBard;
 
-public class InstrumentCompensationWindow : ThemedWindow
+internal class InstrumentCompensationWindow : ThemedWindow
 {
-    private Plugin Plugin { get; }
+    private Configuration Config { get; }
+    private IpcProvider IpcProvider { get; }
+    private MidiFileConfigManager MidiFileConfigManager { get; }
 
     private readonly PlaybackSession _session;
     private readonly EnsembleTiming _timing;
 
-    internal InstrumentCompensationWindow(Plugin plugin, PlaybackSession session, EnsembleTiming timing) : base($"{Plugin.Name} Instrument Delay Compensation###InstrumentCompensationWindow")
+    public InstrumentCompensationWindow(Configuration config, IpcProvider ipcProvider, MidiFileConfigManager midiFileConfigManager, PlaybackSession session, EnsembleTiming timing) : base($"{Plugin.Name} Instrument Delay Compensation###InstrumentCompensationWindow")
     {
-        Plugin = plugin;
+        Config = config;
+        IpcProvider = ipcProvider;
+        MidiFileConfigManager = midiFileConfigManager;
         _session = session;
         _timing = timing;
         Size = ImGuiHelpers.ScaledVector2(400, 500);
@@ -35,7 +40,7 @@ public class InstrumentCompensationWindow : ThemedWindow
         var defaults = EnsembleTiming.GetCompensationAver();
         var source = isPerSongActive
             ? _timing.PerSongCompensation
-            : Plugin.Config.InstrumentCompensationOverrides;
+            : Config.InstrumentCompensationOverrides;
 
         // toolbar
         using (ImRaii.Disabled(!hasCurrentSong))
@@ -47,7 +52,7 @@ public class InstrumentCompensationWindow : ThemedWindow
         if (!hasCurrentSong)
             ImUi.ToolTip("No song loaded");
         else
-            ImUi.ToolTip($"Save to:\n{Plugin.MidiFileConfigManager.GetMidiConfigFileInfo(filePath).FullName}");
+            ImUi.ToolTip($"Save to:\n{MidiFileConfigManager.GetMidiConfigFileInfo(filePath).FullName}");
 
         ImGui.SameLine();
 
@@ -57,9 +62,9 @@ public class InstrumentCompensationWindow : ThemedWindow
                 _timing.ClearPerSongCompensation();
             else
             {
-                Plugin.Config.InstrumentCompensationOverrides.Clear();
+                Config.InstrumentCompensationOverrides.Clear();
                 _timing.InvalidateCompensationCache();
-                Plugin.IpcProvider.SyncAllSettings();
+                IpcProvider.SyncAllSettings();
             }
         }
 
@@ -111,7 +116,7 @@ public class InstrumentCompensationWindow : ThemedWindow
 
                     _timing.InvalidateCompensationCache();
                     if (!isPerSongActive)
-                        Plugin.IpcProvider.SyncAllSettings();
+                        IpcProvider.SyncAllSettings();
                 }
             }
 
@@ -121,7 +126,7 @@ public class InstrumentCompensationWindow : ThemedWindow
 
     private void SaveToSongFile(string filePath, Dictionary<string, int> source, int[] defaults)
     {
-        var config = Plugin.MidiFileConfigManager.GetMidiConfigFromFile(filePath) ?? new MidiFileConfig();
+        var config = MidiFileConfigManager.GetMidiConfigFromFile(filePath) ?? new MidiFileConfig();
         var dict = new Dictionary<string, int>();
 
         foreach (var instrument in InstrumentHelper.Instruments)
@@ -135,7 +140,7 @@ public class InstrumentCompensationWindow : ThemedWindow
         }
 
         config.InstrumentCompensation = dict.Count > 0 ? dict : null;
-        Plugin.MidiFileConfigManager.Save(config, filePath);
+        MidiFileConfigManager.Save(config, filePath);
         DalamudApi.ShowNotification(dict.Count > 0 ? $"Compensation saved ({dict.Count} override(s))." : "Compensation cleared from song file.", NotificationType.Success, 5000);
     }
 }

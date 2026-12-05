@@ -15,9 +15,9 @@ using MidiBard.Playlist;
 
 namespace MidiBard;
 
-public partial class PianoRollWindow : ThemedWindow
+internal partial class PianoRollWindow : ThemedWindow
 {
-    private Plugin Plugin { get; }
+    private Configuration Config { get; }
 
     public readonly PianoRollState State = new();
 
@@ -54,9 +54,9 @@ public partial class PianoRollWindow : ThemedWindow
 
     private readonly PlaylistNavigator _navigator;
 
-    internal PianoRollWindow(Plugin plugin, PlaybackSession session, PlaylistNavigator navigator) : base($"Piano Roll###PianoRollWindow")
+    public PianoRollWindow(Configuration config, PlaybackSession session, PlaylistNavigator navigator) : base($"Piano Roll###PianoRollWindow")
     {
-        Plugin = plugin;
+        Config = config;
         _navigator = navigator;
         _session = session;
         Size = ImGuiHelpers.ScaledVector2(1000, 600);
@@ -67,12 +67,12 @@ public partial class PianoRollWindow : ThemedWindow
     {
         Flags = ImGuiWindowFlags.MenuBar;
 
-        if (!Plugin.Config.AllowMovement)
+        if (!Config.AllowMovement)
         {
             Flags |= ImGuiWindowFlags.NoMove;
         }
 
-        if (!Plugin.Config.AllowResize)
+        if (!Config.AllowResize)
         {
             Flags |= ImGuiWindowFlags.NoResize;
         }

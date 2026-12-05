@@ -5,6 +5,7 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Utility.Raii;
 
+using MidiBard.Ipc;
 using MidiBard.RemoteControl;
 using MidiBard.Resources;
 
@@ -14,7 +15,7 @@ namespace MidiBard;
 /// Remote control server settings: server + tunnel toggles, one endpoints table for every page the
 /// server exposes (controller, docs, song requests), tunnel command, song request options and sessions.
 /// </summary>
-public sealed partial class RemoteControlSettingsWidget : Widget
+internal sealed partial class RemoteControlSettingsWidget : Widget
 {
     private const string EnableServerFirstHint = "(enable Remote Control first)";
 
@@ -22,11 +23,17 @@ public sealed partial class RemoteControlSettingsWidget : Widget
     private List<RemoteControlServer.ActiveSession> _cachedSessions = [];
     private RemoteControlServer? _subscribedServer;
 
-    private readonly Plugin _plugin;
+    private Configuration Config { get; }
+    private IpcProvider IpcProvider { get; }
+    private RemoteControlHost RemoteControl { get; }
+    private SongRequestService SongRequests { get; }
 
-    public RemoteControlSettingsWidget(Plugin plugin)
+    public RemoteControlSettingsWidget(Configuration config, IpcProvider ipcProvider, RemoteControlHost remoteControl, SongRequestService songRequests)
     {
-        _plugin = plugin;
+        Config = config;
+        IpcProvider = ipcProvider;
+        RemoteControl = remoteControl;
+        SongRequests = songRequests;
     }
 
     // Subscribed only while the page is visible: Draw (re)subscribes, OnHide drops it.
@@ -40,7 +47,7 @@ public sealed partial class RemoteControlSettingsWidget : Widget
 
     public override void Draw()
     {
-        var cfg = _plugin.Config;
+        var cfg = Config;
         SyncServerSubscription();
 
         DrawServerSection(cfg);
@@ -58,23 +65,22 @@ public sealed partial class RemoteControlSettingsWidget : Widget
         using var card = ImUi.CollapsibleCard("Server##RemoteServerHeader", FontAwesomeIcon.Server, defaultOpen: true);
         if (!card.Open) return;
 
-        var plugin = _plugin;
 
         var remoteEnabled = cfg.RemoteControlEnabled;
         if (ImGui.Checkbox(Language.setting_remote_enable_on_client + "##RemoteControlEnabled", ref remoteEnabled))
         {
             cfg.RemoteControlEnabled = remoteEnabled;
-            plugin.RemoteControl.RefreshServer();
+            RemoteControl.RefreshServer();
             // If server was just disabled, also stop the tunnel
             if (!remoteEnabled)
-                plugin.RemoteControl.RefreshTunnel();
+                RemoteControl.RefreshTunnel();
         }
         ImUi.HelpMarker(Language.setting_remote_enable_tooltip);
 
         if (cfg.RemoteControlEnabled)
         {
             ImGui.SameLine();
-            DrawStatusIcon(plugin.RemoteControl.StatusText, ServerState);
+            DrawStatusIcon(RemoteControl.StatusText, ServerState);
         }
 
         ImGui.AlignTextToFramePadding();
@@ -86,9 +92,9 @@ public sealed partial class RemoteControlSettingsWidget : Widget
         if (ImGui.IsItemDeactivatedAfterEdit())
         {
             cfg.RemoteControlPort = Math.Clamp(remotePort, 1, 65535);
-            plugin.IpcProvider.SyncAllSettings();
-            plugin.RemoteControl.RefreshServer();
-            plugin.RemoteControl.RefreshTunnel();
+            IpcProvider.SyncAllSettings();
+            RemoteControl.RefreshServer();
+            RemoteControl.RefreshTunnel();
         }
 
         ImGui.AlignTextToFramePadding();
@@ -109,8 +115,8 @@ public sealed partial class RemoteControlSettingsWidget : Widget
         ImGui.SameLine();
         if (ImGui.Button(Language.setting_remote_regenerate_token + "##RCTokenRegen"))
         {
-            plugin.RemoteControl.RegenerateToken();
-            plugin.IpcProvider.SyncAllSettings();
+            RemoteControl.RegenerateToken();
+            IpcProvider.SyncAllSettings();
         }
 
         DrawTunnelToggle(cfg);
@@ -176,7 +182,7 @@ public sealed partial class RemoteControlSettingsWidget : Widget
     // Keep the SessionsChanged subscription in sync with the current server instance.
     private void SyncServerSubscription()
     {
-        var current = _plugin.RemoteControl.Server;
+        var current = RemoteControl.Server;
         if (current == _subscribedServer) return;
 
         if (_subscribedServer != null)
@@ -216,9 +222,9 @@ public sealed partial class RemoteControlSettingsWidget : Widget
     }
 
     private ServiceState ServerState =>
-        _plugin.RemoteControl.Server?.IsListening == true ? ServiceState.Ok : ServiceState.Off;
+        RemoteControl.Server?.IsListening == true ? ServiceState.Ok : ServiceState.Off;
 
-    private ServiceState TunnelState => _plugin.RemoteControl.Tunnel?.Status switch
+    private ServiceState TunnelState => RemoteControl.Tunnel?.Status switch
     {
         TunnelStatus.Running => ServiceState.Ok,
         TunnelStatus.Starting => ServiceState.Busy,

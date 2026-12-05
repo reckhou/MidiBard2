@@ -9,7 +9,7 @@ using MidiBard.Resources;
 
 namespace MidiBard;
 
-public partial class MainWindow
+internal partial class MainWindow
 {
     private bool _playlistScrollToCurrentSong;
 
@@ -17,7 +17,7 @@ public partial class MainWindow
     {
         if (_session.IsLoaded)
         {
-            using (ImRaii.PushColor(ImGuiCol.Text, Plugin.Config.themeColor * new Vector4(1, 1, 1, 1.3f)))
+            using (ImRaii.PushColor(ImGuiCol.Text, Config.themeColor * new Vector4(1, 1, 1, 1.3f)))
             {
                 ImGui.Text(_session.Current.DisplayName);
             }

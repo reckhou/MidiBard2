@@ -14,15 +14,15 @@ namespace MidiBard.Control.CharacterControl;
 
 internal class InstrumentSwitcher
 {
-    private Plugin Plugin { get; }
+    private readonly Configuration _config;
     public bool SwitchingInstrument { get; private set; }
     private readonly Regex midiTrackRegex = new Regex(@"^#(?<ins>.*?)(?<trans>[-|+][0-9]+)?#(?<name>.*)$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
     private readonly PlaybackSession _session;
 
-    internal InstrumentSwitcher(Plugin plugin, PlaybackSession session)
+    public InstrumentSwitcher(Configuration config, PlaybackSession session)
     {
-        Plugin = plugin;
+        _config = config;
         _session = session;
     }
 
@@ -151,7 +151,7 @@ internal class InstrumentSwitcher
 
     public bool TryParseInstrumentName(string capturedInstrumentString, out uint instrumentId)
     {
-        var bmpNameEqual = TrackInfo.GetInstrumentIdByName(capturedInstrumentString, (ushort)Plugin.Config.DefaultInstrumentId);
+        var bmpNameEqual = TrackInfo.GetInstrumentIdByName(capturedInstrumentString, (ushort)_config.DefaultInstrumentId);
         string lookupstr = capturedInstrumentString.ToLower().Trim();
 
         Perform? sheet = InstrumentHelper.InstrumentSheet.FirstOrDefault(i => i.GetGameProgramName().ContainsIgnoreCase(lookupstr) ||
@@ -174,7 +174,7 @@ internal class InstrumentSwitcher
     internal async Task WaitSwitchInstrumentForSong(string songName)
     {
         // if (MidiBard.CurrentPlayback == null) return;
-        if (Plugin.Config.bmpTrackNames)
+        if (_config.bmpTrackNames)
         {
             _session.Current.ApplyTransposeToTracks();
             _session.Current.UpdateGuitarToneByConfig();
@@ -188,12 +188,12 @@ internal class InstrumentSwitcher
         // TODO: refactor to include this inside CurrentPlayback functions ApplyTransposeToTracks GetInstrumentId
         ParseSongName(songName, out uint? idFromSongName, out var transposeGlobal);
 
-        if (Plugin.Config.autoTransposeBySongName)
+        if (_config.autoTransposeBySongName)
         {
-            Plugin.Config.TransposeGlobal = transposeGlobal != null ? (int)transposeGlobal : 0;
+            _config.TransposeGlobal = transposeGlobal != null ? (int)transposeGlobal : 0;
         }
 
-        if (Plugin.Config.autoSwitchInstrumentBySongName && idFromSongName is uint songNameInstrumentId)
+        if (_config.autoSwitchInstrumentBySongName && idFromSongName is uint songNameInstrumentId)
         {
             await SwitchToAsync(songNameInstrumentId);
         }

@@ -8,15 +8,19 @@ using Dalamud.Interface.Utility;
 using Dalamud.Interface.Windowing;
 
 using MidiBard.Control.MidiControl;
+using MidiBard.Ipc;
 using MidiBard.Managers;
 using MidiBard.Resources;
 using MidiBard.Playlist;
 
 namespace MidiBard;
 
-public partial class PlaylistWindow : ThemedWindow
+internal partial class PlaylistWindow : ThemedWindow
 {
-    private Plugin Plugin { get; }
+    private Configuration Config { get; }
+    private IpcProvider IpcProvider { get; }
+    private WindowManager Windows { get; }
+    private PlaylistManager PlaylistManager { get; }
 
     // UI State
     private List<Playlist.Playlist> _playlists = new();
@@ -80,14 +84,17 @@ public partial class PlaylistWindow : ThemedWindow
 
     private readonly PlaylistNavigator _navigator;
 
-    internal PlaylistWindow(Plugin plugin, DatabaseAccessor database, PlaybackSession session, EnsembleController ensemble, PlaylistNavigator navigator) : base($"{Plugin.Name} {Language.window_playlist_tab} Editor###PlaylistWindow")
+    public PlaylistWindow(Configuration config, IpcProvider ipcProvider, WindowManager windows, PlaylistManager playlistManager, DatabaseAccessor database, SongImportHelper importHelper, PlaybackSession session, EnsembleController ensemble, PlaylistNavigator navigator) : base($"{Plugin.Name} {Language.window_playlist_tab} Editor###PlaylistWindow")
     {
         _database = database;
-        Plugin = plugin;
+        Config = config;
+        IpcProvider = ipcProvider;
+        Windows = windows;
+        PlaylistManager = playlistManager;
         _navigator = navigator;
         _session = session;
         _ensemble = ensemble;
-        _importHelper = new SongImportHelper(plugin, database);
+        _importHelper = importHelper;
 
         Flags = ImGuiWindowFlags.MenuBar;
         Size = ImGuiHelpers.ScaledVector2(800, 600);
@@ -127,7 +134,7 @@ public partial class PlaylistWindow : ThemedWindow
         _isLoading = true;
         try
         {
-            _playlists = await Plugin.PlaylistManager.GetAllPlaylistsAsync();
+            _playlists = await PlaylistManager.GetAllPlaylistsAsync();
             _playlistSearchIndexes.Clear();
             _playlistSearchIndexes.AddRange(Enumerable.Range(0, _playlists.Count));
 
@@ -150,7 +157,7 @@ public partial class PlaylistWindow : ThemedWindow
         _isLoading = true;
         try
         {
-            var playlist = await Plugin.PlaylistManager.GetPlaylistByIdAsync(playlistId);
+            var playlist = await PlaylistManager.GetPlaylistByIdAsync(playlistId);
             _selectedPlaylist = playlist ?? new Playlist.Playlist { Id = playlistId };
             _selectedSongIndex = -1;
             _selectedSong = null;

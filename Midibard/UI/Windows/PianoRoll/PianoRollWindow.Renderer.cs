@@ -14,7 +14,7 @@ namespace MidiBard;
 /// <summary>
 /// Handles rendering operations for the Piano Roll.
 /// </summary>
-public partial class PianoRollWindow
+internal partial class PianoRollWindow
 {
     private PianoViewport BuildViewport(float width, float height)
     {

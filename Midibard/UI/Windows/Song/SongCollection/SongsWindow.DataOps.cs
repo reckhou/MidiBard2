@@ -8,7 +8,7 @@ using MidiBard.Playlist.Helpers;
 
 namespace MidiBard;
 
-public partial class SongsWindow
+internal partial class SongsWindow
 {
     private TimeSpan GetSelectedSongsDuration()
         => _songs
@@ -46,7 +46,7 @@ public partial class SongsWindow
 
         _importHelper.StartSync(songs, async song =>
         {
-            if (await Plugin.PlaylistManager.ComputeSyncSongFileDataAsync(song))
+            if (await PlaylistManager.ComputeSyncSongFileDataAsync(song))
                 modified.Add(song);
         });
     }
@@ -64,7 +64,7 @@ public partial class SongsWindow
         if (_syncFieldComments) syncFields.Add(ExtractionField.Comments);
         if (_syncFieldTags) syncFields.Add(ExtractionField.Tags);
 
-        var extractionRules = Plugin.Config.ExtractionRules;
+        var extractionRules = Config.ExtractionRules;
         var songs = _syncForSelectedOnly
             ? _songs.Where(s => _selectedSongIds.Contains(s.Id)).ToList()
             : _songs.ToList();
@@ -87,7 +87,7 @@ public partial class SongsWindow
 
         _importHelper.StartSync(songs, async song =>
         {
-            if (await Plugin.PlaylistManager.ComputeSyncSongFileDataAsync(song, syncFields, extractionRules))
+            if (await PlaylistManager.ComputeSyncSongFileDataAsync(song, syncFields, extractionRules))
                 modified.Add(song);
 
             // Collect tags, don't write to DB yet
@@ -132,8 +132,8 @@ public partial class SongsWindow
             await _database.SongService.DeleteAsync(id);
         _selectedSongIds.Clear();
         await LoadSongsAsync();
-        if (Plugin.Windows.IsOpen<PlaylistWindow>())
-            if (Plugin.Windows.TryGet<PlaylistWindow>(out var playlistWindow)) await playlistWindow.LoadPlaylistsAsync(); // reloads on open otherwise
+        if (Windows.IsOpen<PlaylistWindow>())
+            if (Windows.TryGet<PlaylistWindow>(out var playlistWindow)) await playlistWindow.LoadPlaylistsAsync(); // reloads on open otherwise
     }
 
     private async Task DeleteSongAsync(int songId)
@@ -141,8 +141,8 @@ public partial class SongsWindow
         await _database.SongService.DeleteAsync(songId);
 
         await LoadSongsAsync();
-        if (Plugin.Windows.IsOpen<PlaylistWindow>())
-            if (Plugin.Windows.TryGet<PlaylistWindow>(out var playlistWindow)) await playlistWindow.LoadPlaylistsAsync(); // reloads on open otherwise
+        if (Windows.IsOpen<PlaylistWindow>())
+            if (Windows.TryGet<PlaylistWindow>(out var playlistWindow)) await playlistWindow.LoadPlaylistsAsync(); // reloads on open otherwise
     }
 
     private async Task DeleteAllSongsAsync()
@@ -159,8 +159,8 @@ public partial class SongsWindow
         }
 
         await LoadSongsAsync();
-        if (Plugin.Windows.IsOpen<PlaylistWindow>())
-            if (Plugin.Windows.TryGet<PlaylistWindow>(out var playlistWindow)) await playlistWindow.LoadPlaylistsAsync(); // reloads on open otherwise
+        if (Windows.IsOpen<PlaylistWindow>())
+            if (Windows.TryGet<PlaylistWindow>(out var playlistWindow)) await playlistWindow.LoadPlaylistsAsync(); // reloads on open otherwise
     }
 
     public void SelectAllSongs()

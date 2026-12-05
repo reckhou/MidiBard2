@@ -175,15 +175,15 @@ internal sealed class EnsembleTimingPreviewCompensationProvider(EnsembleTiming t
         => timing.GetCompensation((int)instrumentId, gameNote);
 }
 
-internal sealed class PluginMidiEditorPreviewSettings(Plugin plugin) : IMidiEditorPreviewSettings
+internal sealed class ConfigMidiEditorPreviewSettings(Configuration config) : IMidiEditorPreviewSettings
 {
-    public float PlaySpeed => plugin.Config.PlaySpeed;
-    public int TransposeGlobal => plugin.Config.TransposeGlobal;
-    public bool AdaptNotesOOR => plugin.Config.AdaptNotesOOR;
-    public uint DefaultInstrumentId => plugin.Config.DefaultInstrumentId;
-    public bool ForceDefaultInstrument => plugin.Config.ForceDefaultInstrument;
-    public GuitarToneMode GuitarToneMode => plugin.Config.GuitarToneMode;
-    public AntiStackType AntiStackType => plugin.Config.AntiStackType;
+    public float PlaySpeed => config.PlaySpeed;
+    public int TransposeGlobal => config.TransposeGlobal;
+    public bool AdaptNotesOOR => config.AdaptNotesOOR;
+    public uint DefaultInstrumentId => config.DefaultInstrumentId;
+    public bool ForceDefaultInstrument => config.ForceDefaultInstrument;
+    public GuitarToneMode GuitarToneMode => config.GuitarToneMode;
+    public AntiStackType AntiStackType => config.AntiStackType;
 }
 
 internal sealed class DefaultMidiEditorPreviewInstrumentCatalog : IMidiEditorPreviewInstrumentCatalog

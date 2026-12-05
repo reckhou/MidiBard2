@@ -3,15 +3,15 @@ using Dalamud.Bindings.ImGui;
 namespace MidiBard;
 
 // Template. Title and icon belong to the registration, not the widget, so listing pages never creates them:
-//   _widgetManager.Add("example", "Example Debug", FontAwesomeIcon.None, () => new ExampleDebugWidget(plugin));
-// Pass only what the widget needs through the constructor.
+//   _widgetManager.Add("example", "Example Debug", FontAwesomeIcon.None, () => ActivatorUtilities.CreateInstance<ExampleDebugWidget>(services));
+// Take only the services the widget needs through the constructor.
 public sealed class ExampleDebugWidget : Widget
 {
-    private readonly Plugin _plugin;
+    private readonly Configuration _config;
 
-    public ExampleDebugWidget(Plugin plugin)
+    public ExampleDebugWidget(Configuration config)
     {
-        _plugin = plugin;
+        _config = config;
     }
 
     public override void Draw()
@@ -25,7 +25,7 @@ public sealed class ExampleDebugWidget : Widget
         ImGui.SameLine();
         if (ImGui.Button("Test"))
         {
-            DalamudApi.PluginLog.Warning($"{_plugin.Config.defaultPlaylistFolder}");
+            DalamudApi.PluginLog.Warning($"{_config.defaultPlaylistFolder}");
         }
 
     }

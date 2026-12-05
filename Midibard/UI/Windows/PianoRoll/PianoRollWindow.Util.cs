@@ -13,7 +13,7 @@ using MidiBard.Extensions.Time;
 
 namespace MidiBard;
 
-public partial class PianoRollWindow
+internal partial class PianoRollWindow
 {
     public void RefreshPlotData()
     {

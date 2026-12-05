@@ -1,21 +1,23 @@
 using Dalamud.Bindings.ImGui;
 
+using MidiBard.Ipc;
+
 namespace MidiBard;
 
-public sealed class IpcDebugWidget : Widget
+internal sealed class IpcDebugWidget : Widget
 {
-    private readonly Plugin _plugin;
+    private IpcProvider IpcProvider { get; }
 
-    public IpcDebugWidget(Plugin plugin)
+    public IpcDebugWidget(IpcProvider ipcProvider)
     {
-        _plugin = plugin;
+        IpcProvider = ipcProvider;
     }
 
     public override void Draw()
     {
         if (ImGui.Button("SyncAllSettings"))
         {
-            _plugin.IpcProvider.SyncAllSettings();
+            IpcProvider.SyncAllSettings();
             DalamudApi.PluginLog.Warning($"IpcProvider.SyncAllSettings");
         }
     }

@@ -4,37 +4,44 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Utility.Raii;
 
+using MidiBard.Ipc;
 using MidiBard.Resources;
 
 namespace MidiBard;
 
-public sealed class InterfaceSettingsWidget : Widget
+internal sealed class InterfaceSettingsWidget : Widget
 {
-    private readonly Plugin _plugin;
+    private Configuration Config { get; }
+    private IpcProvider IpcProvider { get; }
+    private FileDialogService FileDialogService { get; }
+    private ServerBarProvider ServerBarProvider { get; }
 
-    public InterfaceSettingsWidget(Plugin plugin)
+    public InterfaceSettingsWidget(Configuration config, IpcProvider ipcProvider, FileDialogService fileDialogService, ServerBarProvider serverBarProvider)
     {
-        _plugin = plugin;
+        Config = config;
+        IpcProvider = ipcProvider;
+        FileDialogService = fileDialogService;
+        ServerBarProvider = serverBarProvider;
     }
 
     public override void Draw()
     {
-        var cfg = _plugin.Config;
+        var cfg = Config;
 
         using (ImUi.Card("Main Window", FontAwesomeIcon.WindowMaximize))
         {
             if (ImGui.Checkbox(Language.setting_interface_show_now_playing, ref cfg.showNowPlayingInfo))
-                _plugin.IpcProvider.SyncAllSettings();
+                IpcProvider.SyncAllSettings();
             ImUi.ToolTip(Language.setting_interface_show_now_playing);
 
             if (ImGui.Checkbox(Language.setting_interface_hide_player_info, ref cfg.hidePlayerInformationFromUi))
-                _plugin.IpcProvider.SyncAllSettings();
+                IpcProvider.SyncAllSettings();
             ImUi.ToolTip(Language.setting_interface_hide_player_info);
 
             if (ImGui.Checkbox(Language.setting_general_show_server_bar_icon, ref cfg.ShowServerBarIcon))
             {
-                _plugin.IpcProvider.SyncAllSettings();
-                _plugin.ServerBarProvider.Update();
+                IpcProvider.SyncAllSettings();
+                ServerBarProvider.Update();
             }
         }
 
@@ -44,31 +51,31 @@ public sealed class InterfaceSettingsWidget : Widget
         {
 
             if (ImGui.Checkbox(Language.setting_perf_track_selection, ref cfg.ShowTrackSelection))
-                _plugin.IpcProvider.SyncAllSettings();
+                IpcProvider.SyncAllSettings();
 
             if (ImGui.Checkbox(Language.setting_perf_auto_align_midi, ref cfg.UiShowAutoAlignMidi))
-                _plugin.IpcProvider.SyncAllSettings();
+                IpcProvider.SyncAllSettings();
 
             if (ImGui.Checkbox(Language.setting_perf_auto_adapt_notes, ref cfg.UiShowAdaptNotesOOR))
-                _plugin.IpcProvider.SyncAllSettings();
+                IpcProvider.SyncAllSettings();
 
             if (ImGui.Checkbox(Language.setting_perf_tone_mode, ref cfg.UiShowGuitarToneMode))
-                _plugin.IpcProvider.SyncAllSettings();
+                IpcProvider.SyncAllSettings();
 
             if (ImGui.Checkbox(Language.setting_perf_play_speed, ref cfg.UiShowPlaySpeed))
-                _plugin.IpcProvider.SyncAllSettings();
+                IpcProvider.SyncAllSettings();
 
             if (ImGui.Checkbox(Language.setting_perf_global_transpose, ref cfg.UiShowTransposeGlobal))
-                _plugin.IpcProvider.SyncAllSettings();
+                IpcProvider.SyncAllSettings();
 
             if (ImGui.Checkbox(Language.setting_perf_ads_links, ref cfg.UiShowAdsLinks))
-                _plugin.IpcProvider.SyncAllSettings();
+                IpcProvider.SyncAllSettings();
 
             if (ImGui.Checkbox(Language.setting_perf_ensemble_panel, ref cfg.UiShowEnsemblePanel))
-                _plugin.IpcProvider.SyncAllSettings();
+                IpcProvider.SyncAllSettings();
 
             if (ImGui.Checkbox(Language.setting_perf_ensemble_start_mode, ref cfg.PlayButtonShowEnsembleStart))
-                _plugin.IpcProvider.SyncAllSettings();
+                IpcProvider.SyncAllSettings();
         }
 
         ImGui.Spacing();
@@ -97,7 +104,7 @@ public sealed class InterfaceSettingsWidget : Widget
     private void DrawPinnedImportFolders()
     {
         using var card = ImUi.CollapsibleCard(Language.setting_interface_pinned_import_folders, FontAwesomeIcon.Thumbtack,
-            defaultOpen: false, badge: _plugin.Config.PinnedImportFolders.Count.ToString());
+            defaultOpen: false, badge: Config.PinnedImportFolders.Count.ToString());
         if (!card.Open) return;
 
         {
@@ -107,7 +114,7 @@ public sealed class InterfaceSettingsWidget : Widget
 
             ImGui.Spacing();
 
-            var cfg = _plugin.Config;
+            var cfg = Config;
 
             if (ImGui.BeginTable("##PinnedFoldersTable", 3,
                     ImGuiTableFlags.RowBg | ImGuiTableFlags.PadOuterX |
@@ -153,8 +160,8 @@ public sealed class InterfaceSettingsWidget : Widget
                                 if (offset != 0 && originalIndex + offset >= 0)
                                 {
                                     cfg.PinnedImportFolders.MoveItemToIndex(originalIndex, originalIndex + offset);
-                                    _plugin.IpcProvider.SyncAllSettings();
-                                    _plugin.FileDialogService.OverwriteCustomPinnedFolders(cfg.PinnedImportFolders);
+                                    IpcProvider.SyncAllSettings();
+                                    FileDialogService.OverwriteCustomPinnedFolders(cfg.PinnedImportFolders);
                                 }
                             }
                             ImGui.EndDragDropTarget();
@@ -171,7 +178,7 @@ public sealed class InterfaceSettingsWidget : Widget
                         if (ImGui.GetIO().KeyCtrl)
                         {
                             cfg.PinnedImportFolders.SafeRemoveAt(i);
-                            _plugin.FileDialogService.OverwriteCustomPinnedFolders(cfg.PinnedImportFolders);
+                            FileDialogService.OverwriteCustomPinnedFolders(cfg.PinnedImportFolders);
                         }
                     }
 
@@ -184,15 +191,15 @@ public sealed class InterfaceSettingsWidget : Widget
 
     private void AddPinnedFolderDialog()
     {
-        var cfg = _plugin.Config;
-        _plugin.FileDialogService.FileDialogManager.OpenFolderDialog(
+        var cfg = Config;
+        FileDialogService.FileDialogManager.OpenFolderDialog(
             "Select pinned folder",
             (result, filePath) =>
             {
                 if (!result) return;
                 cfg.PinnedImportFolders.Add(filePath);
-                _plugin.IpcProvider.SyncAllSettings();
-                _plugin.FileDialogService.OverwriteCustomPinnedFolders(cfg.PinnedImportFolders);
+                IpcProvider.SyncAllSettings();
+                FileDialogService.OverwriteCustomPinnedFolders(cfg.PinnedImportFolders);
             },
             cfg.lastOpenedFolderPath);
     }

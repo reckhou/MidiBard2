@@ -10,20 +10,20 @@ using MidiBard.Resources;
 
 namespace MidiBard;
 
-public sealed class DatabaseDebugWidget : Widget
+internal sealed class DatabaseDebugWidget : Widget
 {
     private int _playlistCount = 3;
     private int _songsPerPlaylist = 5;
     private string _statusMessage = string.Empty;
 
-    private readonly Plugin _plugin;
+    private WindowManager Windows { get; }
 
     private readonly DatabaseAccessor _database;
 
-    public DatabaseDebugWidget(Plugin plugin, DatabaseAccessor database)
+    public DatabaseDebugWidget(WindowManager windows, DatabaseAccessor database)
     {
         _database = database;
-        _plugin = plugin;
+        Windows = windows;
     }
 
     public override void Draw()
@@ -205,6 +205,6 @@ public sealed class DatabaseDebugWidget : Widget
 
     private void RefreshWindows()
     {
-        _plugin.RefreshOpenWindows();
+        Windows.RefreshSongWindows();
     }
 }

@@ -4,6 +4,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
+using Dalamud.Interface.Windowing;
 using Dalamud.Plugin;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -30,34 +31,9 @@ public sealed class Plugin : IAsyncDalamudPlugin
     public static string Name => "MidiBard 2";
     internal static readonly Version Version = typeof(Plugin).Assembly.GetName().Version;
 
-    internal Configuration Config { get; }
-    internal WindowManager Windows { get; private set; }
-    internal FileDialogService FileDialogService { get; private set; }
-    internal PluginCommandManager PluginCommandManager { get; private set; }
-    internal BardPlayDevice BardPlayDevice { get; private set; }
-    internal EnsembleManager EnsembleManager { get; private set; }
-    internal InputDeviceManager InputDeviceManager { get; private set; }
-    internal PerformanceEvents PerformanceEvents { get; private set; }
-    /// <summary>Transition: inject <see cref="Control.MidiControl.PlaybackSession"/> instead where the class is built.</summary>
-    internal PlaybackSession PlaybackSession => _playbackSession;
-    internal InstrumentSwitcher InstrumentSwitcher { get; private set; }
-    internal ChatWatcher ChatWatcher { get; private set; }
-    internal SongPlayer SongPlayer { get; private set; }
-    /// <summary>Transition: for PlaylistManager; inject <see cref="SongFlowCoordinator"/> elsewhere.</summary>
-    internal SongFlowCoordinator SongFlow => _songFlow;
-    internal LyricsPlayer LyricsPlayer { get; private set; }
-    internal MidiFileConfigManager MidiFileConfigManager { get; private set; }
-    internal RemotePlaybackLifecycle RemotePlaybackLifecycle { get; private set; }
-    /// <summary>Transition: for the remote control settings; inject <see cref="MidiBard.RemoteControl.RemoteControlHost"/> elsewhere.</summary>
-    internal RemoteControlHost RemoteControl { get; private set; }
-    internal SongRequestService SongRequests { get; private set; }
-    internal PerformanceSampleProbe PerformanceSampleProbe { get; private set; }
     internal static PartyWatcher PartyWatcher;
-    internal IpcProvider IpcProvider { get; private set; }
-    internal ServerBarProvider ServerBarProvider { get; private set; }
-    internal OnlineLibraryService OnlineLibrary { get; private set; }
 
-    internal PlaylistManager PlaylistManager { get; private set; }
+    private readonly Configuration _config;
 
     private readonly IDalamudPluginInterface _pluginInterface;
     private readonly ServiceProvider _services;
@@ -65,6 +41,12 @@ public sealed class Plugin : IAsyncDalamudPlugin
     private DatabaseAccessor? _database;
     private PlaybackSession? _playbackSession;
     private SongFlowCoordinator? _songFlow;
+    private RemotePlaybackLifecycle? _lifecycle;
+    private EnsembleManager? _ensembleManager;
+    private SongRequestService? _songRequests;
+    private IpcProvider? _ipcProvider;
+    private FileDialogService? _fileDialogService;
+    private WindowManager? _windows;
 
     /// <summary>
     /// Light setup only: loads the config and builds the service container without creating any service.
@@ -77,13 +59,13 @@ public sealed class Plugin : IAsyncDalamudPlugin
         ZuneCommonServices.Initialize(pluginInterface);
         Chat.PrintPrefix = "[MidiBard]";
         InstrumentHelper.Initialize();
-        Config = pluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
-        Config.Initialize(pluginInterface);
-        Config.Migrate();
+        _config = pluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
+        _config.Initialize(pluginInterface);
+        _config.Migrate();
 
         _services = new ServiceCollection()
             .AddDalamudServices(pluginInterface)
-            .AddMidiBard(this)
+            .AddMidiBard(_config)
             .BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
         _host = new PluginHost(_services);
     }
@@ -93,9 +75,9 @@ public sealed class Plugin : IAsyncDalamudPlugin
         // Disk and signature work stays off the framework thread
         await Task.Run(() =>
         {
-            if (Config.BackupOnInit)
+            if (_config.BackupOnInit)
             {
-                BackupService.TryCreateStartupBackup(Config);
+                BackupService.TryCreateStartupBackup(_config);
             }
 
             cancellationToken.ThrowIfCancellationRequested();
@@ -113,63 +95,65 @@ public sealed class Plugin : IAsyncDalamudPlugin
 
         await _host.StartAsync(cancellationToken);
 
-        OnLanguageChange(Config.UiLanguage ?? _pluginInterface.UiLanguage);
+        OnLanguageChange(_config.UiLanguage ?? _pluginInterface.UiLanguage);
         _pluginInterface.LanguageChanged += OnLanguageChange;
         _pluginInterface.UiBuilder.Draw += DrawUi;
         _pluginInterface.UiBuilder.OpenConfigUi += ToggleConfigUi;
         _pluginInterface.UiBuilder.OpenMainUi += ToggleMainUi;
 
-        if (Config.OpenOnStartup)
+        if (_config.OpenOnStartup)
         {
-            Windows.Open<MainWindow>(focus: false);
+            _windows!.Open<MainWindow>(focus: false);
         }
     }
 
     /// <summary>
-    /// Creates the services in the order their constructors expect: during the transition most of them
-    /// still read other services from this class (see <see cref="MidiBardServiceCollectionExtensions.AddMidiBard"/>).
+    /// Creates the services after the database opened, in a fixed order: some start hooks or subscribe to
+    /// game events in their constructors (see <see cref="MidiBardServiceCollectionExtensions.AddMidiBard"/>).
     /// </summary>
     private void CreateServices()
     {
         _playbackSession = Resolve<PlaybackSession>();
-        ThemeManager.Initialize(Config, [MidiBardTheme.Theme], MidiBardTheme.Id);
-        FileDialogService = Resolve<FileDialogService>();
-        Windows = Resolve<WindowManager>();
-        RegisterWindows();
-        _database!.Reopened += RefreshOpenWindows;
+        ThemeManager.Initialize(_config, [MidiBardTheme.Theme], MidiBardTheme.Id);
+        _fileDialogService = Resolve<FileDialogService>();
+        _windows = Resolve<WindowManager>();
+        _database!.Reopened += RefreshSongWindows;
 
-        IpcProvider = Resolve<IpcProvider>();
+        _ipcProvider = Resolve<IpcProvider>();
         // Listeners
         PartyWatcher = Resolve<PartyWatcher>();
-        InputDeviceManager = Resolve<InputDeviceManager>();
-        PerformanceEvents = Resolve<PerformanceEvents>();
+        Resolve<InputDeviceManager>();
+        Resolve<PerformanceEvents>();
         Resolve<PlaylistNavigator>();
-        PlaylistManager = Resolve<PlaylistManager>();
-        RemotePlaybackLifecycle = Resolve<RemotePlaybackLifecycle>();
+        Resolve<PlaylistManager>();
+        _lifecycle = Resolve<RemotePlaybackLifecycle>();
         Resolve<RemoteControlStatusTicker>();
-        SongRequests = Resolve<SongRequestService>();
-        RemotePlaybackLifecycle.Events.Published += SongRequests.OnPlaybackEvent;
-        InstrumentSwitcher = Resolve<InstrumentSwitcher>();
-        EnsembleManager = Resolve<EnsembleManager>();
-        EnsembleManager.EnsembleStarted += RemotePlaybackLifecycle.OnEnsembleStarted;
+        _songRequests = Resolve<SongRequestService>();
+        _lifecycle.Events.Published += _songRequests.OnPlaybackEvent;
+        Resolve<InstrumentSwitcher>();
+        _ensembleManager = Resolve<EnsembleManager>();
+        _ensembleManager.EnsembleStarted += _lifecycle.OnEnsembleStarted;
         Resolve<EnsembleController>();
-        BardPlayDevice = Resolve<BardPlayDevice>();
-        SongPlayer = Resolve<SongPlayer>();
+        Resolve<BardPlayDevice>();
+        Resolve<SongPlayer>();
         _songFlow = Resolve<SongFlowCoordinator>();
-        EnsembleManager.EnsembleEnded += OnEnsembleEnded;
+        _ensembleManager.EnsembleEnded += OnEnsembleEnded;
         Resolve<SongLoader>();
-        LyricsPlayer = Resolve<LyricsPlayer>();
-        MidiFileConfigManager = Resolve<MidiFileConfigManager>();
-        PerformanceSampleProbe = Resolve<PerformanceSampleProbe>();
+        Resolve<LyricsPlayer>();
+        Resolve<MidiFileConfigManager>();
+        Resolve<PerformanceSampleProbe>();
         // Lazy: no HTTP client until the browser or a chat download uses it
-        OnlineLibrary = Resolve<OnlineLibraryService>();
+        Resolve<OnlineLibraryService>();
         // load last
-        ServerBarProvider = Resolve<ServerBarProvider>();
+        Resolve<ServerBarProvider>();
         // After every service: the handlers and the chat commands apply messages to them
-        IpcProvider.RegisterHandlers(_services.GetServices<IIpcHandler>());
-        ChatWatcher = Resolve<ChatWatcher>();
-        PluginCommandManager = Resolve<PluginCommandManager>();
-        RemoteControl = Resolve<RemoteControlHost>();
+        _ipcProvider.RegisterHandlers(_services.GetServices<IIpcHandler>());
+        Resolve<ChatWatcher>();
+        Resolve<PluginCommandManager>();
+        Resolve<RemoteControlHost>();
+
+        // Last: windows take services by constructor, and the eager ones are created here
+        RegisterWindows();
 
         //GuitarTonePatch.InitAndApply();
     }
@@ -179,52 +163,48 @@ public sealed class Plugin : IAsyncDalamudPlugin
     private void OnEnsembleEnded() => _ = _songFlow?.OnEnsembleEnded();
 
     /// <summary>
-    /// Windows are created on first use; register the ones other windows depend on before the eager ones.
+    /// Windows are created on first use, with their services from the container; the window manager owns them.
+    /// MidiBardServiceCollectionTests checks that every constructor parameter is a registered service.
     /// </summary>
     private void RegisterWindows()
     {
-        Windows.Register(() => new SettingsWindow(this));
-        Windows.Register(() => new PianoRollWindow(this, _playbackSession, Resolve<PlaylistNavigator>()));
-        Windows.Register(() => new EnsembleWindow(this, _playbackSession, Resolve<EnsembleController>(), Resolve<SongFlowCoordinator>()));
-        Windows.Register(() => new LyricsEditorWindow(this, _database, _playbackSession));
-        Windows.Register(() => new PlaylistWindow(this, _database, _playbackSession, Resolve<EnsembleController>(), Resolve<PlaylistNavigator>()));
-        Windows.Register(() => new SongsWindow(this, _database));
-        Windows.Register(() => new TagsWindow(this, _database));
-        Windows.Register(() => new PlaylistSongEditWindow(this, _database));
-        Windows.Register(() => new SongEditWindow(this, _database));
-        Windows.Register(() => new ExtractionRulesWindow(this));
-        Windows.Register(() => new TrackAssignmentRulesWindow(this));
-        Windows.Register(() => new BardMusicLibraryWindow(this));
-        Windows.Register(() => new ExportWindow(this, _database));
-        Windows.Register(() => new BackupWindow(this, _database));
-        Windows.Register(() => new BulkReplaceWindow(this, _database));
-        Windows.Register(() => new DebugWindow(this, _database));
-        Windows.Register(() => new InstrumentCompensationWindow(this, _playbackSession, Resolve<EnsembleTiming>()));
-        Windows.Register(() => new MidiEditorWindow(this, _database, Resolve<EnsembleTiming>()));
+        RegisterWindow<SettingsWindow>();
+        RegisterWindow<PianoRollWindow>();
+        RegisterWindow<EnsembleWindow>();
+        RegisterWindow<LyricsEditorWindow>();
+        RegisterWindow<PlaylistWindow>();
+        RegisterWindow<SongsWindow>();
+        RegisterWindow<TagsWindow>();
+        RegisterWindow<PlaylistSongEditWindow>();
+        RegisterWindow<SongEditWindow>();
+        RegisterWindow<ExtractionRulesWindow>();
+        RegisterWindow<TrackAssignmentRulesWindow>();
+        RegisterWindow<BardMusicLibraryWindow>();
+        RegisterWindow<ExportWindow>();
+        RegisterWindow<BackupWindow>();
+        RegisterWindow<BulkReplaceWindow>();
+        RegisterWindow<DebugWindow>();
+        RegisterWindow<InstrumentCompensationWindow>();
+        RegisterWindow<MidiEditorWindow>();
 
         // eager: the main window embeds the ensemble panel and is opened on startup
-        Windows.Register(() => new MainWindow(
-            this, _database, Resolve<TransitionWaits>(), _playbackSession, Resolve<EnsembleTiming>(), Resolve<PlaylistNavigator>(), Resolve<SongFlowCoordinator>()), eager: true);
+        RegisterWindow<MainWindow>(eager: true);
     }
+
+    private void RegisterWindow<T>(bool eager = false) where T : Window =>
+        _windows!.Register(() => ActivatorUtilities.CreateInstance<T>(_services), eager);
 
     private void DrawUi()
     {
-        FileDialogService.Draw();
-        Windows.Draw();
+        _fileDialogService?.Draw();
+        _windows?.Draw();
     }
 
-    private void ToggleMainUi() => Windows.Toggle<MainWindow>();
+    private void ToggleMainUi() => _windows?.Toggle<MainWindow>();
 
-    private void ToggleConfigUi() => Windows.Toggle<SettingsWindow>();
+    private void ToggleConfigUi() => _windows?.Toggle<SettingsWindow>();
 
-    /// <summary>Reloads the data of the open song/playlist windows (e.g. after the database was reopened).</summary>
-    internal void RefreshOpenWindows()
-    {
-        if (Windows.IsOpen<SongsWindow>()) _ = Windows.Get<SongsWindow>().LoadSongsAsync();
-        if (Windows.IsOpen<PlaylistWindow>()) _ = Windows.Get<PlaylistWindow>().LoadPlaylistsAsync();
-    }
-
-    internal void SaveConfig() => Config.SaveInBackground();
+    private void RefreshSongWindows() => _windows?.RefreshSongWindows();
 
     public static void OnLanguageChange(string langCode)
     {
@@ -265,15 +245,15 @@ public sealed class Plugin : IAsyncDalamudPlugin
         await _host.StopAsync();
         ChatLinks.RemoveAll();
 
-        IpcProvider?.Dispose();
-        if (EnsembleManager != null && RemotePlaybackLifecycle != null)
+        _ipcProvider?.Dispose();
+        if (_ensembleManager != null && _lifecycle != null)
         {
-            EnsembleManager.EnsembleStarted -= RemotePlaybackLifecycle.OnEnsembleStarted;
-            EnsembleManager.EnsembleEnded -= OnEnsembleEnded;
+            _ensembleManager.EnsembleStarted -= _lifecycle.OnEnsembleStarted;
+            _ensembleManager.EnsembleEnded -= OnEnsembleEnded;
         }
-        if (RemotePlaybackLifecycle != null && SongRequests != null)
+        if (_lifecycle != null && _songRequests != null)
         {
-            RemotePlaybackLifecycle.Events.Published -= SongRequests.OnPlaybackEvent;
+            _lifecycle.Events.Published -= _songRequests.OnPlaybackEvent;
         }
 
         // Disposes every service it created, in reverse order of creation
@@ -289,12 +269,12 @@ public sealed class Plugin : IAsyncDalamudPlugin
         // GuitarTonePatch.Dispose();
         DryWetMidiNativeResolver.Unregister();
 
-        SaveConfig();
+        _config.SaveInBackground();
 
         FreeUnmanagedResources();
         if (_database != null)
         {
-            _database.Reopened -= RefreshOpenWindows;
+            _database.Reopened -= RefreshSongWindows;
             _database.Close();
         }
         GC.SuppressFinalize(this);

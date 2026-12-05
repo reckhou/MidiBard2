@@ -5,13 +5,15 @@ using MidiBard.Resources;
 
 namespace MidiBard;
 
-public class ExampleWindow : ThemedWindow
+// Template. Register it in Plugin.RegisterWindows (RegisterWindow<ExampleWindow>()) and take only the
+// services the window needs through the constructor; the container supplies them.
+internal sealed class ExampleWindow : ThemedWindow
 {
-    private Plugin Plugin { get; }
+    private readonly Configuration _config;
 
-    public ExampleWindow(Plugin plugin) : base($"{Plugin.Name} {Language.window_settings}###ExampleWindow")
+    public ExampleWindow(Configuration config) : base($"{Plugin.Name} {Language.window_settings}###ExampleWindow")
     {
-        Plugin = plugin;
+        _config = config;
 
         Size = ImGuiHelpers.ScaledVector2(400, 300);
         SizeCondition = ImGuiCond.FirstUseEver;

@@ -18,7 +18,8 @@ namespace MidiBard;
 /// </summary>
 public class SongImportHelper
 {
-    private readonly Plugin _plugin;
+    private readonly Configuration _config;
+    private readonly FileDialogService _fileDialogService;
 
     // Progress tracking
     private bool _isDialogPending;
@@ -35,10 +36,11 @@ public class SongImportHelper
 
     private readonly DatabaseAccessor _database;
 
-    public SongImportHelper(Plugin plugin, DatabaseAccessor database)
+    public SongImportHelper(Configuration config, FileDialogService fileDialogService, DatabaseAccessor database)
     {
         _database = database;
-        _plugin = plugin;
+        _config = config;
+        _fileDialogService = fileDialogService;
     }
 
     /// <summary>
@@ -134,7 +136,7 @@ public class SongImportHelper
         var existingSong = await songRepository.GetByFilePathAsync(filePath);
         if (existingSong == null) return false;
 
-        if (_plugin.Config.UseSyncByFileId && existingSong.SyncId == null)
+        if (_config.UseSyncByFileId && existingSong.SyncId == null)
             await EnsureSyncIdFastPathAsync(existingSong, filePath, songRepository, songService);
 
         CurrentCount++;
@@ -274,7 +276,7 @@ public class SongImportHelper
         // When UseSyncByFileId is active and the file already carries an [ID] in its name,
         // attempt to resolve the existing DB record by SyncId BEFORE creating a new one.
         // This handles the case where a file was renamed/moved but kept its [ID].
-        if (_plugin.Config.UseSyncByFileId)
+        if (_config.UseSyncByFileId)
         {
             var embeddedId = SongFileOperationHelper.ExtractSyncId(rawFilename);
             if (embeddedId.HasValue)
@@ -285,7 +287,7 @@ public class SongImportHelper
         }
 
         // Apply extraction rules to derive metadata from the clean filename
-        var metadata = SongMetadataExtractor.Extract(filename, _plugin.Config.ExtractionRules);
+        var metadata = SongMetadataExtractor.Extract(filename, _config.ExtractionRules);
         var duration = await midiFileService.CalculateDurationFromFileAsync(filePath);
 
         var song = await songService.GetOrCreateFromFileAsync(
@@ -306,7 +308,7 @@ public class SongImportHelper
         await ApplyExtraMetadataAsync(song, metadata, songService);
 
         // Assign SyncId if the feature is active and not yet assigned
-        if (_plugin.Config.UseSyncByFileId && song.SyncId == null)
+        if (_config.UseSyncByFileId && song.SyncId == null)
             await ApplySyncIdAsync(song, filename, songRepository, songService);
 
         CurrentCount++;
@@ -334,7 +336,7 @@ public class SongImportHelper
         owner.Duration = await midiFileService.CalculateDurationFromFileAsync(filePath);
 
         // Re-extract optional metadata from the new (clean) filename
-        var meta = SongMetadataExtractor.Extract(cleanFilename, _plugin.Config.ExtractionRules);
+        var meta = SongMetadataExtractor.Extract(cleanFilename, _config.ExtractionRules);
         if (meta.SongName != null) owner.Name = meta.SongName;
         if (meta.Artist != null) owner.Artist = meta.Artist;
         if (meta.ReleaseYear.HasValue) owner.ReleaseYear = meta.ReleaseYear.Value;
@@ -564,18 +566,17 @@ public class SongImportHelper
     /// Handles both Win32 and ImGui dialog backends automatically.
     /// </summary>
     public async Task ShowAndImportFilesAsync(
-        Plugin plugin,
         Func<string, TimeSpan, Task>? onSongImported = null)
     {
-        CheckAndUpdateLastOpenedFolder(plugin.Config);
+        CheckAndUpdateLastOpenedFolder(_config);
 
-        if (plugin.Config.useLegacyFileDialog)
+        if (_config.useLegacyFileDialog)
         {
-            await ShowAndImportFilesWin32Async(plugin, onSongImported);
+            await ShowAndImportFilesWin32Async(onSongImported);
         }
         else
         {
-            await ShowAndImportFilesImGuiAsync(plugin, onSongImported);
+            await ShowAndImportFilesImGuiAsync(onSongImported);
         }
     }
 
@@ -584,23 +585,21 @@ public class SongImportHelper
     /// Handles both Win32 and ImGui dialog backends automatically.
     /// </summary>
     public async Task ShowAndImportFolderAsync(
-        Plugin plugin,
         Func<string, TimeSpan, Task>? onSongImported = null)
     {
-        CheckAndUpdateLastOpenedFolder(plugin.Config);
+        CheckAndUpdateLastOpenedFolder(_config);
 
-        if (plugin.Config.useLegacyFileDialog)
+        if (_config.useLegacyFileDialog)
         {
-            await ShowAndImportFolderWin32Async(plugin, onSongImported);
+            await ShowAndImportFolderWin32Async(onSongImported);
         }
         else
         {
-            await ShowAndImportFolderImGuiAsync(plugin, onSongImported);
+            await ShowAndImportFolderImGuiAsync(onSongImported);
         }
     }
 
     private async Task ShowAndImportFilesWin32Async(
-        Plugin plugin,
         Func<string, TimeSpan, Task>? onSongImported)
     {
         var tcs = new TaskCompletionSource<bool>();
@@ -610,25 +609,24 @@ public class SongImportHelper
             if (result == true && filePaths is { Length: > 0 })
             {
                 StartImport(filePaths, onSongImported ?? EmptySongCallback);
-                plugin.Config.lastOpenedFolderPath = Path.GetDirectoryName(filePaths[0]) ?? plugin.Config.lastOpenedFolderPath;
+                _config.lastOpenedFolderPath = Path.GetDirectoryName(filePaths[0]) ?? _config.lastOpenedFolderPath;
                 tcs.TrySetResult(true);
             }
             else
             {
                 tcs.TrySetResult(false);
             }
-        }, plugin.Config.lastOpenedFolderPath, multiselect: true, filter: MidiFileService.NativeDialogFilter);
+        }, _config.lastOpenedFolderPath, multiselect: true, filter: MidiFileService.NativeDialogFilter);
 
         await tcs.Task;
     }
 
     private async Task ShowAndImportFilesImGuiAsync(
-        Plugin plugin,
         Func<string, TimeSpan, Task>? onSongImported)
     {
         var tcs = new TaskCompletionSource<bool>();
 
-        plugin.FileDialogService.FileDialogManager.OpenFileDialog(
+        _fileDialogService.FileDialogManager.OpenFileDialog(
             "Open MIDI Files",
             ".mid,.midi",
             (result, filePaths) =>
@@ -636,7 +634,7 @@ public class SongImportHelper
                 if (result == true && filePaths.Count > 0)
                 {
                     StartImport(filePaths, onSongImported ?? EmptySongCallback);
-                    plugin.Config.lastOpenedFolderPath = Path.GetDirectoryName(filePaths[0]) ?? plugin.Config.lastOpenedFolderPath;
+                    _config.lastOpenedFolderPath = Path.GetDirectoryName(filePaths[0]) ?? _config.lastOpenedFolderPath;
                     tcs.TrySetResult(true);
                 }
                 else
@@ -645,13 +643,12 @@ public class SongImportHelper
                 }
             },
             0,
-            plugin.Config.lastOpenedFolderPath);
+            _config.lastOpenedFolderPath);
 
         await tcs.Task;
     }
 
     private async Task ShowAndImportFolderWin32Async(
-        Plugin plugin,
         Func<string, TimeSpan, Task>? onSongImported)
     {
         var tcs = new TaskCompletionSource<bool>();
@@ -662,25 +659,24 @@ public class SongImportHelper
             {
                 var files = EnumerateMidiFiles(folderPath);
                 StartImport(files, onSongImported ?? EmptySongCallback);
-                plugin.Config.lastOpenedFolderPath = Directory.GetParent(folderPath)?.FullName ?? folderPath;
+                _config.lastOpenedFolderPath = Directory.GetParent(folderPath)?.FullName ?? folderPath;
                 tcs.TrySetResult(true);
             }
             else
             {
                 tcs.TrySetResult(false);
             }
-        }, plugin.Config.lastOpenedFolderPath);
+        }, _config.lastOpenedFolderPath);
 
         await tcs.Task;
     }
 
     private async Task ShowAndImportFolderImGuiAsync(
-        Plugin plugin,
         Func<string, TimeSpan, Task>? onSongImported)
     {
         var tcs = new TaskCompletionSource<bool>();
 
-        plugin.FileDialogService.FileDialogManager.OpenFolderDialog(
+        _fileDialogService.FileDialogManager.OpenFolderDialog(
             "Open folder",
             (result, folderPath) =>
             {
@@ -688,7 +684,7 @@ public class SongImportHelper
                 {
                     var files = EnumerateMidiFiles(folderPath);
                     StartImport(files, onSongImported ?? EmptySongCallback);
-                    plugin.Config.lastOpenedFolderPath = Directory.GetParent(folderPath)?.FullName ?? folderPath;
+                    _config.lastOpenedFolderPath = Directory.GetParent(folderPath)?.FullName ?? folderPath;
                     tcs.TrySetResult(true);
                 }
                 else
@@ -696,7 +692,7 @@ public class SongImportHelper
                     tcs.TrySetResult(false);
                 }
             },
-            plugin.Config.lastOpenedFolderPath);
+            _config.lastOpenedFolderPath);
 
         await tcs.Task;
     }
@@ -733,17 +729,17 @@ public class SongImportHelper
     /// Opens a file dialog and returns selected MIDI file paths (without importing).
     /// Useful for callers with custom import logic.
     /// </summary>
-    public async Task<IEnumerable<string>?> GetMidiFilesFromFileDialogAsync(Plugin plugin)
+    public async Task<IEnumerable<string>?> GetMidiFilesFromFileDialogAsync()
     {
         _isDialogPending = true;
         try
         {
-            CheckAndUpdateLastOpenedFolder(plugin.Config);
+            CheckAndUpdateLastOpenedFolder(_config);
 
-            if (plugin.Config.useLegacyFileDialog)
-                return await GetMidiFilesFromFileDialogWin32Async(plugin);
+            if (_config.useLegacyFileDialog)
+                return await GetMidiFilesFromFileDialogWin32Async();
 
-            return await GetMidiFilesFromFileDialogImGuiAsync(plugin);
+            return await GetMidiFilesFromFileDialogImGuiAsync();
         }
         finally
         {
@@ -755,17 +751,17 @@ public class SongImportHelper
     /// Opens a folder dialog and returns MIDI file paths from selected folder (without importing).
     /// Useful for callers with custom import logic.
     /// </summary>
-    public async Task<IEnumerable<string>?> GetMidiFilesFromFolderDialogAsync(Plugin plugin)
+    public async Task<IEnumerable<string>?> GetMidiFilesFromFolderDialogAsync()
     {
         _isDialogPending = true;
         try
         {
-            CheckAndUpdateLastOpenedFolder(plugin.Config);
+            CheckAndUpdateLastOpenedFolder(_config);
 
-            if (plugin.Config.useLegacyFileDialog)
-                return await GetMidiFilesFromFolderDialogWin32Async(plugin);
+            if (_config.useLegacyFileDialog)
+                return await GetMidiFilesFromFolderDialogWin32Async();
 
-            return await GetMidiFilesFromFolderDialogImGuiAsync(plugin);
+            return await GetMidiFilesFromFolderDialogImGuiAsync();
         }
         finally
         {
@@ -773,7 +769,7 @@ public class SongImportHelper
         }
     }
 
-    private async Task<IEnumerable<string>?> GetMidiFilesFromFileDialogWin32Async(Plugin plugin)
+    private async Task<IEnumerable<string>?> GetMidiFilesFromFileDialogWin32Async()
     {
         var tcs = new TaskCompletionSource<IEnumerable<string>?>();
 
@@ -781,30 +777,30 @@ public class SongImportHelper
         {
             if (result == true && filePaths is { Length: > 0 })
             {
-                plugin.Config.lastOpenedFolderPath = Path.GetDirectoryName(filePaths[0]) ?? plugin.Config.lastOpenedFolderPath;
+                _config.lastOpenedFolderPath = Path.GetDirectoryName(filePaths[0]) ?? _config.lastOpenedFolderPath;
                 tcs.TrySetResult(filePaths);
             }
             else
             {
                 tcs.TrySetResult(null);
             }
-        }, plugin.Config.lastOpenedFolderPath, multiselect: true, filter: MidiFileService.NativeDialogFilter);
+        }, _config.lastOpenedFolderPath, multiselect: true, filter: MidiFileService.NativeDialogFilter);
 
         return await tcs.Task;
     }
 
-    private async Task<IEnumerable<string>?> GetMidiFilesFromFileDialogImGuiAsync(Plugin plugin)
+    private async Task<IEnumerable<string>?> GetMidiFilesFromFileDialogImGuiAsync()
     {
         var tcs = new TaskCompletionSource<IEnumerable<string>?>();
 
-        plugin.FileDialogService.FileDialogManager.OpenFileDialog(
+        _fileDialogService.FileDialogManager.OpenFileDialog(
             "Open MIDI Files",
             ".mid,.midi",
             (result, filePaths) =>
             {
                 if (result == true && filePaths.Count > 0)
                 {
-                    plugin.Config.lastOpenedFolderPath = Path.GetDirectoryName(filePaths[0]) ?? plugin.Config.lastOpenedFolderPath;
+                    _config.lastOpenedFolderPath = Path.GetDirectoryName(filePaths[0]) ?? _config.lastOpenedFolderPath;
                     tcs.TrySetResult(filePaths);
                 }
                 else
@@ -813,12 +809,12 @@ public class SongImportHelper
                 }
             },
             0,
-            plugin.Config.lastOpenedFolderPath);
+            _config.lastOpenedFolderPath);
 
         return await tcs.Task;
     }
 
-    private async Task<IEnumerable<string>?> GetMidiFilesFromFolderDialogWin32Async(Plugin plugin)
+    private async Task<IEnumerable<string>?> GetMidiFilesFromFolderDialogWin32Async()
     {
         var tcs = new TaskCompletionSource<IEnumerable<string>?>();
 
@@ -827,30 +823,30 @@ public class SongImportHelper
             if (result == true && !string.IsNullOrWhiteSpace(folderPath) && Directory.Exists(folderPath))
             {
                 var files = EnumerateMidiFiles(folderPath);
-                plugin.Config.lastOpenedFolderPath = Directory.GetParent(folderPath)?.FullName ?? folderPath;
+                _config.lastOpenedFolderPath = Directory.GetParent(folderPath)?.FullName ?? folderPath;
                 tcs.TrySetResult(files);
             }
             else
             {
                 tcs.TrySetResult(null);
             }
-        }, plugin.Config.lastOpenedFolderPath);
+        }, _config.lastOpenedFolderPath);
 
         return await tcs.Task;
     }
 
-    private async Task<IEnumerable<string>?> GetMidiFilesFromFolderDialogImGuiAsync(Plugin plugin)
+    private async Task<IEnumerable<string>?> GetMidiFilesFromFolderDialogImGuiAsync()
     {
         var tcs = new TaskCompletionSource<IEnumerable<string>?>();
 
-        plugin.FileDialogService.FileDialogManager.OpenFolderDialog(
+        _fileDialogService.FileDialogManager.OpenFolderDialog(
             "Open folder",
             (result, folderPath) =>
             {
                 if (result == true && Directory.Exists(folderPath))
                 {
                     var files = EnumerateMidiFiles(folderPath);
-                    plugin.Config.lastOpenedFolderPath = Directory.GetParent(folderPath)?.FullName ?? folderPath;
+                    _config.lastOpenedFolderPath = Directory.GetParent(folderPath)?.FullName ?? folderPath;
                     tcs.TrySetResult(files);
                 }
                 else
@@ -858,7 +854,7 @@ public class SongImportHelper
                     tcs.TrySetResult(null);
                 }
             },
-            plugin.Config.lastOpenedFolderPath);
+            _config.lastOpenedFolderPath);
 
         return await tcs.Task;
     }
@@ -868,23 +864,23 @@ public class SongImportHelper
     /// Useful for changing the file path of an existing song.
     /// </summary>
     /// <param name="initialDirectory">Directory to open the dialog in. Defaults to lastOpenedFolderPath.</param>
-    public async Task<string?> GetMidiFilePathAsync(Plugin plugin, string? initialDirectory = null)
+    public async Task<string?> GetMidiFilePathAsync(string? initialDirectory = null)
     {
-        var startDir = initialDirectory ?? plugin.Config.lastOpenedFolderPath;
+        var startDir = initialDirectory ?? _config.lastOpenedFolderPath;
         if (!Directory.Exists(startDir))
             startDir = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
 
-        if (plugin.Config.useLegacyFileDialog)
+        if (_config.useLegacyFileDialog)
         {
-            return await GetMidiFilePathWin32Async(plugin, startDir);
+            return await GetMidiFilePathWin32Async(startDir);
         }
         else
         {
-            return await GetMidiFilePathImGuiAsync(plugin, startDir);
+            return await GetMidiFilePathImGuiAsync(startDir);
         }
     }
 
-    private async Task<string?> GetMidiFilePathWin32Async(Plugin plugin, string startDir)
+    private async Task<string?> GetMidiFilePathWin32Async(string startDir)
     {
         var tcs = new TaskCompletionSource<string?>();
 
@@ -892,7 +888,7 @@ public class SongImportHelper
         {
             if (result == true && filePaths is { Length: > 0 })
             {
-                plugin.Config.lastOpenedFolderPath = Path.GetDirectoryName(filePaths[0]) ?? plugin.Config.lastOpenedFolderPath;
+                _config.lastOpenedFolderPath = Path.GetDirectoryName(filePaths[0]) ?? _config.lastOpenedFolderPath;
                 tcs.TrySetResult(filePaths[0]);
             }
             else
@@ -904,18 +900,18 @@ public class SongImportHelper
         return await tcs.Task;
     }
 
-    private async Task<string?> GetMidiFilePathImGuiAsync(Plugin plugin, string startDir)
+    private async Task<string?> GetMidiFilePathImGuiAsync(string startDir)
     {
         var tcs = new TaskCompletionSource<string?>();
 
-        plugin.FileDialogService.FileDialogManager.OpenFileDialog(
+        _fileDialogService.FileDialogManager.OpenFileDialog(
             "Open MIDI File",
             ".mid,.midi",
             (result, filePaths) =>
             {
                 if (result == true && filePaths.Count > 0)
                 {
-                    plugin.Config.lastOpenedFolderPath = Path.GetDirectoryName(filePaths[0]) ?? plugin.Config.lastOpenedFolderPath;
+                    _config.lastOpenedFolderPath = Path.GetDirectoryName(filePaths[0]) ?? _config.lastOpenedFolderPath;
                     tcs.TrySetResult(filePaths[0]);
                 }
                 else
@@ -933,23 +929,23 @@ public class SongImportHelper
     /// Opens a file dialog to select a legacy .mpl playlist file.
     /// Respects the useLegacyFileDialog setting.
     /// </summary>
-    public async Task<string?> GetMplFilePathAsync(Plugin plugin)
+    public async Task<string?> GetMplFilePathAsync()
     {
-        CheckAndUpdateLastOpenedFolder(plugin.Config);
+        CheckAndUpdateLastOpenedFolder(_config);
 
-        if (plugin.Config.useLegacyFileDialog)
+        if (_config.useLegacyFileDialog)
         {
             var tcs = new TaskCompletionSource<string?>();
             ZuneCommon.Ui.NativeFileDialogs.OpenFile((result, path, _) =>
             {
                 tcs.TrySetResult(result == true ? path : null);
-            }, plugin.Config.lastOpenedFolderPath, multiselect: false, filter: "Midibard playlist (*.mpl)|*.mpl");
+            }, _config.lastOpenedFolderPath, multiselect: false, filter: "Midibard playlist (*.mpl)|*.mpl");
             return await tcs.Task;
         }
         else
         {
             var tcs = new TaskCompletionSource<string?>();
-            plugin.FileDialogService.FileDialogManager.OpenFileDialog(
+            _fileDialogService.FileDialogManager.OpenFileDialog(
                 "Open Playlist File",
                 ".mpl",
                 (result, filePaths) =>
@@ -957,7 +953,7 @@ public class SongImportHelper
                     tcs.TrySetResult(result == true && filePaths.Count > 0 ? filePaths[0] : null);
                 },
                 0,
-                plugin.Config.lastOpenedFolderPath);
+                _config.lastOpenedFolderPath);
             return await tcs.Task;
         }
     }

@@ -12,7 +12,7 @@ using Dalamud.Interface.Utility.Raii;
 
 namespace MidiBard;
 
-public partial class MainWindow
+internal partial class MainWindow
 {
     readonly uint[] toneColors =
     [
@@ -30,14 +30,14 @@ public partial class MainWindow
 
     private void DrawTrackSelection()
     {
-        if (!Plugin.Config.ShowTrackSelection) return;
+        if (!Config.ShowTrackSelection) return;
 
         if (_session.Current?.TrackInfos?.Any() ?? false)
         {
             if (ImGui.BeginChild("TrackTrunkSelection",
                     new Vector2(
                         ImUi.GetWindowContentRegionWidth() - 1,
-                        Math.Min(_session.Current.TrackInfos.Length, (float)Plugin.Config.TrackSelectionMaxVisibleRows + 0.5f) * ImGui.GetFrameHeightWithSpacing() - ImGui.GetStyle().ItemSpacing.Y),
+                        Math.Min(_session.Current.TrackInfos.Length, (float)Config.TrackSelectionMaxVisibleRows + 0.5f) * ImGui.GetFrameHeightWithSpacing() - ImGui.GetStyle().ItemSpacing.Y),
                     false, ImGuiWindowFlags.NoDecoration))
             {
                 DrawTrackSelectionList();
@@ -55,14 +55,14 @@ public partial class MainWindow
         ImGui.PushStyleVar(ImGuiStyleVar.ItemSpacing, new Vector2(2 * ImGuiHelpers.GlobalScale, ImGui.GetStyle().ItemSpacing.Y));
         ImGui.PushStyleVar(ImGuiStyleVar.ButtonTextAlign, new Vector2(0.6f, 0));
 
-        if (PerformanceState.PlayingGuitar && Plugin.Config.GuitarToneMode == GuitarToneMode.OverrideByTrack)
+        if (PerformanceState.PlayingGuitar && Config.GuitarToneMode == GuitarToneMode.OverrideByTrack)
         {
             ImGui.Columns(2);
             ImGui.SetColumnWidth(0, ImUi.GetWindowContentRegionWidth() - 6 * (2 * ImGuiHelpers.GlobalScale) - 5 * (ImGui.GetFrameHeight() * 0.8f));
         }
 
-        bool soloing = Plugin.Config.SoloedTrack is not null;
-        int? soloingTrack = Plugin.Config.SoloedTrack;
+        bool soloing = Config.SoloedTrack is not null;
+        int? soloingTrack = Config.SoloedTrack;
 
         for (int i = 0; i < _session.Current.TrackInfos.Length; i++)
         {
@@ -79,27 +79,27 @@ public partial class MainWindow
         try
         {
             ImGui.SetCursorPosX(0);
-            var isEnabled = Plugin.Config.TrackStatus[i].Enabled;
+            var isEnabled = Config.TrackStatus[i].Enabled;
             var isSolo = soloingTrack == i;
             var textColor = isEnabled ? ImGui.GetStyle().Colors[(int)ImGuiCol.Text] : ImGui.GetStyle().Colors[(int)ImGuiCol.TextDisabled];
             var checkmarkColor = isEnabled ? ImGui.GetStyle().Colors[(int)ImGuiCol.CheckMark] : ImGui.GetStyle().Colors[(int)ImGuiCol.TextDisabled];
-            if (soloing) textColor = isSolo ? Plugin.Config.themeColor : ImGui.GetStyle().Colors[(int)ImGuiCol.TextDisabled];
+            if (soloing) textColor = isSolo ? Config.themeColor : ImGui.GetStyle().Colors[(int)ImGuiCol.TextDisabled];
 
             using (
                 ImRaii.PushColor(ImGuiCol.Text, textColor)
                 .Push(ImGuiCol.CheckMark, checkmarkColor))
             {
-                if (ImGui.Checkbox("##trackCheckbox", ref Plugin.Config.TrackStatus[i].Enabled))
+                if (ImGui.Checkbox("##trackCheckbox", ref Config.TrackStatus[i].Enabled))
                     JudgeSwitchInstrument();
 
                 ImGui.SameLine();
                 ImGui.Dummy(Vector2.Zero);
                 ImGui.SameLine();
                 ImGui.SetNextItemWidth(ImGui.GetFrameHeightWithSpacing() * 3);
-                ImGui.InputInt($"##TransposeByTrack", ref Plugin.Config.TrackStatus[i].Transpose, 12);
+                ImGui.InputInt($"##TransposeByTrack", ref Config.TrackStatus[i].Transpose, 12);
                 if (ImGui.IsItemClicked(ImGuiMouseButton.Right))
                 {
-                    Plugin.Config.TrackStatus[i].Transpose = 0;
+                    Config.TrackStatus[i].Transpose = 0;
                 }
 
                 ImGui.SameLine();
@@ -109,7 +109,7 @@ public partial class MainWindow
 
                 if (ImGui.IsItemClicked())
                 {
-                    Plugin.Config.TrackStatus[i].Enabled ^= true;
+                    Config.TrackStatus[i].Enabled ^= true;
                     JudgeSwitchInstrument();
                 }
 
@@ -120,13 +120,13 @@ public partial class MainWindow
 
                 ImUi.ToolTip(_session.Current.TrackInfos[i].ToLongString() + "\n\n" + Language.window_track_selection);
 
-                if (PerformanceState.PlayingGuitar && Plugin.Config.GuitarToneMode == GuitarToneMode.OverrideByTrack)
+                if (PerformanceState.PlayingGuitar && Config.GuitarToneMode == GuitarToneMode.OverrideByTrack)
                 {
                     ImGui.NextColumn();
                     for (int toneId = 0; toneId < 5; toneId++)
                     {
                         if (toneId != 0) ImGui.SameLine();
-                        DrawToneSelectButton(toneId, ref Plugin.Config.TrackStatus[i].Tone);
+                        DrawToneSelectButton(toneId, ref Config.TrackStatus[i].Tone);
                     }
                     ImGui.NextColumn();
                 }
@@ -142,17 +142,17 @@ public partial class MainWindow
 
     private void HandleSoloTrackClick(int index, bool wasSolo)
     {
-        Plugin.Config.SoloedTrack = wasSolo ? null : index;
+        Config.SoloedTrack = wasSolo ? null : index;
 
         if (!wasSolo)
             Chat.SendMessage("/echo [MidiBard] Track SOLO mode activated <se.9>");
 
-        if (Plugin.Config.bmpTrackNames && !_session.IsRunning &&
-            Plugin.Config.SoloedTrack is int solo &&
-            Plugin.Config.TrackStatus[solo].Enabled &&
-            _session.Current.TrackInfos[solo].InstrumentIdFromTrackName((ushort)Plugin.Config.DefaultInstrumentId, Plugin.Config.ForceDefaultInstrument) is uint inst)
+        if (Config.bmpTrackNames && !_session.IsRunning &&
+            Config.SoloedTrack is int solo &&
+            Config.TrackStatus[solo].Enabled &&
+            _session.Current.TrackInfos[solo].InstrumentIdFromTrackName((ushort)Config.DefaultInstrumentId, Config.ForceDefaultInstrument) is uint inst)
         {
-            Plugin.InstrumentSwitcher.SwitchToAsync(inst);
+            InstrumentSwitcher.SwitchToAsync(inst);
         }
     }
 
@@ -183,17 +183,17 @@ public partial class MainWindow
 
     private void JudgeSwitchInstrument()
     {
-        if (Plugin.Config.bmpTrackNames && !_session.IsRunning)
+        if (Config.bmpTrackNames && !_session.IsRunning)
         {
-            var firstEnabledTrack = _session.Current.TrackInfos.FirstOrDefault(trackInfo => trackInfo.IsEnabled(Plugin.Config.TrackStatus));
-            var firstInstrumentId = firstEnabledTrack?.InstrumentIdFromTrackName((ushort)Plugin.Config.DefaultInstrumentId, Plugin.Config.ForceDefaultInstrument);
+            var firstEnabledTrack = _session.Current.TrackInfos.FirstOrDefault(trackInfo => trackInfo.IsEnabled(Config.TrackStatus));
+            var firstInstrumentId = firstEnabledTrack?.InstrumentIdFromTrackName((ushort)Config.DefaultInstrumentId, Config.ForceDefaultInstrument);
             if (firstInstrumentId != null)
             {
-                Plugin.InstrumentSwitcher.SwitchToAsync((uint)firstInstrumentId);
+                InstrumentSwitcher.SwitchToAsync((uint)firstInstrumentId);
             }
             else
             {
-                Plugin.InstrumentSwitcher.SwitchToAsync(0);
+                InstrumentSwitcher.SwitchToAsync(0);
             }
         }
     }

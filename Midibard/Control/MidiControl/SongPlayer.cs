@@ -6,6 +6,8 @@ using System.Threading.Tasks;
 using Melanchall.DryWetMidi.Interaction;
 
 using MidiBard.Control.SongFlow;
+using MidiBard.Util.Lyrics;
+using MidiBard.RemoteControl;
 
 namespace MidiBard.Control.MidiControl;
 
@@ -15,17 +17,28 @@ namespace MidiBard.Control.MidiControl;
 /// </summary>
 internal class SongPlayer
 {
-    private Plugin Plugin { get; }
     private CancellationTokenSource _postSongCts;
+    private readonly Configuration _config;
     private readonly PlaybackSession _session;
-
     private readonly PlaylistNavigator _navigator;
+    private readonly PlaylistManager _playlistManager;
+    private readonly LyricsPlayer _lyrics;
+    private readonly RemotePlaybackLifecycle _lifecycle;
 
-    internal SongPlayer(Plugin plugin, PlaybackSession session, PlaylistNavigator navigator)
+    public SongPlayer(
+        Configuration config,
+        PlaybackSession session,
+        PlaylistNavigator navigator,
+        PlaylistManager playlistManager,
+        LyricsPlayer lyrics,
+        RemotePlaybackLifecycle lifecycle)
     {
-        Plugin = plugin;
+        _config = config;
         _navigator = navigator;
         _session = session;
+        _playlistManager = playlistManager;
+        _lyrics = lyrics;
+        _lifecycle = lifecycle;
     }
 
     public void Play()
@@ -40,14 +53,14 @@ internal class SongPlayer
 
             if (_navigator.CurrentSongIndex < 0)
             {
-                var firstIndex = (PlayMode)Plugin.Config.PlayMode == PlayMode.Random
+                var firstIndex = (PlayMode)_config.PlayMode == PlayMode.Random
                     ? _navigator.StepIndex(-1, PlayMode.Random, true)
                     : 0;
-                Plugin.PlaylistManager.LoadPlayback(firstIndex, true);
+                _playlistManager.LoadPlayback(firstIndex, true);
             }
             else
             {
-                Plugin.PlaylistManager.LoadPlayback(null, true);
+                _playlistManager.LoadPlayback(null, true);
             }
         }
         else
@@ -77,9 +90,9 @@ internal class SongPlayer
 
         // Single send point for PostSong notifications across all play modes and ensemble paths.
         // SendSongToChat guards against resume-after-pause via the session status != Paused check inside it.
-        if (Plugin.Config.PostSong.Enabled)
+        if (_config.PostSong.Enabled)
         {
-            float delayInSeconds = Plugin.Config.PostSong.DelayBeforeSend;
+            float delayInSeconds = _config.PostSong.DelayBeforeSend;
             if (delayInSeconds > 0)
             {
                 Task.Run(async () =>
@@ -89,7 +102,7 @@ internal class SongPlayer
                         await Task.Delay(TimeSpan.FromSeconds(delayInSeconds), token);
                         if (!token.IsCancellationRequested && _session.Status == PlaybackStatus.Playing && _session.IsRunning)
                         {
-                            Plugin.PlaylistManager.SendSongToChat(songIndex);
+                            _playlistManager.SendSongToChat(songIndex);
                         }
                     }
                     catch (TaskCanceledException) { }
@@ -97,26 +110,26 @@ internal class SongPlayer
             }
             else
             {
-                Plugin.PlaylistManager.SendSongToChat(songIndex);
+                _playlistManager.SendSongToChat(songIndex);
             }
         }
 
         _session.Start();
-        Plugin.RemotePlaybackLifecycle.OnPlaybackStarted();
+        _lifecycle.OnPlaybackStarted();
 
         if (isEnsemble)
         {
-            Plugin.LyricsPlayer.EnsembleStart();
+            _lyrics.EnsembleStart();
         }
 
-        Plugin.LyricsPlayer.Play();
+        _lyrics.Play();
     }
 
     public void Pause()
     {
         _postSongCts?.Cancel();
         _session.Pause();
-        Plugin.RemotePlaybackLifecycle.OnPlaybackPaused();
+        _lifecycle.OnPlaybackPaused();
     }
 
     /// <summary>Pauses a playing song, plays a paused or loaded one. Skipping the gap between songs is the song flow's.</summary>
@@ -137,11 +150,11 @@ internal class SongPlayer
     public void Stop()
     {
         _postSongCts?.Cancel();
-        Plugin.RemotePlaybackLifecycle.OnPlaybackStopped();
+        _lifecycle.OnPlaybackStopped();
         // Set song as played if stoped
-        Plugin.PlaylistManager.SetCurrentSongAsPlayed();
+        _playlistManager.SetCurrentSongAsPlayed();
         _session.Unload();
-        Plugin.LyricsPlayer.Stop();
+        _lyrics.Stop();
     }
 
     /// <summary>
@@ -152,15 +165,15 @@ internal class SongPlayer
     public Task<bool> ChangeSongAsync(int songIndex, bool startPlaying)
     {
         _postSongCts?.Cancel();
-        Plugin.RemotePlaybackLifecycle.OnPlaybackStopped();
-        Plugin.LyricsPlayer.Stop();
+        _lifecycle.OnPlaybackStopped();
+        _lyrics.Stop();
         _session.MarkStopped();
-        return Plugin.PlaylistManager.LoadPlayback(songIndex, startPlaying);
+        return _playlistManager.LoadPlayback(songIndex, startPlaying);
     }
 
     internal void StopLrc()
     {
-        Plugin.LyricsPlayer.Stop();
+        _lyrics.Stop();
         _session.MarkStopped();
     }
 }

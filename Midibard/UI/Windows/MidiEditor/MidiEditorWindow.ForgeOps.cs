@@ -18,7 +18,7 @@ using MidiBard.Control.MidiControl.Editing.Commands.Track;
 
 namespace MidiBard;
 
-public partial class MidiEditorWindow
+internal partial class MidiEditorWindow
 {
     private const string PrepareForPlaybackPopupStateKey = "auto-edit.prepare-for-playback.popup";
     private const string AutoArrangeSelectedPopupStateKey = "auto-edit.auto-arrange-selected.popup";
@@ -695,7 +695,7 @@ public partial class MidiEditorWindow
         if (_file?.FilePath == null)
             return null;
 
-        var config = _plugin.MidiFileConfigManager.GetMidiConfigFromFile(_file.FilePath);
+        var config = MidiFileConfigManager.GetMidiConfigFromFile(_file.FilePath);
         if (config == null || config.Tracks.Count == 0)
         {
             return null;

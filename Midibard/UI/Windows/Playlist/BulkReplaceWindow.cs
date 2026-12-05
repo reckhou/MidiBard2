@@ -12,9 +12,11 @@ using MidiBard.Resources;
 
 namespace MidiBard;
 
-public class BulkReplaceWindow : ThemedWindow
+internal class BulkReplaceWindow : ThemedWindow
 {
-    private Plugin Plugin { get; }
+    private Configuration Config { get; }
+    private WindowManager Windows { get; }
+    private FileDialogService FileDialogService { get; }
 
     private List<Song> _songs = new();
     private string _oldPrefix = string.Empty;
@@ -25,11 +27,13 @@ public class BulkReplaceWindow : ThemedWindow
 
     private readonly DatabaseAccessor _database;
 
-    public BulkReplaceWindow(Plugin plugin, DatabaseAccessor database) : base($"{Plugin.Name} Bulk Replace Path###BulkReplaceWindow")
+    public BulkReplaceWindow(Configuration config, WindowManager windows, FileDialogService fileDialogService, DatabaseAccessor database, SongImportHelper importHelper) : base($"{Plugin.Name} Bulk Replace Path###BulkReplaceWindow")
     {
         _database = database;
-        Plugin = plugin;
-        _importHelper = new SongImportHelper(plugin, database);
+        Config = config;
+        Windows = windows;
+        FileDialogService = fileDialogService;
+        _importHelper = importHelper;
         Flags = ImGuiWindowFlags.AlwaysAutoResize;
     }
 
@@ -132,9 +136,9 @@ public class BulkReplaceWindow : ThemedWindow
     private void PickFolder(bool isOldPrefix)
     {
         var current = isOldPrefix ? _oldPrefix : _newPrefix;
-        var startPath = Directory.Exists(current) ? current : Plugin.Config.lastOpenedFolderPath;
+        var startPath = Directory.Exists(current) ? current : Config.lastOpenedFolderPath;
 
-        Plugin.FileDialogService.FileDialogManager.OpenFolderDialog(
+        FileDialogService.FileDialogManager.OpenFolderDialog(
             "Select Folder",
             (result, path) =>
             {
@@ -157,7 +161,7 @@ public class BulkReplaceWindow : ThemedWindow
         var count = matchingSongs.Count;
         _importHelper.OnSyncCompleted = () =>
         {
-            Plugin.RefreshOpenWindows();
+            Windows.RefreshSongWindows();
             _previewCount = -1;
             _messageDisplay.ShowSuccess(string.Format(Language.playlist_bulk_songs_updated_success, count));
         };

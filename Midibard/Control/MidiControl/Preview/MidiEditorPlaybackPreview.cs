@@ -113,9 +113,9 @@ internal sealed class MidiEditorPlaybackPreview : IEditorPreviewTransport, IDisp
     private EditableMidiFile? _preparedFile;
     private bool _timelineBuilt;
 
-    public MidiEditorPlaybackPreview(Plugin plugin, EnsembleTiming timing, Func<int, bool> trackVisibilityProvider = null)
+    public MidiEditorPlaybackPreview(Configuration config, EnsembleTiming timing, Func<int, bool> trackVisibilityProvider = null)
         : this(
-            new PluginMidiEditorPreviewSettings(plugin),
+            new ConfigMidiEditorPreviewSettings(config),
             new DefaultMidiEditorPreviewInstrumentCatalog(),
             new DalamudMidiEditorPreviewSoundPlayer(),
             trackVisibilityProvider,

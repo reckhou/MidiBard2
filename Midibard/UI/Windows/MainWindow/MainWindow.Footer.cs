@@ -10,7 +10,7 @@ using MidiBard.Util;
 
 namespace MidiBard;
 
-public partial class MainWindow
+internal partial class MainWindow
 {
     private bool _showHelpWindow;
 

@@ -12,7 +12,7 @@ using MidiBard.Playlist;
 
 namespace MidiBard;
 
-public partial class SongsWindow
+internal partial class SongsWindow
 {
     private void DrawDeleteAllSongsPopup()
     {
@@ -103,7 +103,7 @@ public partial class SongsWindow
         _isLoadingPlaylistTargets = true;
         try
         {
-            var playlists = await Plugin.PlaylistManager.GetAllPlaylistsAsync();
+            var playlists = await PlaylistManager.GetAllPlaylistsAsync();
             _playlistTargets.Clear();
             _playlistTargets.AddRange(playlists.OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase));
 
@@ -168,9 +168,9 @@ public partial class SongsWindow
         _messageDisplay.ShowSuccess($"Added {idsToAdd.Count} song(s) to '{target.Name}'.{(skipped > 0 ? $" Skipped {skipped} duplicate(s)." : string.Empty)}");
 
         // Keep other windows/clients in sync.
-        Plugin.IpcProvider.LoadPlaylist(target.Id);
-        if (Plugin.Windows.IsOpen<PlaylistWindow>())
-            if (Plugin.Windows.TryGet<PlaylistWindow>(out var playlistWindow)) await playlistWindow.LoadPlaylistsAsync(); // reloads on open otherwise
+        IpcProvider.LoadPlaylist(target.Id);
+        if (Windows.IsOpen<PlaylistWindow>())
+            if (Windows.TryGet<PlaylistWindow>(out var playlistWindow)) await playlistWindow.LoadPlaylistsAsync(); // reloads on open otherwise
 
         _closeAddToPlaylistPopup = true;
     }
@@ -408,7 +408,7 @@ public partial class SongsWindow
         ImGui.BulletText(Language.common_label_duration);
         ImGui.BulletText(Language.playlist_col_file_modified);
 
-        if (Plugin.Config.UseSyncByFileId)
+        if (Config.UseSyncByFileId)
         {
             ImGui.BulletText(Language.songs_popup_sync_file_id_recovery);
         }

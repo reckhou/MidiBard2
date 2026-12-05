@@ -13,7 +13,7 @@ using MidiBard.Util;
 
 namespace MidiBard;
 
-public partial class MainWindow
+internal partial class MainWindow
 {
     private void SliderProgressBar()
     {
@@ -35,7 +35,7 @@ public partial class MainWindow
         if (ImUi.SeekBar("SliderProgressBar", currentTime, duration, out var seekTo, Language.setting_perf_progress_tooltip))
         {
             _session.SeekTo(new MetricTimeSpan(seekTo));
-            Plugin.IpcProvider.SetPlaybackTime(seekTo);
+            IpcProvider.SetPlaybackTime(seekTo);
         }
 
         DrawTimeLabels(currentTime, duration);
@@ -47,7 +47,7 @@ public partial class MainWindow
         if (AgentPerformanceMetronome.IsEnsembleModeRunning)
         {
             var ensembleText = $"{Language.main_status_ensemble_running} {_timing.Elapsed:mm\\:ss\\:ff}";
-            ImUi.TimeLabels(current, total, ensembleText, Plugin.Config.themeColor);
+            ImUi.TimeLabels(current, total, ensembleText, Config.themeColor);
         }
         else
         {
@@ -57,7 +57,7 @@ public partial class MainWindow
 
     private string? GetInstrumentLabel()
     {
-        var isAuto = PerformanceState.PlayingGuitar && Plugin.Config.GuitarToneMode != GuitarToneMode.OverrideByTrack;
+        var isAuto = PerformanceState.PlayingGuitar && Config.GuitarToneMode != GuitarToneMode.OverrideByTrack;
         var instrumentId = isAuto
             ? (uint)(InstrumentHelper.GuitarGroup[0] + AgentPerformanceMode.CurrentGroupTone)
             : PerformanceState.CurrentInstrument;

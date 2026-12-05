@@ -11,15 +11,18 @@ using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 using Dalamud.Interface.Windowing;
 
+using MidiBard.Ipc;
 using MidiBard.Resources;
 
 namespace MidiBard;
 
-public class BackupWindow : ThemedWindow
+internal class BackupWindow : ThemedWindow
 {
     private const string RestorePopupId = "##RestoreConfirmPopup";
 
-    private Plugin Plugin { get; }
+    private Configuration Config { get; }
+    private IpcProvider IpcProvider { get; }
+    private FileDialogService FileDialogService { get; }
 
     private readonly MessageBanner _messageDisplay = new();
     private List<BackupInfo> _backups = new();
@@ -43,10 +46,12 @@ public class BackupWindow : ThemedWindow
 
     private readonly DatabaseAccessor _database;
 
-    public BackupWindow(Plugin plugin, DatabaseAccessor database) : base($"{Plugin.Name} Backup###BackupWindow")
+    public BackupWindow(Configuration config, IpcProvider ipcProvider, FileDialogService fileDialogService, DatabaseAccessor database) : base($"{Plugin.Name} Backup###BackupWindow")
     {
         _database = database;
-        Plugin = plugin;
+        Config = config;
+        IpcProvider = ipcProvider;
+        FileDialogService = fileDialogService;
         Size = ImGuiHelpers.ScaledVector2(560, 520);
         SizeCondition = ImGuiCond.FirstUseEver;
         SizeConstraints = new WindowSizeConstraints
@@ -106,7 +111,7 @@ public class BackupWindow : ThemedWindow
 
         float buttonWidth = Style.Dimensions.ButtonLarge.X * 2 + ImGui.GetStyle().ItemSpacing.X;
         ImGui.SetNextItemWidth(-buttonWidth - ImGui.GetStyle().ItemSpacing.X);
-        var folder = Plugin.Config.DefaultBackupFolder;
+        var folder = Config.DefaultBackupFolder;
         using (ImRaii.Disabled())
         {
             ImGui.InputText("##BackupFolderPath", ref folder, 512, ImGuiInputTextFlags.ReadOnly);
@@ -118,20 +123,20 @@ public class BackupWindow : ThemedWindow
 
         ImGui.SameLine();
         if (ImUi.IconButton(FontAwesomeIcon.FolderOpen, "##BtnOpenBackupFolder", Language.common_action_open_folder, size: Style.Dimensions.ButtonLarge))
-            WindowsApi.OpenFolder(Plugin.Config.DefaultBackupFolder);
+            WindowsApi.OpenFolder(Config.DefaultBackupFolder);
 
-        var backupOnInit = Plugin.Config.BackupOnInit;
+        var backupOnInit = Config.BackupOnInit;
         if (ImGui.Checkbox(Language.backup_auto_on_startup + "##BackupOnInit", ref backupOnInit))
         {
-            Plugin.Config.BackupOnInit = backupOnInit;
-            Plugin.IpcProvider.SyncAllSettings();
+            Config.BackupOnInit = backupOnInit;
+            IpcProvider.SyncAllSettings();
         }
         ImUi.HelpMarker(Language.backup_auto_on_startup_tooltip);
     }
 
     private void DrawRetentionSection()
     {
-        var cfg = Plugin.Config;
+        var cfg = Config;
 
         ImGui.AlignTextToFramePadding();
         ImGui.Text(Language.backup_max_count_label);
@@ -141,7 +146,7 @@ public class BackupWindow : ThemedWindow
         if (ImGui.InputInt("##MaxBackupCount", ref maxCount, 1, 1, default, ImGuiInputTextFlags.AutoSelectAll))
         {
             cfg.MaxBackupCount = Math.Max(1, maxCount);
-            Plugin.IpcProvider.SyncAllSettings();
+            IpcProvider.SyncAllSettings();
         }
 
         ImGui.SameLine();
@@ -152,7 +157,7 @@ public class BackupWindow : ThemedWindow
         if (ImGui.InputInt("##BackupDailyDays", ref days, 1, 1, default, ImGuiInputTextFlags.AutoSelectAll))
         {
             cfg.BackupDailyRetentionDays = Math.Clamp(days, 0, 365);
-            Plugin.IpcProvider.SyncAllSettings();
+            IpcProvider.SyncAllSettings();
         }
         ImUi.HelpMarker(Language.backup_retention_tooltip);
 
@@ -318,7 +323,7 @@ public class BackupWindow : ThemedWindow
 
     private void CreateBackup()
     {
-        var cfg = Plugin.Config;
+        var cfg = Config;
         var dbPath = BackupService.GetDatabasePath(cfg.defaultPlaylistFolder);
         if (!File.Exists(dbPath))
         {
@@ -345,7 +350,7 @@ public class BackupWindow : ThemedWindow
             return;
         }
 
-        var cfg = Plugin.Config;
+        var cfg = Config;
         var dbPath = BackupService.GetDatabasePath(cfg.defaultPlaylistFolder);
 
         RunDatabaseOperation(Language.backup_progress_restoring, () =>
@@ -374,7 +379,7 @@ public class BackupWindow : ThemedWindow
         {
             try
             {
-                Plugin.IpcProvider.BroadcastDisconnectDatabase();
+                IpcProvider.BroadcastDisconnectDatabase();
                 await Task.Delay(1000);
 
                 _progress = progressLabel;
@@ -394,7 +399,7 @@ public class BackupWindow : ThemedWindow
             finally
             {
                 _progress = Language.backup_progress_reconnecting;
-                try { Plugin.IpcProvider.BroadcastReconnectDatabase(); }
+                try { IpcProvider.BroadcastReconnectDatabase(); }
                 catch (Exception ex) { DalamudApi.PluginLog.Error(ex, "[Backup] Failed to reconnect database"); }
 
                 ReloadBackups();
@@ -415,7 +420,7 @@ public class BackupWindow : ThemedWindow
 
     private void PickImportFile()
     {
-        Plugin.FileDialogService.FileDialogManager.OpenFileDialog(
+        FileDialogService.FileDialogManager.OpenFileDialog(
             Language.backup_dialog_import, ".db",
             (result, paths) =>
             {
@@ -441,24 +446,24 @@ public class BackupWindow : ThemedWindow
                     }
                 });
             },
-            1, Plugin.Config.DefaultBackupFolder);
+            1, Config.DefaultBackupFolder);
     }
 
     private async Task PickFolderAsync()
     {
         var tcs = new TaskCompletionSource<string?>();
 
-        Plugin.FileDialogService.FileDialogManager.OpenFolderDialog(
+        FileDialogService.FileDialogManager.OpenFolderDialog(
             Language.backup_dialog_pick_folder,
             (result, path) => tcs.TrySetResult(result && Directory.Exists(path) ? path : null),
-            Plugin.Config.DefaultBackupFolder);
+            Config.DefaultBackupFolder);
 
         var selected = await tcs.Task;
         if (selected == null) return;
 
-        var previous = Plugin.Config.DefaultBackupFolder;
-        Plugin.Config.DefaultBackupFolder = selected;
-        Plugin.IpcProvider.SyncAllSettings();
+        var previous = Config.DefaultBackupFolder;
+        Config.DefaultBackupFolder = selected;
+        IpcProvider.SyncAllSettings();
 
         // Bring existing backups along, otherwise they silently disappear from the list.
         var moved = await Task.Run(() => BackupService.MoveBackups(previous, selected));
@@ -549,7 +554,7 @@ public class BackupWindow : ThemedWindow
 
     private void ReloadBackups()
     {
-        try { _backups = BackupService.GetBackups(Plugin.Config.DefaultBackupFolder); }
+        try { _backups = BackupService.GetBackups(Config.DefaultBackupFolder); }
         catch (Exception ex)
         {
             DalamudApi.PluginLog.Warning(ex, "[Backup] Failed to list backups");

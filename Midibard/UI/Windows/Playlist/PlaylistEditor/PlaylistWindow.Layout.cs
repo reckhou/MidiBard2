@@ -10,7 +10,7 @@ using MidiBard.Resources;
 
 namespace MidiBard;
 
-public partial class PlaylistWindow
+internal partial class PlaylistWindow
 {
     private void DrawSplitter(ref float leftWidth, float minWidth, float maxWidth)
     {

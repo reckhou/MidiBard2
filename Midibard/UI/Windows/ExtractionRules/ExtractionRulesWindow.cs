@@ -9,14 +9,16 @@ using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 using Dalamud.Interface.Windowing;
 
+using MidiBard.Ipc;
 using MidiBard.Playlist.Helpers;
 using MidiBard.Resources;
 
 namespace MidiBard;
 
-public class ExtractionRulesWindow : ThemedWindow
+internal class ExtractionRulesWindow : ThemedWindow
 {
-    private Plugin Plugin { get; }
+    private Configuration Config { get; }
+    private IpcProvider IpcProvider { get; }
 
     // Edit/Add form state
     private int _editingIndex = -1; // -1 = adding new rule
@@ -41,9 +43,10 @@ public class ExtractionRulesWindow : ThemedWindow
     private static readonly ExtractionField[] FieldValues = Enum.GetValues<ExtractionField>();
     private static readonly string[] FieldNames = Enum.GetNames<ExtractionField>();
 
-    public ExtractionRulesWindow(Plugin plugin) : base($"{Plugin.Name} Extraction Rules###ExtractionRulesWindow")
+    public ExtractionRulesWindow(Configuration config, IpcProvider ipcProvider) : base($"{Plugin.Name} Extraction Rules###ExtractionRulesWindow")
     {
-        Plugin = plugin;
+        Config = config;
+        IpcProvider = ipcProvider;
         Size = ImGuiHelpers.ScaledVector2(600, 480);
         SizeCondition = ImGuiCond.FirstUseEver;
         SizeConstraints = new WindowSizeConstraints
@@ -141,7 +144,7 @@ public class ExtractionRulesWindow : ThemedWindow
 
     private void DrawRulesTable()
     {
-        var rules = Plugin.Config.ExtractionRules;
+        var rules = Config.ExtractionRules;
 
         if (rules.Count == 0)
         {
@@ -209,7 +212,7 @@ public class ExtractionRulesWindow : ThemedWindow
                         if (offset != 0 && original + offset >= 0)
                         {
                             rules.MoveItemToIndex(original, original + offset);
-                            Plugin.IpcProvider.SyncAllSettings();
+                            IpcProvider.SyncAllSettings();
                         }
                     }
                     ImGui.EndDragDropTarget();
@@ -227,7 +230,7 @@ public class ExtractionRulesWindow : ThemedWindow
             if (ImGui.Checkbox($"##EnabledRuleCheckbox", ref enabled))
             {
                 rule.Enabled = enabled;
-                Plugin.IpcProvider.SyncAllSettings();
+                IpcProvider.SyncAllSettings();
             }
 
             // Actions
@@ -244,7 +247,7 @@ public class ExtractionRulesWindow : ThemedWindow
                 if (ImGui.GetIO().KeyCtrl)
                 {
                     rules.SafeRemoveAt(i);
-                    Plugin.IpcProvider.SyncAllSettings();
+                    IpcProvider.SyncAllSettings();
                     _testResults = null;
                     ImGui.PopID();
                     break;
@@ -399,7 +402,7 @@ public class ExtractionRulesWindow : ThemedWindow
 
     private void CommitEditRule()
     {
-        var rules = Plugin.Config.ExtractionRules;
+        var rules = Config.ExtractionRules;
         var separator = string.IsNullOrEmpty(_editSeparator) ? null : _editSeparator;
         var sanitize = string.IsNullOrEmpty(_editSanitizePattern) ? null : _editSanitizePattern.Trim();
         var sanitizeReplacement = string.IsNullOrEmpty(_editSanitizeReplacement) ? null : _editSanitizeReplacement;
@@ -432,7 +435,7 @@ public class ExtractionRulesWindow : ThemedWindow
             rule.SanitizeReplacement = sanitizeReplacement;
         }
 
-        Plugin.IpcProvider.SyncAllSettings();
+        IpcProvider.SyncAllSettings();
         _testResults = null;
     }
 
@@ -502,7 +505,7 @@ public class ExtractionRulesWindow : ThemedWindow
         {
             foreach (var field in FieldValues)
             {
-                var fieldRules = Plugin.Config.ExtractionRules
+                var fieldRules = Config.ExtractionRules
                     .Where(r => r.Enabled && r.Field == field && !string.IsNullOrWhiteSpace(r.RegexPattern));
 
                 if (field == ExtractionField.Tags)

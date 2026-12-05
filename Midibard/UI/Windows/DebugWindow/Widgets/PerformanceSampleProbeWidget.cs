@@ -7,24 +7,25 @@ using Dalamud.Interface;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
+using MidiBard.Control.MidiControl.Preview;
 using MidiBard.Util;
 
 namespace MidiBard;
 
-public sealed class PerformanceSampleProbeWidget : Widget
+internal sealed class PerformanceSampleProbeWidget : Widget
 {
     private bool autoScroll = true;
 
-    private readonly Plugin _plugin;
+    private PerformanceSampleProbe PerformanceSampleProbe { get; }
 
-    public PerformanceSampleProbeWidget(Plugin plugin)
+    public PerformanceSampleProbeWidget(PerformanceSampleProbe performanceSampleProbe)
     {
-        _plugin = plugin;
+        PerformanceSampleProbe = performanceSampleProbe;
     }
 
     public override void Draw()
     {
-        var probe = _plugin.PerformanceSampleProbe;
+        var probe = PerformanceSampleProbe;
         var entries = probe.Entries;
 
         var toggleLabel = probe.IsEnabled ? "Disable Probe##PerfSampleProbeToggle" : "Enable Probe##PerfSampleProbeToggle";

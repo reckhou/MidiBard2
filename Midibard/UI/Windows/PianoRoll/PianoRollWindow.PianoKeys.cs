@@ -4,7 +4,7 @@ using Dalamud.Bindings.ImGui;
 
 namespace MidiBard;
 
-public partial class PianoRollWindow
+internal partial class PianoRollWindow
 {
     internal void DrawPianoKeys(PianoRenderContext ctx)
     {

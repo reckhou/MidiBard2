@@ -15,7 +15,7 @@ using MidiBard.Util.NetworkCapture;
 
 namespace MidiBard;
 
-public sealed class NetworkDebugWidget : Widget
+internal sealed class NetworkDebugWidget : Widget
 {
     private bool _autoScroll = true;
     private int _selectedPacket = -1;
@@ -24,16 +24,18 @@ public sealed class NetworkDebugWidget : Widget
     private string? _lastExportedPath;
     private string? _exportError;
 
-    private readonly Plugin _plugin;
+    private Configuration Config { get; }
+    private EnsembleManager EnsembleManager { get; }
 
-    public NetworkDebugWidget(Plugin plugin)
+    public NetworkDebugWidget(Configuration config, EnsembleManager ensembleManager)
     {
-        _plugin = plugin;
+        Config = config;
+        EnsembleManager = ensembleManager;
     }
 
     public override void Draw()
     {
-        var em = _plugin.EnsembleManager;
+        var em = EnsembleManager;
 
         // Controls row - monitor checkbox
         ImGui.Checkbox("Monitor Performance Packets##NetDbgEnable", ref em.NetworkDebugEnabled);
@@ -384,7 +386,7 @@ public sealed class NetworkDebugWidget : Widget
         var partyMember = DalamudApi.PartyList.FirstOrDefault(p => p.EntityId == entityId);
         if (partyMember != null)
         {
-            var configs = _plugin.Config.EnsembleMemberConfigs;
+            var configs = Config.EnsembleMemberConfigs;
             var cfgMatch = configs.FirstOrDefault(c => c.Cid == partyMember.ContentId);
             if (cfgMatch?.Name is { Length: > 0 } cfgName)
                 return cfgName;

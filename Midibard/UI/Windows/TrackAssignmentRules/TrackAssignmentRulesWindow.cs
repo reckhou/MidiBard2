@@ -8,13 +8,15 @@ using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 using Dalamud.Interface.Windowing;
 
+using MidiBard.Ipc;
 using MidiBard.Resources;
 
 namespace MidiBard;
 
-public class TrackAssignmentRulesWindow : ThemedWindow
+internal class TrackAssignmentRulesWindow : ThemedWindow
 {
-    private Plugin Plugin { get; }
+    private Configuration Config { get; }
+    private IpcProvider IpcProvider { get; }
 
     private EnsembleMemberConfig? _member;
     private bool _isGlobalMode;
@@ -34,10 +36,11 @@ public class TrackAssignmentRulesWindow : ThemedWindow
     private static readonly string[] ModeNames = { "Group by Capture", "One Track per Player" };
     private static readonly string[] ScopeNames = { "Global", "Sequential" };
 
-    public TrackAssignmentRulesWindow(Plugin plugin)
+    public TrackAssignmentRulesWindow(Configuration config, IpcProvider ipcProvider)
         : base($"{Plugin.Name} Track Assignment Rules###TrackAssignmentRulesWindow")
     {
-        Plugin = plugin;
+        Config = config;
+        IpcProvider = ipcProvider;
         Size = ImGuiHelpers.ScaledVector2(540, 420);
         SizeCondition = ImGuiCond.FirstUseEver;
         SizeConstraints = new WindowSizeConstraints
@@ -66,7 +69,7 @@ public class TrackAssignmentRulesWindow : ThemedWindow
 
     private List<TrackAssignmentRule>? ActiveRules =>
         _isGlobalMode
-            ? Plugin.Config.TrackAssignment.CaptureRules
+            ? Config.TrackAssignment.CaptureRules
             : _member?.TrackRules;
 
     public override void Draw()
@@ -117,7 +120,7 @@ public class TrackAssignmentRulesWindow : ThemedWindow
             if (ImGui.Checkbox($"Enable rules for {_member.Name}##TAEnabled", ref enabled))
             {
                 _member.TrackAssignmentEnabled = enabled;
-                Plugin.IpcProvider.SyncAllSettings();
+                IpcProvider.SyncAllSettings();
             }
         }
     }
@@ -264,7 +267,7 @@ public class TrackAssignmentRulesWindow : ThemedWindow
                         if (offset != 0 && original + offset >= 0)
                         {
                             rules.MoveItemToIndex(original, original + offset);
-                            Plugin.IpcProvider.SyncAllSettings();
+                            IpcProvider.SyncAllSettings();
                         }
                     }
                     ImGui.EndDragDropTarget();
@@ -295,7 +298,7 @@ public class TrackAssignmentRulesWindow : ThemedWindow
             if (ImGui.Checkbox($"##TAEnabled", ref enabled))
             {
                 rule.Enabled = enabled;
-                Plugin.IpcProvider.SyncAllSettings();
+                IpcProvider.SyncAllSettings();
             }
 
             ImGui.TableNextColumn();
@@ -311,7 +314,7 @@ public class TrackAssignmentRulesWindow : ThemedWindow
                 if (ImGui.GetIO().KeyCtrl)
                 {
                     rules.SafeRemoveAt(i);
-                    Plugin.IpcProvider.SyncAllSettings();
+                    IpcProvider.SyncAllSettings();
                     _testResults = null;
                     ImGui.PopID();
                     break;
@@ -518,7 +521,7 @@ public class TrackAssignmentRulesWindow : ThemedWindow
             rule.GroupScope = _editScope;
         }
 
-        Plugin.IpcProvider.SyncAllSettings();
+        IpcProvider.SyncAllSettings();
         _testResults = null;
     }
 

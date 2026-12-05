@@ -4,7 +4,7 @@ using MidiBard.Resources;
 
 namespace MidiBard;
 
-public partial class MainWindow
+internal partial class MainWindow
 {
     private void InstrumentPickerSolo()
     {
@@ -12,7 +12,7 @@ public partial class MainWindow
 
         if (UiComponents.InstrumentPicker($"##instrumentPicker", ref UIcurrentInstrument))
         {
-            Plugin.InstrumentSwitcher.SwitchToContinue(UIcurrentInstrument);
+            InstrumentSwitcher.SwitchToContinue(UIcurrentInstrument);
         }
         if (ImGui.IsItemHovered())
         {

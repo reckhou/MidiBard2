@@ -18,7 +18,7 @@ using MidiBard.Util;
 
 namespace MidiBard;
 
-public partial class MidiEditorWindow
+internal partial class MidiEditorWindow
 {
     private const float TrackInstrumentIconScale = 1.45f;
     private const float TrackRowMinHeight = 30f;

@@ -4,26 +4,31 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Utility.Raii;
 
+using MidiBard.Ipc;
 using MidiBard.Resources;
 using MidiBard.Extensions.DryWetMidi;
 
 namespace MidiBard;
 
-public sealed class MidiDeviceSettingsWidget : Widget
+internal sealed class MidiDeviceSettingsWidget : Widget
 {
     private int _selectedDeviceIndex = -1;
 
-    private readonly Plugin _plugin;
+    private Configuration Config { get; }
+    private IpcProvider IpcProvider { get; }
+    private InputDeviceManager InputDeviceManager { get; }
 
-    public MidiDeviceSettingsWidget(Plugin plugin)
+    public MidiDeviceSettingsWidget(Configuration config, IpcProvider ipcProvider, InputDeviceManager inputDeviceManager)
     {
-        _plugin = plugin;
+        Config = config;
+        IpcProvider = ipcProvider;
+        InputDeviceManager = inputDeviceManager;
     }
 
     public override void Draw()
     {
-        var cfg = _plugin.Config;
-        var mgr = _plugin.InputDeviceManager;
+        var cfg = Config;
+        var mgr = InputDeviceManager;
 
         bool useMidi = cfg.UseMidiInputDevice;
         using (ImUi.Card("MIDI Input", FontAwesomeIcon.Plug))
@@ -32,8 +37,8 @@ public sealed class MidiDeviceSettingsWidget : Widget
             {
                 cfg.UseMidiInputDevice = useMidi;
                 // The OnConfigurationChanged event will trigger the InputDeviceManager to start/stop the thread
-                _plugin.SaveConfig();
-                _plugin.IpcProvider.SyncAllSettings();
+                Config.SaveInBackground();
+                IpcProvider.SyncAllSettings();
             }
             ImUi.HelpMarker(Language.setting_perf_enable_midi_device_tooltip);
 
@@ -82,7 +87,7 @@ public sealed class MidiDeviceSettingsWidget : Widget
                             mgr.DisposeCurrentInputDevice();
                             cfg.LastUsedMidiDeviceName = string.Empty;
                             _selectedDeviceIndex = -1;
-                            _plugin.SaveConfig();
+                            Config.SaveInBackground();
                         }
 
                         for (int i = 0; i < devices.Length; i++)
@@ -92,7 +97,7 @@ public sealed class MidiDeviceSettingsWidget : Widget
                             {
                                 _selectedDeviceIndex = i;
                                 mgr.SetDevice(devices[i]);
-                                _plugin.SaveConfig();
+                                Config.SaveInBackground();
                             }
                         }
                     }
@@ -131,7 +136,7 @@ public sealed class MidiDeviceSettingsWidget : Widget
                         mgr.DisposeCurrentInputDevice();
                         cfg.LastUsedMidiDeviceName = string.Empty;
                         _selectedDeviceIndex = -1;
-                        _plugin.SaveConfig();
+                        Config.SaveInBackground();
                     }
                 }
                 else

@@ -17,9 +17,11 @@ namespace MidiBard;
 /// <summary>
 /// Window for editing a Song in the global song library (independent of any playlist context).
 /// </summary>
-public class SongEditWindow : ThemedWindow
+internal class SongEditWindow : ThemedWindow
 {
-    private Plugin Plugin { get; }
+    private Configuration Config { get; }
+    private WindowManager Windows { get; }
+    private PlaylistManager PlaylistManager { get; }
     private readonly SongImportHelper _importHelper;
 
     // ID of the song being edited
@@ -53,12 +55,14 @@ public class SongEditWindow : ThemedWindow
 
     private readonly DatabaseAccessor _database;
 
-    public SongEditWindow(Plugin plugin, DatabaseAccessor database)
+    public SongEditWindow(Configuration config, WindowManager windows, PlaylistManager playlistManager, DatabaseAccessor database, SongImportHelper importHelper)
         : base($"{Plugin.Name} Edit Song###SongEditWindow")
     {
         _database = database;
-        Plugin = plugin;
-        _importHelper = new SongImportHelper(plugin, database);
+        Config = config;
+        Windows = windows;
+        PlaylistManager = playlistManager;
+        _importHelper = importHelper;
 
         Size = ImGuiHelpers.ScaledVector2(600, 650);
         SizeCondition = ImGuiCond.FirstUseEver;
@@ -280,7 +284,7 @@ public class SongEditWindow : ThemedWindow
 
     private async Task ChangeFilePathAsync()
     {
-        var newFilePath = await _importHelper.GetMidiFilePathAsync(Plugin, Path.GetDirectoryName(_editState.EditFilePath));
+        var newFilePath = await _importHelper.GetMidiFilePathAsync(Path.GetDirectoryName(_editState.EditFilePath));
 
         if (string.IsNullOrWhiteSpace(newFilePath) || newFilePath == _editState.EditFilePath)
             return;
@@ -298,7 +302,7 @@ public class SongEditWindow : ThemedWindow
         if (_editState.UpdateSongName)
         {
             var midiName = _database.MidiFileService.ExtractSongNameFromMidi(newFilePath);
-            var metadata = SongMetadataExtractor.Extract(midiName, Plugin.Config.ExtractionRules);
+            var metadata = SongMetadataExtractor.Extract(midiName, Config.ExtractionRules);
             _editState.EditName = metadata.SongName ?? midiName ?? Path.GetFileNameWithoutExtension(newFilePath);
         }
 
@@ -329,12 +333,12 @@ public class SongEditWindow : ThemedWindow
                 await songService.UpdateAsync(song);
 
                 // Sync file metadata (HasValidFilePath, FileLastModifiedAt, Duration) from disk
-                await Plugin.PlaylistManager.SyncSongFileDataAsync(song);
+                await PlaylistManager.SyncSongFileDataAsync(song);
 
                 DalamudApi.PluginLog.Information($"[SongEditWindow] Saved changes for song {_songId}");
             }
 
-            Plugin.RefreshOpenWindows();
+            Windows.RefreshSongWindows();
 
             this.IsOpen = false;
         }

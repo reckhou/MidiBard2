@@ -25,12 +25,12 @@ internal partial class EnsembleManager
         var result = _ensemblePerformanceHook.Original(sourceId, data);
         try
         {
-            bool needParse = (_heartbeatSyncArmed && Plugin.Config.UseHeartbeatSync) || NetworkDebugEnabled || NetworkRecordEnabled;
+            bool needParse = (_heartbeatSyncArmed && _config.UseHeartbeatSync) || NetworkDebugEnabled || NetworkRecordEnabled;
             if (!needParse) return result;
 
             var ipc = Marshal.PtrToStructure<EnsemblePerformanceIpc>(data);
 
-            if (_heartbeatSyncArmed && Plugin.Config.UseHeartbeatSync)
+            if (_heartbeatSyncArmed && _config.UseHeartbeatSync)
             {
                 var ids = ipc.Ids;
                 bool leaderPresent = _heartbeatSyncTargetEntityId == 0
@@ -100,7 +100,7 @@ internal partial class EnsembleManager
         {
             // Non-party member: no game metronome, manually wait abs(HeartbeatStartDelay)
             // seconds so notes start at the same real-time moment as party members' metronome-0.
-            var countdownMs = Plugin.Config.HeartbeatStartDelay > 0 ? (int)(Plugin.Config.HeartbeatStartDelay * 1000) : 0;
+            var countdownMs = _config.HeartbeatStartDelay > 0 ? (int)(_config.HeartbeatStartDelay * 1000) : 0;
             DalamudApi.PluginLog.Warning($"[HeartbeatSync] Non-party countdown {countdownMs}ms before StartEnsemble");
             _ = Task.Run(async () =>
             {
@@ -117,13 +117,13 @@ internal partial class EnsembleManager
     /// </summary>
     public void ArmAndBroadcastHeartbeatSync()
     {
-        var characterName = Plugin.Config.HeartbeatSyncListenToCharacterName;
+        var characterName = _config.HeartbeatSyncListenToCharacterName;
         uint targetEntityId = !characterName.IsNullOrEmpty()
             ? ChatWatcher.FindEntityIdByNameWorld(characterName)
             : DalamudApi.PlayerState.EntityId;
         // Arms all same-machine clients (includeSelf: true in IpcProvider).
-        Plugin.IpcProvider.ArmHeartbeatSync(targetEntityId);
+        _ipc.ArmHeartbeatSync(targetEntityId);
         // Arms in-party cross-machine clients via /p chat command.
-        Plugin.ChatWatcher.SendArmSync();
+        _chatWatcher.Value.SendArmSync();
     }
 }

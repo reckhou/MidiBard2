@@ -4,12 +4,13 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Utility;
 
+using MidiBard.Ipc;
 using MidiBard.Resources;
 using MidiBard.Util;
 
 namespace MidiBard;
 
-public sealed class GeneralSettingsWidget : Widget
+internal sealed class GeneralSettingsWidget : Widget
 {
     private static readonly (string Label, string Code)[] UiLanguages =
     [
@@ -29,24 +30,26 @@ public sealed class GeneralSettingsWidget : Widget
         return 0;
     }
 
-    private readonly Plugin _plugin;
+    private Configuration Config { get; }
+    private IpcProvider IpcProvider { get; }
 
-    public GeneralSettingsWidget(Plugin plugin)
+    public GeneralSettingsWidget(Configuration config, IpcProvider ipcProvider)
     {
-        _plugin = plugin;
+        Config = config;
+        IpcProvider = ipcProvider;
     }
 
     public override void Draw()
     {
-        var cfg = _plugin.Config;
+        var cfg = Config;
 
         using (ImUi.Card(Language.setting_general_title, FontAwesomeIcon.Cog))
         {
             if (ImGui.Checkbox(Language.setting_general_w32_file_dialog, ref cfg.useLegacyFileDialog))
-                _plugin.IpcProvider.SyncAllSettings();
+                IpcProvider.SyncAllSettings();
 
             if (ImGui.Checkbox(Language.setting_general_save_config_after_sync, ref cfg.SaveConfigAfterSync))
-                _plugin.IpcProvider.SyncAllSettings();
+                IpcProvider.SyncAllSettings();
             ImUi.HelpMarker(Language.setting_general_save_config_after_sync_tooltip);
         }
 
@@ -55,13 +58,13 @@ public sealed class GeneralSettingsWidget : Widget
         using (ImUi.Card("Plugin Window", FontAwesomeIcon.WindowMaximize))
         {
             if (ImGui.Checkbox(Language.setting_general_auto_open_startup, ref cfg.OpenOnStartup))
-                _plugin.IpcProvider.SyncAllSettings();
+                IpcProvider.SyncAllSettings();
 
             if (ImGui.Checkbox(Language.setting_general_auto_open_performing, ref cfg.AutoOpenPlayerWhenPerforming))
-                _plugin.IpcProvider.SyncAllSettings();
+                IpcProvider.SyncAllSettings();
 
             if (ImGui.Checkbox(Language.setting_general_auto_close_performing, ref cfg.AutoClosePlayerWhenPerforming))
-                _plugin.IpcProvider.SyncAllSettings();
+                IpcProvider.SyncAllSettings();
         }
 
         ImGui.Spacing();

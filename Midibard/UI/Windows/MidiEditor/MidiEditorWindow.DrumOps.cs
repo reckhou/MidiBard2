@@ -11,7 +11,7 @@ using MidiBard.Control.MidiControl.Editing.Commands.Drum;
 
 namespace MidiBard;
 
-public partial class MidiEditorWindow
+internal partial class MidiEditorWindow
 {
     private const string SplitDrumkitPopupStateKey = "drum.split-drumkit.popup";
     private const string DisassembleDrumkitPopupStateKey = "drum.disassemble-drumkit.popup";

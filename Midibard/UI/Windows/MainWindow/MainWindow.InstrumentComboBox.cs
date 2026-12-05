@@ -7,7 +7,7 @@ using MidiBard.Util;
 
 namespace MidiBard;
 
-public partial class MainWindow
+internal partial class MainWindow
 {
     private void InstrumentComboBox()
     {
@@ -29,7 +29,7 @@ public partial class MainWindow
                 if (ImGui.Selectable($"{instrument.InstrumentString}##{i}", UIcurrentInstrument == i, ImGuiSelectableFlags.SpanAllColumns))
                 {
                     UIcurrentInstrument = i;
-                    Plugin.InstrumentSwitcher.SwitchToContinue(i);
+                    InstrumentSwitcher.SwitchToContinue(i);
                 }
             }
 
@@ -38,7 +38,7 @@ public partial class MainWindow
         }
         if (ImGui.IsItemClicked(ImGuiMouseButton.Right))
         {
-            Plugin.InstrumentSwitcher.SwitchToContinue(0);
+            InstrumentSwitcher.SwitchToContinue(0);
             _songFlow.Pause();
         }
         ImUi.ToolTip(Language.setting_perf_instrument_tooltip);

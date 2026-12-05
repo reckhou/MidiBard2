@@ -11,9 +11,10 @@ using MidiBard.Extensions.Dalamud.Party;
 
 namespace MidiBard.Util.Lyrics;
 
-public class LyricsPlayer : IDisposable
+internal sealed class LyricsPlayer : IDisposable
 {
-    private Plugin Plugin { get; }
+    private readonly Configuration _config;
+    private readonly WindowManager _windows;
 
     public Lyrics CurrentLyrics { get; set; }
 
@@ -26,9 +27,10 @@ public class LyricsPlayer : IDisposable
 
     private readonly PlaybackSession _session;
 
-    internal LyricsPlayer(Plugin plugin, PlaybackSession session)
+    public LyricsPlayer(Configuration config, WindowManager windows, PlaybackSession session)
     {
-        Plugin = plugin;
+        _config = config;
+        _windows = windows;
         _session = session;
         CurrentLyrics = new Lyrics();
         DalamudApi.Framework.Update += Tick;
@@ -81,7 +83,7 @@ public class LyricsPlayer : IDisposable
 
     public void LoadLyrics(string midiFilePath)
     {
-        if (!Plugin.Config.playLyrics) return;
+        if (!_config.playLyrics) return;
 
         bool loadSuccessfull = true;
         var lrcFilePath = Path.ChangeExtension(midiFilePath, "lrc");
@@ -92,7 +94,7 @@ public class LyricsPlayer : IDisposable
         try
         {
             CurrentLyrics = new Lyrics(lrcFilePath);
-            Plugin.Windows.Get<LyricsEditorWindow>().LoadLrcToEditor(CurrentLyrics);
+            _windows.Get<LyricsEditorWindow>().LoadLrcToEditor(CurrentLyrics);
         }
         catch
         {
@@ -155,12 +157,12 @@ public class LyricsPlayer : IDisposable
     {
         try
         {
-            if (!Plugin.Config.playLyrics || _session.Status != PlaybackStatus.Playing || !HasLyric())
+            if (!_config.playLyrics || _session.Status != PlaybackStatus.Playing || !HasLyric())
             {
                 return;
             }
 
-            var chatComand = Plugin.Config.LyricsChatTarget.ToChatCommand();
+            var chatComand = _config.LyricsChatTarget.ToChatCommand();
             var isInParty = DalamudApi.PartyList.IsInParty();
             var isPartyLeader = isInParty && DalamudApi.PartyList.IsPartyLeader();
 
@@ -246,7 +248,7 @@ public class LyricsPlayer : IDisposable
         sb.AppendLine("[00:15.40]Lyric Line 6");
         var fileContent = sb.ToString();
 
-        var filePathInfo = new FileInfo(Plugin.Config.defaultPerformerFolder + $@"\LyricsTemplateExample.lrc");
+        var filePathInfo = new FileInfo(_config.defaultPerformerFolder + $@"\LyricsTemplateExample.lrc");
         try
         {
             File.WriteAllText(filePathInfo.FullName, fileContent);

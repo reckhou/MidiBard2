@@ -10,7 +10,7 @@ using MidiBard.Resources;
 
 namespace MidiBard;
 
-public partial class PlaylistWindow
+internal partial class PlaylistWindow
 {
     public override void Draw()
     {
@@ -79,10 +79,10 @@ public partial class PlaylistWindow
                 DrawFileMenu();
 
                 if (ImGui.MenuItem(Language.playlist_menu_song_collection))
-                    Plugin.Windows.Toggle<SongsWindow>();
+                    Windows.Toggle<SongsWindow>();
 
                 if (ImGui.MenuItem(Language.playlist_menu_tags))
-                    Plugin.Windows.Toggle<TagsWindow>();
+                    Windows.Toggle<TagsWindow>();
 
                 if (ImGui.MenuItem(Language.playlist_menu_columns))
                     OpenPopup("PlaylistColumnsPopup");
@@ -111,7 +111,7 @@ public partial class PlaylistWindow
         ImUi.TextIcon(FontAwesomeIcon.FileImport);
         ImGui.SameLine();
         if (ImGui.Selectable(Language.playlist_menu_import_rules))
-            Plugin.Windows.Toggle<ExtractionRulesWindow>();
+            Windows.Toggle<ExtractionRulesWindow>();
         ImUi.ToolTip(Language.playlist_menu_import_rules_tooltip);
 
         ImUi.TextIcon(FontAwesomeIcon.FileExport);
@@ -119,7 +119,7 @@ public partial class PlaylistWindow
         if (ImGui.Selectable(Language.playlist_menu_export))
         {
             if (_selectedPlaylist != null)
-                Plugin.Windows.Get<ExportWindow>().OpenForPlaylist(_selectedPlaylist.Name, PlaylistSongs);
+                Windows.Get<ExportWindow>().OpenForPlaylist(_selectedPlaylist.Name, PlaylistSongs);
         }
 
         ImGui.Separator();

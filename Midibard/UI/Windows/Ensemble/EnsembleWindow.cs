@@ -12,15 +12,20 @@ using Dalamud.Interface.Windowing;
 using MidiBard.Control.MidiControl;
 using MidiBard.Control.SongFlow;
 using MidiBard.Extensions.Dalamud.Party;
+using MidiBard.Ipc;
 using MidiBard.Managers;
 using MidiBard.Resources;
 using MidiBard.Structs;
 
 namespace MidiBard;
 
-public class EnsembleWindow : ThemedWindow
+internal class EnsembleWindow : ThemedWindow
 {
-    private Plugin Plugin { get; }
+    private Configuration Config { get; }
+    private IpcProvider IpcProvider { get; }
+    private WindowManager Windows { get; }
+    private MidiFileConfigManager MidiFileConfigManager { get; }
+    private EnsembleManager EnsembleManager { get; }
     private static bool isOthersClientsMuted = false;
 
     // Party list cache
@@ -33,10 +38,10 @@ public class EnsembleWindow : ThemedWindow
     private void EnsurePartyCacheValid()
     {
         var hc = new HashCode();
-        if (Plugin.Config.ShowAllConfiguredMembersInTrackAssign)
+        if (Config.ShowAllConfiguredMembersInTrackAssign)
         {
-            hc.Add(Plugin.Config.EnsembleMemberConfigs.Count);
-            foreach (var cfg in Plugin.Config.EnsembleMemberConfigs)
+            hc.Add(Config.EnsembleMemberConfigs.Count);
+            foreach (var cfg in Config.EnsembleMemberConfigs)
             {
                 hc.Add(cfg.Cid);
                 if (cfg.LinkedEnsembleMembers != null)
@@ -51,22 +56,22 @@ public class EnsembleWindow : ThemedWindow
 
         if (_partyNamesList != null &&
             _lastRawPartyCids.SequenceEqual(PartyWatcher.PartyMemberCIDs) &&
-            _lastShowConfigured == Plugin.Config.ShowAllConfiguredMembersInTrackAssign &&
+            _lastShowConfigured == Config.ShowAllConfiguredMembersInTrackAssign &&
             _lastConfigHash == configHash)
         {
             return;
         }
 
         _lastRawPartyCids = PartyWatcher.PartyMemberCIDs;
-        _lastShowConfigured = Plugin.Config.ShowAllConfiguredMembersInTrackAssign;
+        _lastShowConfigured = Config.ShowAllConfiguredMembersInTrackAssign;
         _lastConfigHash = configHash;
 
         var partyCids = PartyWatcher.PartyMemberCIDs.ToList();
         var partyList = DalamudApi.PartyList.Select(p => p.GetPartyMemberData()).ToList();
 
-        if (Plugin.Config.ShowAllConfiguredMembersInTrackAssign)
+        if (Config.ShowAllConfiguredMembersInTrackAssign)
         {
-            var configMembers = Plugin.Config.EnsembleMemberConfigs
+            var configMembers = Config.EnsembleMemberConfigs
                 .SelectMany(cfg =>
                     new[] { (Cid: cfg.Cid, Name: cfg.Name) }
                         .Concat(cfg.LinkedEnsembleMembers?.Select(l => (Cid: l.Cid, Name: l.Name)) ?? Enumerable.Empty<(ulong, string)>()))
@@ -82,7 +87,7 @@ public class EnsembleWindow : ThemedWindow
             }
         }
 
-        var cidToIndexMap = Plugin.Config.EnsembleMemberConfigs
+        var cidToIndexMap = Config.EnsembleMemberConfigs
             .SelectMany((cfg, i) =>
                 new[] { cfg.Cid }
                     .Concat(cfg.LinkedEnsembleMembers?.Select(l => l.Cid) ?? Enumerable.Empty<ulong>())
@@ -105,9 +110,13 @@ public class EnsembleWindow : ThemedWindow
     private readonly SongFlowCoordinator _songFlow;
 
 
-    internal EnsembleWindow(Plugin plugin, PlaybackSession session, EnsembleController ensemble, SongFlowCoordinator songFlow) : base($"{Language.window_ensemble}###EnsembleWindow")
+    public EnsembleWindow(Configuration config, IpcProvider ipcProvider, WindowManager windows, MidiFileConfigManager midiFileConfigManager, EnsembleManager ensembleManager, PlaybackSession session, EnsembleController ensemble, SongFlowCoordinator songFlow) : base($"{Language.window_ensemble}###EnsembleWindow")
     {
-        Plugin = plugin;
+        Config = config;
+        IpcProvider = ipcProvider;
+        Windows = windows;
+        MidiFileConfigManager = midiFileConfigManager;
+        EnsembleManager = ensembleManager;
         _songFlow = songFlow;
         _session = session;
         _ensemble = ensemble;
@@ -158,7 +167,7 @@ public class EnsembleWindow : ThemedWindow
     {
         var ensembleRunning = AgentPerformanceMetronome.IsEnsembleModeRunning;
         var isEnsembleButtonsDisabled = !_session.IsLoaded || ensembleRunning || _session.IsRunning;
-        var hasConfigFile = Plugin.MidiFileConfigManager.TrackAssignSource == TrackAssignSource.JsonFile && !(Plugin.Config.playOnMultipleDevices && !Plugin.Config.usingFileSharingServices);
+        var hasConfigFile = MidiFileConfigManager.TrackAssignSource == TrackAssignSource.JsonFile && !(Config.playOnMultipleDevices && !Config.usingFileSharingServices);
 
         if (!ensembleRunning)
         {
@@ -193,9 +202,9 @@ public class EnsembleWindow : ThemedWindow
         }
 
         ImGui.SameLine();
-        using (ImRaii.Disabled(isEnsembleButtonsDisabled || !Plugin.Config.UseHeartbeatSync))
+        using (ImRaii.Disabled(isEnsembleButtonsDisabled || !Config.UseHeartbeatSync))
         {
-            bool armed = Plugin.EnsembleManager.HeartbeatSyncArmed;
+            bool armed = EnsembleManager.HeartbeatSyncArmed;
             // FontAwesomeIcon.StopCircle
             var icon = armed ? FontAwesomeIcon.Wifi : FontAwesomeIcon.PlayCircle;
             var label = armed ? "DisarmHeartbeatSync" : "Arm Heartbeat Sync";
@@ -207,21 +216,21 @@ public class EnsembleWindow : ThemedWindow
                 {
                     if (armed)
                     {
-                        Plugin.EnsembleManager.DisarmHeartbeatSync();
+                        EnsembleManager.DisarmHeartbeatSync();
                         return;
                     }
-                    Plugin.EnsembleManager.ArmAndBroadcastHeartbeatSync();
+                    EnsembleManager.ArmAndBroadcastHeartbeatSync();
                 }
             }
         }
 
         ImGui.SameLine();
-        var muteLyricsButtonText = Plugin.Config.playLyrics ? "Disable lyrics" : "Enable lyrics";
-        var muteLyricsButtonIcon = Plugin.Config.playLyrics ? FontAwesomeIcon.Microphone : FontAwesomeIcon.MicrophoneSlash;
+        var muteLyricsButtonText = Config.playLyrics ? "Disable lyrics" : "Enable lyrics";
+        var muteLyricsButtonIcon = Config.playLyrics ? FontAwesomeIcon.Microphone : FontAwesomeIcon.MicrophoneSlash;
         if (ImUi.IconButton(muteLyricsButtonIcon, "##btnMuteLyrics", muteLyricsButtonText, size: Style.Dimensions.ButtonLarge))
         {
-            Plugin.Config.playLyrics = !Plugin.Config.playLyrics;
-            Plugin.IpcProvider.SyncAllSettings();
+            Config.playLyrics = !Config.playLyrics;
+            IpcProvider.SyncAllSettings();
         }
 
         // JSON Config popup button
@@ -241,21 +250,21 @@ public class EnsembleWindow : ThemedWindow
                 {
                     if (ImUi.IconButton(FontAwesomeIcon.FolderOpen, "##popOpenConfigFolder", Language.ensemble_action_open_midi_config_dir, size: Style.Dimensions.ButtonLarge))
                     {
-                        var fileInfo = Plugin.MidiFileConfigManager.GetMidiConfigFileInfo(_session.Current.FilePath);
+                        var fileInfo = MidiFileConfigManager.GetMidiConfigFileInfo(_session.Current.FilePath);
                         WindowsApi.OpenFolder(fileInfo.Directory.FullName);
                         ImGui.CloseCurrentPopup();
                     }
 
                     if (ImUi.IconButton(FontAwesomeIcon.Edit, "##popOpenConfigFile", Language.ensemble_action_open_midi_config_file, size: Style.Dimensions.ButtonLarge))
                     {
-                        var fileInfo = Plugin.MidiFileConfigManager.GetMidiConfigFileInfo(_session.Current.FilePath);
+                        var fileInfo = MidiFileConfigManager.GetMidiConfigFileInfo(_session.Current.FilePath);
                         WindowsApi.OpenFile(fileInfo.FullName);
                         ImGui.CloseCurrentPopup();
                     }
 
                     if (ImUi.IconButton(FontAwesomeIcon.Cogs, "##popInstrumentCompensation", "Instrument Delay Compensation", size: Style.Dimensions.ButtonLarge))
                     {
-                        Plugin.Windows.Toggle<InstrumentCompensationWindow>();
+                        Windows.Toggle<InstrumentCompensationWindow>();
                         ImGui.CloseCurrentPopup();
                     }
 
@@ -263,10 +272,10 @@ public class EnsembleWindow : ThemedWindow
                     {
                         if (_session.IsLoaded)
                         {
-                            Plugin.MidiFileConfigManager.GetMidiConfigFileInfo(_session.Current.FilePath).Delete();
-                            _session.Current.MidiFileConfig = Plugin.MidiFileConfigManager.GetMidiConfigFromTrack(_session.Current.TrackInfos);
+                            MidiFileConfigManager.GetMidiConfigFileInfo(_session.Current.FilePath).Delete();
+                            _session.Current.MidiFileConfig = MidiFileConfigManager.GetMidiConfigFromTrack(_session.Current.TrackInfos);
                             _session.Current.MidiFileConfig = _session.Current.ReloadMidiFileConfig(_session.Current.MidiFileConfig);
-                            Plugin.IpcProvider.UpdateInstrument(false);
+                            IpcProvider.UpdateInstrument(false);
                         }
                         ImGui.CloseCurrentPopup();
                     }
@@ -279,12 +288,12 @@ public class EnsembleWindow : ThemedWindow
         ImGui.SameLine();
         if (ImUi.IconButton(FontAwesomeIcon.WindowMinimize, "##popBtnWindowMinimize", Language.ensemble_action_minimize_clients, size: Style.Dimensions.ButtonLarge))
         {
-            Plugin.IpcProvider.ShowWindow(WindowsApi.ShowWindowCommand.SW_MINIMIZE);
+            IpcProvider.ShowWindow(WindowsApi.ShowWindowCommand.SW_MINIMIZE);
 
         }
         if (ImGui.IsItemClicked(ImGuiMouseButton.Right))
         {
-            Plugin.IpcProvider.ShowWindow(WindowsApi.ShowWindowCommand.SW_RESTORE);
+            IpcProvider.ShowWindow(WindowsApi.ShowWindowCommand.SW_RESTORE);
         }
 
         ImGui.SameLine();
@@ -301,19 +310,19 @@ public class EnsembleWindow : ThemedWindow
                     {
                         if (ImUi.IconButton(FontAwesomeIcon.FileExport, "##popExportDefaultPerformer", Language.ensemble_action_save_default_performers, size: Style.Dimensions.ButtonLarge))
                         {
-                            Plugin.MidiFileConfigManager.ExportToDefaultPerformer();
+                            MidiFileConfigManager.ExportToDefaultPerformer();
                             ImGui.CloseCurrentPopup();
                         }
                     }
                     ImGui.SameLine();
 
-                    if (Plugin.MidiFileConfigManager.TrackAssignSource == TrackAssignSource.DefaultPerformer)
+                    if (MidiFileConfigManager.TrackAssignSource == TrackAssignSource.DefaultPerformer)
                     {
                         using (ImRaii.Disabled(isEnsembleButtonsDisabled))
                         {
                             if (ImUi.IconButton(FontAwesomeIcon.Redo, "##popResetDefaultPerformer", "Reset default performer", size: Style.Dimensions.ButtonLarge))
                             {
-                                Plugin.MidiFileConfigManager.ResetDefaultPerformer();
+                                MidiFileConfigManager.ResetDefaultPerformer();
                                 ImGui.CloseCurrentPopup();
                             }
                         }
@@ -324,19 +333,19 @@ public class EnsembleWindow : ThemedWindow
                     var muteButtonIcon = isOthersClientsMuted ? FontAwesomeIcon.VolumeMute : FontAwesomeIcon.VolumeUp;
                     if (ImUi.IconButton(muteButtonIcon, "##popMuteOtherClients", muteButtonText, size: Style.Dimensions.ButtonLarge))
                     {
-                        Plugin.IpcProvider.SetOption("IsSndMaster", isOthersClientsMuted ? 0 : 1, false);
+                        IpcProvider.SetOption("IsSndMaster", isOthersClientsMuted ? 0 : 1, false);
                         DalamudApi.GameConfig.System.Set("IsSndMaster", 0);
                         isOthersClientsMuted ^= true;
                     }
 
                     ImGui.SameLine();
-                    var showAllText = Plugin.Config.ShowAllConfiguredMembersInTrackAssign ? "Displays all ensemble members registered in the track selection list" : "Show Party Members";
-                    var showAllIcon = Plugin.Config.ShowAllConfiguredMembersInTrackAssign ? FontAwesomeIcon.Users : FontAwesomeIcon.UserFriends;
+                    var showAllText = Config.ShowAllConfiguredMembersInTrackAssign ? "Displays all ensemble members registered in the track selection list" : "Show Party Members";
+                    var showAllIcon = Config.ShowAllConfiguredMembersInTrackAssign ? FontAwesomeIcon.Users : FontAwesomeIcon.UserFriends;
                     if (ImUi.IconButton(showAllIcon, "##popShowAllConfiguredMembers", showAllText, size: Style.Dimensions.ButtonLarge))
                     {
-                        Plugin.Config.ShowAllConfiguredMembersInTrackAssign ^= true;
-                        Plugin.Config.Save();
-                        Plugin.IpcProvider.SyncAllSettings();
+                        Config.ShowAllConfiguredMembersInTrackAssign ^= true;
+                        Config.Save();
+                        IpcProvider.SyncAllSettings();
                     }
 
                     ImGui.EndPopup();
@@ -349,7 +358,7 @@ public class EnsembleWindow : ThemedWindow
 
     private void DrawTrackAssignSourceInfo()
     {
-        var assignSource = Plugin.MidiFileConfigManager.TrackAssignSource;
+        var assignSource = MidiFileConfigManager.TrackAssignSource;
         if (assignSource != TrackAssignSource.None)
         {
             (FontAwesomeIcon icon, string label) = assignSource switch
@@ -375,7 +384,7 @@ public class EnsembleWindow : ThemedWindow
         using var childItem = ImRaii.Child("##EnsembleScrollableContent", new Vector2(-1, 0), false, ImGuiWindowFlags.HorizontalScrollbar);
         if (!childItem) return;
 
-        if (Plugin.Config.playOnMultipleDevices && !Plugin.Config.usingFileSharingServices)
+        if (Config.playOnMultipleDevices && !Config.usingFileSharingServices)
         {
             ImGui.Button($"You are NOT using file sharing services to sync settings.\nTrack assign is disabled.\nPlease choose the tracks on clients individually.", new Vector2(-1, 100));
         }
@@ -421,12 +430,12 @@ public class EnsembleWindow : ThemedWindow
                             ImGui.TableNextColumn();
                             ImGui.SetNextItemWidth(-1);
 
-                            var firstMidiFileCid = MidiFileConfig.GetFirstCidInParty(dbTrack, Plugin.Config.EnsembleMemberConfigs);
+                            var firstMidiFileCid = MidiFileConfig.GetFirstCidInParty(dbTrack, Config.EnsembleMemberConfigs);
 
                             // When showing all configured members, GetFirstCidInParty may return 0 for
                             // members not currently in the game party. Fall back to matching any AssignedCid
                             // against the expanded orderedPartyList which includes EnsembleMemberConfig members.
-                            if (firstMidiFileCid == 0 && Plugin.Config.ShowAllConfiguredMembersInTrackAssign)
+                            if (firstMidiFileCid == 0 && Config.ShowAllConfiguredMembersInTrackAssign)
                             {
                                 firstMidiFileCid = dbTrack.AssignedCids
                                     .FirstOrDefault(cid => orderedPartyList.Any(p => p.Cid == cid));
@@ -494,8 +503,8 @@ public class EnsembleWindow : ThemedWindow
 
                 if (changed)
                 {
-                    Plugin.MidiFileConfigManager.Save(fileConfig, _session.Current.FilePath);
-                    Plugin.IpcProvider.UpdateMidiFileConfig(fileConfig);
+                    MidiFileConfigManager.Save(fileConfig, _session.Current.FilePath);
+                    IpcProvider.UpdateMidiFileConfig(fileConfig);
                 }
             }
             catch (Exception e)

@@ -8,17 +8,17 @@ using FFXIVClientStructs.FFXIV.Client.UI;
 
 namespace MidiBard;
 
-public sealed class MiscDebugWidget : Widget
+internal sealed class MiscDebugWidget : Widget
 {
     public int configIndex = 0;
     public int configValue = 0;
     public string filter = string.Empty;
 
-    private readonly Plugin _plugin;
+    private Configuration Config { get; }
 
-    public MiscDebugWidget(Plugin plugin)
+    public MiscDebugWidget(Configuration config)
     {
-        _plugin = plugin;
+        Config = config;
     }
 
     public unsafe override void Draw()
@@ -45,7 +45,7 @@ public sealed class MiscDebugWidget : Widget
 
         ImGui.SameLine();
         if (ImGui.Button("hideMetronome")) AgentPerformanceMetronome.Instance()->AgentInterface.Hide();
-        ImGui.Checkbox("lazyReleaseKey", ref _plugin.Config.lazyNoteRelease);
+        ImGui.Checkbox("lazyReleaseKey", ref Config.lazyNoteRelease);
 
         //var systemConfig = &(FFXIVClientStructs.FFXIV.Client.System.Framework.Framework.Instance()->SystemConfig);
         //var CommonSystemConfig = &(FFXIVClientStructs.FFXIV.Client.System.Framework.Framework.Instance()->SystemConfig.CommonSystemConfig);

@@ -10,7 +10,7 @@ using MidiBard.Control.MidiControl.Editing.Commands.Track;
 
 namespace MidiBard;
 
-public partial class MidiEditorWindow
+internal partial class MidiEditorWindow
 {
     private void DrawMenuBar()
     {
@@ -519,18 +519,18 @@ public partial class MidiEditorWindow
         using var menu = ImRaii.Menu("View");
         if (!menu) return;
 
-        var settings = _plugin.Config.MidiEditor;
+        var settings = Config.MidiEditor;
 
         if (ImGui.Checkbox("Show Track Panel##ShowTrackPanel", ref _showTrackPanel))
         {
             settings.ShowTrackPanel = _showTrackPanel;
-            _plugin.Config.PersistViewSettings();
+            Config.PersistViewSettings();
         }
 
         if (ImGui.Checkbox("Show Event Panel##ShowEventPanel", ref _showEventPanel))
         {
             settings.ShowEventPanel = _showEventPanel;
-            _plugin.Config.PersistViewSettings();
+            Config.PersistViewSettings();
         }
 
         bool showLeftPanel = _previewState.ShowLeftPanel;
@@ -538,7 +538,7 @@ public partial class MidiEditorWindow
         {
             _previewState.ShowLeftPanel = showLeftPanel;
             settings.ShowLeftPanel = showLeftPanel;
-            _plugin.Config.PersistViewSettings();
+            Config.PersistViewSettings();
         }
 
         ImGui.Separator();
@@ -549,7 +549,7 @@ public partial class MidiEditorWindow
         {
             _previewState.ShowNoteLabel = showNoteLabel;
             settings.ShowNoteLabel = showNoteLabel;
-            _plugin.Config.PersistViewSettings();
+            Config.PersistViewSettings();
         }
 
         bool showNoteBorder = _previewState.ShowNoteBorder;
@@ -557,7 +557,7 @@ public partial class MidiEditorWindow
         {
             _previewState.ShowNoteBorder = showNoteBorder;
             settings.ShowNoteBorder = showNoteBorder;
-            _plugin.Config.PersistViewSettings();
+            Config.PersistViewSettings();
         }
 
         bool showSeconds = _previewState.ShowSeconds;
@@ -565,7 +565,7 @@ public partial class MidiEditorWindow
         {
             _previewState.ShowSeconds = showSeconds;
             settings.ShowSeconds = showSeconds;
-            _plugin.Config.PersistViewSettings();
+            Config.PersistViewSettings();
         }
 
         bool showC3C6 = _previewState.ShowC3C6Range;
@@ -573,7 +573,7 @@ public partial class MidiEditorWindow
         {
             _previewState.ShowC3C6Range = showC3C6;
             settings.ShowC3C6Range = showC3C6;
-            _plugin.Config.PersistViewSettings();
+            Config.PersistViewSettings();
         }
 
         using (ImRaii.Disabled(_previewTracks == null || _previewTracks.Length == 0))
@@ -586,7 +586,7 @@ public partial class MidiEditorWindow
                 if (_previewTracks != null)
                     foreach (var t in _previewTracks) t.UseTrackNameTranspose = useTrackNameTranspose;
                 settings.UseTrackNameTranspose = useTrackNameTranspose;
-                _plugin.Config.PersistViewSettings();
+                Config.PersistViewSettings();
             }
 
             bool useAutoAdapt = _previewTracks != null && _previewTracks.Length > 0 && _previewTracks[0].UseAutoAdapt;
@@ -597,7 +597,7 @@ public partial class MidiEditorWindow
                 if (_previewTracks != null)
                     foreach (var t in _previewTracks) t.UseAutoAdapt = useAutoAdapt;
                 settings.UseAutoAdapt = useAutoAdapt;
-                _plugin.Config.PersistViewSettings();
+                Config.PersistViewSettings();
             }
         }
 
@@ -606,7 +606,7 @@ public partial class MidiEditorWindow
         {
             _previewState.ShowProgramChangeMarkers = pcMarkers;
             settings.ShowProgramChangeMarkers = pcMarkers;
-            _plugin.Config.PersistViewSettings();
+            Config.PersistViewSettings();
         }
 
         bool tempoMarkers = _previewState.ShowTempoMarkers;
@@ -614,7 +614,7 @@ public partial class MidiEditorWindow
         {
             _previewState.ShowTempoMarkers = tempoMarkers;
             settings.ShowTempoMarkers = tempoMarkers;
-            _plugin.Config.PersistViewSettings();
+            Config.PersistViewSettings();
         }
 
         bool timeSigMarkers = _previewState.ShowTimeSignatureMarkers;
@@ -622,7 +622,7 @@ public partial class MidiEditorWindow
         {
             _previewState.ShowTimeSignatureMarkers = timeSigMarkers;
             settings.ShowTimeSignatureMarkers = timeSigMarkers;
-            _plugin.Config.PersistViewSettings();
+            Config.PersistViewSettings();
         }
 
         bool showNotePreview = _previewState.ShowNotePreview;
@@ -630,7 +630,7 @@ public partial class MidiEditorWindow
         {
             _previewState.ShowNotePreview = showNotePreview;
             settings.ShowNotePreview = showNotePreview;
-            _plugin.Config.PersistViewSettings();
+            Config.PersistViewSettings();
         }
 
         ImGui.Separator();
@@ -639,7 +639,7 @@ public partial class MidiEditorWindow
         {
             _previewState.InvertVerticalDrag = invertVertical;
             settings.InvertVerticalDrag = invertVertical;
-            _plugin.Config.PersistViewSettings();
+            Config.PersistViewSettings();
         }
     }
 

@@ -9,16 +9,18 @@ namespace MidiBard;
 
 internal sealed class ServerBarProvider : IDisposable
 {
-    private Plugin Plugin { get; }
+    private readonly Configuration _config;
+    private readonly WindowManager _windows;
 
     public readonly IDtrBarEntry _midibardDtrBarEntry = DalamudApi.DtrBar.Get("midibard-serverbar");
 
-    public ServerBarProvider(Plugin plugin)
+    public ServerBarProvider(Configuration config, WindowManager windows)
     {
-        Plugin = plugin;
+        _config = config;
+        _windows = windows;
 
         _midibardDtrBarEntry.OnClick += OnIconClick;
-        _midibardDtrBarEntry.Shown = Plugin.Config.ShowServerBarIcon;
+        _midibardDtrBarEntry.Shown = _config.ShowServerBarIcon;
         _midibardDtrBarEntry.Tooltip = "MidiBard: left click to toggle window, right click to open settings";
         _midibardDtrBarEntry.Text = SeIconChar.BoxedLetterM.ToIconString();
         // var icon = new IconPayload(BitmapFontIcon.WatchingCutscene);
@@ -31,11 +33,11 @@ internal sealed class ServerBarProvider : IDisposable
     {
         if (ev.ClickType == MouseClickType.Left)
         {
-            Plugin.Windows.Toggle<MainWindow>();
+            _windows.Toggle<MainWindow>();
         }
         else if (ev.ClickType == MouseClickType.Right)
         {
-            Plugin.Windows.Toggle<SettingsWindow>();
+            _windows.Toggle<SettingsWindow>();
         }
     }
 
@@ -47,6 +49,6 @@ internal sealed class ServerBarProvider : IDisposable
 
     public void Update()
     {
-        _midibardDtrBarEntry.Shown = Plugin.Config.ShowServerBarIcon;
+        _midibardDtrBarEntry.Shown = _config.ShowServerBarIcon;
     }
 }

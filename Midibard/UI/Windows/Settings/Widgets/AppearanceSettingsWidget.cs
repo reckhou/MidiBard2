@@ -5,23 +5,28 @@ using System.Globalization;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 
+using MidiBard.Ipc;
 using MidiBard.Resources;
 
 namespace MidiBard;
 
-public sealed class AppearanceSettingsWidget : Widget
+internal sealed class AppearanceSettingsWidget : Widget
 {
     // translated names of the built-in themes, by theme id
     private static CultureInfo? _labelsCulture;
     private static readonly Dictionary<string, string> BuiltInLabels = new();
 
-    private readonly Plugin _plugin;
+    private Configuration Config { get; }
+    private IpcProvider IpcProvider { get; }
+    private WindowManager Windows { get; }
     private readonly ThemeEditor _themeEditor;
 
-    public AppearanceSettingsWidget(Plugin plugin)
+    public AppearanceSettingsWidget(Configuration config, IpcProvider ipcProvider, WindowManager windows)
     {
-        _plugin = plugin;
-        _themeEditor = new ThemeEditor(plugin.Config, plugin.Config.Save)
+        Config = config;
+        IpcProvider = ipcProvider;
+        Windows = windows;
+        _themeEditor = new ThemeEditor(Config, Config.Save)
         {
             DisplayName = theme => BuiltInLabels.GetValueOrDefault(theme.Id, theme.Name),
         };
@@ -31,7 +36,7 @@ public sealed class AppearanceSettingsWidget : Widget
     public override void Draw()
     {
         EnsureLabelsValid();
-        var cfg = _plugin.Config;
+        var cfg = Config;
 
         using (ImUi.Card(Language.setting_appearance_ui_color, FontAwesomeIcon.Palette))
             DrawAccentColors(cfg);
@@ -60,7 +65,7 @@ public sealed class AppearanceSettingsWidget : Widget
         if (ImUi.IconButton(FontAwesomeIcon.Undo, "##BtnResetUIColor", Language.common_action_reset))
         {
             cfg.themeColor = Style.Colors.Lavender;
-            _plugin.IpcProvider.SyncAllSettings();
+            IpcProvider.SyncAllSettings();
         }
 
         ImGui.Spacing();
@@ -72,7 +77,7 @@ public sealed class AppearanceSettingsWidget : Widget
         if (ImUi.IconButton(FontAwesomeIcon.Undo, "##BtnResetHighlightColor", Language.common_action_reset))
         {
             cfg.playedSongColor = Style.Colors.Cyan;
-            _plugin.IpcProvider.SyncAllSettings();
+            IpcProvider.SyncAllSettings();
         }
     }
 
@@ -82,14 +87,14 @@ public sealed class AppearanceSettingsWidget : Widget
         if (ImGui.Checkbox(Language.setting_appearance_window_movement, ref allowMovement))
         {
             cfg.AllowMovement = allowMovement;
-            _plugin.Windows.Get<MainWindow>().UpdateWindowConfig();
+            Windows.Get<MainWindow>().UpdateWindowConfig();
         }
 
         bool allowResize = cfg.AllowResize;
         if (ImGui.Checkbox(Language.setting_appearance_window_resize, ref allowResize))
         {
             cfg.AllowResize = allowResize;
-            _plugin.Windows.Get<MainWindow>().UpdateWindowConfig();
+            Windows.Get<MainWindow>().UpdateWindowConfig();
         }
     }
 

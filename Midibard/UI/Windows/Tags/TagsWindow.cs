@@ -14,9 +14,9 @@ using MidiBard.Resources;
 
 namespace MidiBard;
 
-public class TagsWindow : ThemedWindow
+internal class TagsWindow : ThemedWindow
 {
-    private Plugin Plugin { get; }
+    private WindowManager Windows { get; }
 
     // UI State
     private List<Tag> _tags = new();
@@ -38,10 +38,10 @@ public class TagsWindow : ThemedWindow
 
     private readonly DatabaseAccessor _database;
 
-    public TagsWindow(Plugin plugin, DatabaseAccessor database) : base($"{Plugin.Name} {Language.window_tags}###TagsWindow")
+    public TagsWindow(WindowManager windows, DatabaseAccessor database) : base($"{Plugin.Name} {Language.window_tags}###TagsWindow")
     {
         _database = database;
-        Plugin = plugin;
+        Windows = windows;
         Size = ImGuiHelpers.ScaledVector2(600, 400);
         SizeCondition = ImGuiCond.FirstUseEver;
     }
@@ -330,10 +330,10 @@ public class TagsWindow : ThemedWindow
 
     private void NotifyOpenWindows()
     {
-        Plugin.RefreshOpenWindows();
-        if (Plugin.Windows.IsOpen<SongEditWindow>())
-            _ = Plugin.Windows.Get<SongEditWindow>().RefreshTagsAsync();
-        if (Plugin.Windows.IsOpen<PlaylistSongEditWindow>())
-            _ = Plugin.Windows.Get<PlaylistSongEditWindow>().RefreshTagsAsync();
+        Windows.RefreshSongWindows();
+        if (Windows.IsOpen<SongEditWindow>())
+            _ = Windows.Get<SongEditWindow>().RefreshTagsAsync();
+        if (Windows.IsOpen<PlaylistSongEditWindow>())
+            _ = Windows.Get<PlaylistSongEditWindow>().RefreshTagsAsync();
     }
 }

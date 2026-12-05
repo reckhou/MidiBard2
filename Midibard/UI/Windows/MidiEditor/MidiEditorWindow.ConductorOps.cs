@@ -15,7 +15,7 @@ using MidiBard.Util;
 
 namespace MidiBard;
 
-public partial class MidiEditorWindow
+internal partial class MidiEditorWindow
 {
     private const string SetTempoPopupStateKey = "conductor.set-tempo.popup";
     private const string SetTimeSignaturePopupStateKey = "conductor.set-time-signature.popup";

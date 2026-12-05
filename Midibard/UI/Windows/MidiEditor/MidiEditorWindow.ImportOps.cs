@@ -12,7 +12,7 @@ using MidiBard.Control.MidiControl.Editing.Commands.File;
 
 namespace MidiBard;
 
-public partial class MidiEditorWindow
+internal partial class MidiEditorWindow
 {
     private const string ImportPopupStateKey = "import.options.popup";
     private const string MidiOpenDialogExtensions = ".mid,.midi,.smf,.rmid,.rmidi,.riff,.rmi,.kar,.mmsong";
@@ -176,9 +176,9 @@ public partial class MidiEditorWindow
 
     private void OpenMidiFileWithOptionsDialog(MidiForgeImportOptions options)
     {
-        var initDir = _plugin.Config.lastOpenedFolderPath;
+        var initDir = Config.lastOpenedFolderPath;
 
-        if (_plugin.Config.useLegacyFileDialog)
+        if (Config.useLegacyFileDialog)
         {
             ZuneCommon.Ui.NativeFileDialogs.OpenFile((result, path, paths) =>
             {
@@ -188,7 +188,7 @@ public partial class MidiEditorWindow
         }
         else
         {
-            _plugin.FileDialogService.FileDialogManager.OpenFileDialog(
+            FileDialogService.FileDialogManager.OpenFileDialog(
                 "Open MIDI File With Options", MidiOpenDialogExtensions,
                 (result, paths) =>
                 {
@@ -201,12 +201,12 @@ public partial class MidiEditorWindow
 
     private void OpenGuitarTabDialog()
     {
-        var initDir = _plugin.Config.lastOpenedFolderPath;
+        var initDir = Config.lastOpenedFolderPath;
         var options = new MidiForgeImportOptions(
             RemoveNonLyricMetadata: true,
             RemoveSequencerSpecificEvents: true);
 
-        if (_plugin.Config.useLegacyFileDialog)
+        if (Config.useLegacyFileDialog)
         {
             ZuneCommon.Ui.NativeFileDialogs.OpenFile((result, path, paths) =>
             {
@@ -221,7 +221,7 @@ public partial class MidiEditorWindow
         }
         else
         {
-            _plugin.FileDialogService.FileDialogManager.OpenFileDialog(
+            FileDialogService.FileDialogManager.OpenFileDialog(
                 "Import Guitar Tab", GuitarTabOpenDialogExtensions,
                 (result, paths) =>
                 {

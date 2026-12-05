@@ -10,7 +10,7 @@ using MidiBard.Resources;
 
 namespace MidiBard;
 
-public partial class MainWindow
+internal partial class MainWindow
 {
     private static readonly int s_playModeCount = Enum.GetValues<PlayMode>().Length;
 
@@ -27,7 +27,7 @@ public partial class MainWindow
 
     private void DrawButtonPlayPause(bool ensembleRunning)
     {
-        var ensembleStartMode = Plugin.Config.PlayButtonShowEnsembleStart && DalamudApi.PartyList.IsInParty();
+        var ensembleStartMode = Config.PlayButtonShowEnsembleStart && DalamudApi.PartyList.IsInParty();
 
         bool disabled;
         FontAwesomeIcon icon;
@@ -87,7 +87,7 @@ public partial class MainWindow
     private void DrawButtonPlayMode()
     {
         ImGui.SameLine();
-        FontAwesomeIcon icon = (PlayMode)Plugin.Config.PlayMode switch
+        FontAwesomeIcon icon = (PlayMode)Config.PlayMode switch
         {
             PlayMode.Single => FontAwesomeIcon.Reply,
             PlayMode.ListOrdered => FontAwesomeIcon.SortAmountDownAlt,
@@ -99,29 +99,29 @@ public partial class MainWindow
 
         if (ImUi.IconButton(icon, "##btnPlayMode", size: Style.Dimensions.ButtonLarge))
         {
-            var previous = (PlayMode)Plugin.Config.PlayMode;
-            Plugin.Config.PlayMode = (Plugin.Config.PlayMode + 1) % s_playModeCount;
-            _navigator.OnPlayModeChanged(previous, (PlayMode)Plugin.Config.PlayMode);
-            Plugin.IpcProvider.SyncAllSettings();
+            var previous = (PlayMode)Config.PlayMode;
+            Config.PlayMode = (Config.PlayMode + 1) % s_playModeCount;
+            _navigator.OnPlayModeChanged(previous, (PlayMode)Config.PlayMode);
+            IpcProvider.SyncAllSettings();
         }
         if (ImGui.IsItemHovered() && ImGui.IsItemClicked(ImGuiMouseButton.Right))
         {
-            var previous = (PlayMode)Plugin.Config.PlayMode;
-            Plugin.Config.PlayMode = (Plugin.Config.PlayMode + s_playModeCount - 1) % s_playModeCount;
-            _navigator.OnPlayModeChanged(previous, (PlayMode)Plugin.Config.PlayMode);
-            Plugin.IpcProvider.SyncAllSettings();
+            var previous = (PlayMode)Config.PlayMode;
+            Config.PlayMode = (Config.PlayMode + s_playModeCount - 1) % s_playModeCount;
+            _navigator.OnPlayModeChanged(previous, (PlayMode)Config.PlayMode);
+            IpcProvider.SyncAllSettings();
         }
-        ImUi.ToolTip(GetPlayModeLabel(Plugin.Config.PlayMode));
+        ImUi.ToolTip(GetPlayModeLabel(Config.PlayMode));
     }
 
     private void DrawButtonShowSettingsWindow()
     {
         ImGui.SameLine();
-        Vector4? btnColor = Plugin.Windows.IsOpen<SettingsWindow>() ? Plugin.Config.themeColor : null;
+        Vector4? btnColor = Windows.IsOpen<SettingsWindow>() ? Config.themeColor : null;
 
         if (ImUi.IconButton(FontAwesomeIcon.Cog, "##btnSettingsWindow", color: btnColor, size: Style.Dimensions.ButtonLarge))
         {
-            Plugin.Windows.Toggle<SettingsWindow>();
+            Windows.Toggle<SettingsWindow>();
         }
         ImUi.ToolTip(Language.main_btn_settings_panel);
     }
@@ -130,10 +130,10 @@ public partial class MainWindow
     private void DrawButtonPianoRollVisualization()
     {
         ImGui.SameLine();
-        Vector4? color = Plugin.Windows.IsOpen<PianoRollWindow>() ? Plugin.Config.themeColor : null;
+        Vector4? color = Windows.IsOpen<PianoRollWindow>() ? Config.themeColor : null;
         if (ImUi.IconButton(FontAwesomeIcon.Film, "##btnPianoRollVisualizerToggle", Language.main_btn_track_visualization, color, size: Style.Dimensions.ButtonLarge))
         {
-            Plugin.Windows.Toggle<PianoRollWindow>();
+            Windows.Toggle<PianoRollWindow>();
         }
     }
 
@@ -152,39 +152,39 @@ public partial class MainWindow
 
         ImGui.Text(Language.setting_interface_show_hide_elements);
         ImGui.Separator();
-        if (ImGui.Checkbox("Track Selection", ref Plugin.Config.ShowTrackSelection))
+        if (ImGui.Checkbox("Track Selection", ref Config.ShowTrackSelection))
         {
-            Plugin.IpcProvider.SyncAllSettings();
+            IpcProvider.SyncAllSettings();
         }
-        if (ImGui.Checkbox(Language.setting_perf_auto_align_midi, ref Plugin.Config.UiShowAutoAlignMidi))
+        if (ImGui.Checkbox(Language.setting_perf_auto_align_midi, ref Config.UiShowAutoAlignMidi))
         {
-            Plugin.IpcProvider.SyncAllSettings();
+            IpcProvider.SyncAllSettings();
         }
-        if (ImGui.Checkbox(Language.setting_perf_auto_adapt_notes, ref Plugin.Config.UiShowAdaptNotesOOR))
+        if (ImGui.Checkbox(Language.setting_perf_auto_adapt_notes, ref Config.UiShowAdaptNotesOOR))
         {
-            Plugin.IpcProvider.SyncAllSettings();
+            IpcProvider.SyncAllSettings();
         }
-        if (ImGui.Checkbox(Language.setting_perf_tone_mode, ref Plugin.Config.UiShowGuitarToneMode))
+        if (ImGui.Checkbox(Language.setting_perf_tone_mode, ref Config.UiShowGuitarToneMode))
         {
-            Plugin.IpcProvider.SyncAllSettings();
+            IpcProvider.SyncAllSettings();
         }
-        if (ImGui.Checkbox(Language.setting_perf_play_speed, ref Plugin.Config.UiShowPlaySpeed))
+        if (ImGui.Checkbox(Language.setting_perf_play_speed, ref Config.UiShowPlaySpeed))
         {
-            Plugin.IpcProvider.SyncAllSettings();
+            IpcProvider.SyncAllSettings();
         }
-        if (ImGui.Checkbox(Language.setting_perf_global_transpose, ref Plugin.Config.UiShowTransposeGlobal))
+        if (ImGui.Checkbox(Language.setting_perf_global_transpose, ref Config.UiShowTransposeGlobal))
         {
-            Plugin.IpcProvider.SyncAllSettings();
+            IpcProvider.SyncAllSettings();
         }
-        if (ImGui.Checkbox("Show Ads Links", ref Plugin.Config.UiShowAdsLinks))
+        if (ImGui.Checkbox("Show Ads Links", ref Config.UiShowAdsLinks))
         {
-            Plugin.IpcProvider.SyncAllSettings();
+            IpcProvider.SyncAllSettings();
         }
         ImGui.Separator();
-        if (ImGui.Checkbox("Ensemble Panel", ref Plugin.Config.UiShowEnsemblePanel))
-            Plugin.IpcProvider.SyncAllSettings();
-        if (ImGui.Checkbox("Ensemble Start mode", ref Plugin.Config.PlayButtonShowEnsembleStart))
-            Plugin.IpcProvider.SyncAllSettings();
+        if (ImGui.Checkbox("Ensemble Panel", ref Config.UiShowEnsemblePanel))
+            IpcProvider.SyncAllSettings();
+        if (ImGui.Checkbox("Ensemble Start mode", ref Config.PlayButtonShowEnsembleStart))
+            IpcProvider.SyncAllSettings();
     }
 
     private void DrawButtonShowEnsembleWindow(bool disabled)
@@ -192,17 +192,17 @@ public partial class MainWindow
         ImGui.BeginDisabled(disabled);
         ImGui.SameLine();
 
-        if (Plugin.Config.UiShowEnsemblePanel)
+        if (Config.UiShowEnsemblePanel)
         {
-            Vector4? btnColor = _ensemblePanelVisible ? Plugin.Config.themeColor : null;
+            Vector4? btnColor = _ensemblePanelVisible ? Config.themeColor : null;
             if (ImUi.IconButton(FontAwesomeIcon.Users, "##btnEnsemble", color: btnColor, size: Style.Dimensions.ButtonLarge))
                 _ensemblePanelVisible ^= true;
         }
         else
         {
-            Vector4? btnColor = Plugin.Windows.IsOpen<EnsembleWindow>() ? Plugin.Config.themeColor : null;
+            Vector4? btnColor = Windows.IsOpen<EnsembleWindow>() ? Config.themeColor : null;
             if (ImUi.IconButton(FontAwesomeIcon.Users, "##btnEnsemble", color: btnColor, size: Style.Dimensions.ButtonLarge))
-                Plugin.Windows.Toggle<EnsembleWindow>();
+                Windows.Toggle<EnsembleWindow>();
         }
 
         ImGui.EndDisabled();

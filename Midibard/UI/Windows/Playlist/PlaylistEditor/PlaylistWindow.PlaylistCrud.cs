@@ -9,7 +9,7 @@ using MidiBard.Resources;
 
 namespace MidiBard;
 
-public partial class PlaylistWindow
+internal partial class PlaylistWindow
 {
     private void DrawNewPlaylistPopup()
     {
@@ -109,7 +109,7 @@ public partial class PlaylistWindow
             return;
         }
 
-        var created = await Plugin.PlaylistManager.CreatePlaylistAsync(trimmedName);
+        var created = await PlaylistManager.CreatePlaylistAsync(trimmedName);
         if (created == null)
         {
             // Re-check after failure to cover race conditions where another source created it first.
@@ -129,7 +129,7 @@ public partial class PlaylistWindow
     {
         if (_selectedPlaylist == null) return;
 
-        await Plugin.PlaylistManager.DeletePlaylistAsync(_selectedPlaylist.Id);
+        await PlaylistManager.DeletePlaylistAsync(_selectedPlaylist.Id);
         _selectedPlaylist = null;
         _songSearchIndexes.Clear();
         await LoadPlaylistsAsync();
@@ -158,7 +158,7 @@ public partial class PlaylistWindow
         _selectedPlaylist.Name = trimmedName;
         _selectedPlaylist.UpdatedAt = DateTime.UtcNow;
 
-        var updated = await Plugin.PlaylistManager.UpdatePlaylistAsync(_selectedPlaylist);
+        var updated = await PlaylistManager.UpdatePlaylistAsync(_selectedPlaylist);
         if (!updated)
         {
             _messageDisplay.ShowError(Language.playlist_err_rename_failed);

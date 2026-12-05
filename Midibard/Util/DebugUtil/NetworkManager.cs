@@ -9,7 +9,7 @@ namespace MidiBard.Managers;
 #if DEBUG
 class NetworkManager : IDisposable
 {
-    private readonly Plugin Plugin;
+    private readonly Configuration _config;
 
     delegate IntPtr sub_14070A1C0(uint sourceId, IntPtr data);
     // private readonly Hook<sub_14070A1C0> soloReceivedHook;
@@ -36,9 +36,9 @@ class NetworkManager : IDisposable
 
     private readonly EnsembleTiming _timing;
 
-    public NetworkManager(Plugin plugin, EnsembleTiming timing)
+    public NetworkManager(Configuration config, EnsembleTiming timing)
     {
-        Plugin = plugin;
+        _config = config;
         _timing = timing;
 
         // ensembleSendHook = DalamudApi.GameInteropProvider.HookFromAddress<sub_14119B120>(Offsets.EnsembleSendHandler, (dataptr) =>
@@ -133,7 +133,7 @@ class NetworkManager : IDisposable
         var firstEnsemblePacket = !_timing.ReceivedPacketTimes.Any();
         if (firstEnsemblePacket)
         {
-            Plugin.Config.EnsembleIndicatorDelay = (float)_timing.Elapsed.TotalSeconds + 1.15f;
+            _config.EnsembleIndicatorDelay = (float)_timing.Elapsed.TotalSeconds + 1.15f;
         }
 
         //  DalamudApi.PluginLog.Warning($"EnsembleRecv {EnsembleManager.EnsembleTimer.Elapsed}");

@@ -251,21 +251,6 @@ public class PianoRollState
         TimelinePos = 0;
     }
 
-    /// <summary>Get the maximum scrollable time based on current MIDI duration.</summary>
-    public double GetMaxScrollTime(Plugin plugin)
-    {
-        try
-        {
-            if (plugin.PlaybackSession.Current?.IsLoaded == true)
-            {
-                var duration = plugin.PlaybackSession.Current.GetDuration<MetricTimeSpan>();
-                return duration.GetTotalSeconds();
-            }
-        }
-        catch { }
-        return 10;
-    }
-
     /// <summary>Clamp camera position to valid bounds.</summary>
     public void ClampCamera(float viewportHeight)
     {

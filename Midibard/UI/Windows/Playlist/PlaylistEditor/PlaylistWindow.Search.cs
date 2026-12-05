@@ -6,7 +6,7 @@ using MidiBard.Playlist;
 
 namespace MidiBard;
 
-public partial class PlaylistWindow
+internal partial class PlaylistWindow
 {
     private bool HasActiveFiltersOrSort =>
         _sortCol != null ||
@@ -154,10 +154,10 @@ public partial class PlaylistWindow
 
                     // Reload local CurrentPlaylist so the player's in-memory order matches DB
                     if (isCurrentPlaylist)
-                        await Plugin.PlaylistManager.ReloadAsync();
+                        await PlaylistManager.ReloadAsync();
 
                     // Broadcast so secondary clients also reload
-                    Plugin.IpcProvider.LoadPlaylist(playlist.Id);
+                    IpcProvider.LoadPlaylist(playlist.Id);
                 }
                 catch (Exception ex)
                 {

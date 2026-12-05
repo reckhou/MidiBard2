@@ -12,13 +12,15 @@ using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
 using MidiBard.Extensions.Dalamud.Party;
+using MidiBard.Ipc;
+using MidiBard.Managers;
 using MidiBard.Resources;
 using MidiBard.Util;
 using MidiBard.Util.ImGuiExt;
 
 namespace MidiBard;
 
-public sealed class EnsembleSettingsWidget : Widget
+internal sealed class EnsembleSettingsWidget : Widget
 {
     private static CultureInfo? _labelsCulture;
     private static string[]? _compensationModeLabels;
@@ -35,33 +37,45 @@ public sealed class EnsembleSettingsWidget : Widget
         ];
     }
 
-    private readonly Plugin _plugin;
+    private Configuration Config { get; }
+    private IpcProvider IpcProvider { get; }
+    private WindowManager Windows { get; }
+    private FileDialogService FileDialogService { get; }
+    private MidiFileConfigManager MidiFileConfigManager { get; }
+    private EnsembleManager EnsembleManager { get; }
+    private ChatWatcher ChatWatcher { get; }
 
-    public EnsembleSettingsWidget(Plugin plugin)
+    public EnsembleSettingsWidget(Configuration config, IpcProvider ipcProvider, WindowManager windows, FileDialogService fileDialogService, MidiFileConfigManager midiFileConfigManager, EnsembleManager ensembleManager, ChatWatcher chatWatcher)
     {
-        _plugin = plugin;
+        Config = config;
+        IpcProvider = ipcProvider;
+        Windows = windows;
+        FileDialogService = fileDialogService;
+        MidiFileConfigManager = midiFileConfigManager;
+        EnsembleManager = ensembleManager;
+        ChatWatcher = chatWatcher;
     }
 
     public override void Draw()
     {
         EnsureLabelsValid();
-        var cfg = _plugin.Config;
+        var cfg = Config;
 
         using (ImUi.Card("Sync", FontAwesomeIcon.Sync))
         {
             if (ImGui.Checkbox(Language.setting_ensemble_sync_clients, ref cfg.SyncClients))
-                _plugin.IpcProvider.SyncAllSettings();
+                IpcProvider.SyncAllSettings();
             ImUi.ToolTip(Language.setting_ensemble_sync_clients_tooltip);
 
             ImGui.SameLine(ImUi.GetWindowContentRegionWidth() - ImGui.GetFrameHeightWithSpacing() - ImUi.CalcIconSize(FontAwesomeIcon.ExchangeAlt).X);
             if (ImUi.IconButtonStyled(FontAwesomeIcon.ExchangeAlt, ImUiTone.Success, "##BtnSyncSettings", Language.main_btn_sync_settings))
             {
-                _plugin.IpcProvider.SyncAllSettings();
+                IpcProvider.SyncAllSettings();
                 DalamudApi.ShowNotification("Settings synced", NotificationType.Info, 5000);
             }
 
             if (ImGui.Checkbox(Language.setting_ensemble_monitor, ref cfg.MonitorOnEnsemble))
-                _plugin.IpcProvider.SyncAllSettings();
+                IpcProvider.SyncAllSettings();
             ImUi.ToolTip(Language.setting_ensemble_monitor_tooltip);
 
             ImGui.Text(Language.setting_ensemble_indicator_delay);
@@ -69,17 +83,17 @@ public sealed class EnsembleSettingsWidget : Widget
             if (ImGui.DragFloat("##EnsembleIndicatorDelay", ref cfg.EnsembleIndicatorDelay, 0.1f, 0, 10, "%.1fs"))
             {
                 cfg.EnsembleIndicatorDelay = Math.Clamp(cfg.EnsembleIndicatorDelay, 0.0f, 10.0f);
-                _plugin.IpcProvider.SyncAllSettings();
+                IpcProvider.SyncAllSettings();
             }
             if (ImGui.IsItemClicked(ImGuiMouseButton.Right))
             {
                 cfg.EnsembleIndicatorDelay = 4.0f;
-                _plugin.IpcProvider.SyncAllSettings();
+                IpcProvider.SyncAllSettings();
             }
             ImUi.ToolTip("Metronometer delay start time. Right-click to reset");
 
             if (ImGui.Checkbox("Use Heartbeat Sync##UseHeartbeatSync", ref cfg.UseHeartbeatSync))
-                _plugin.IpcProvider.SyncAllSettings();
+                IpcProvider.SyncAllSettings();
             ImUi.HelpMarker("""
                 When enabled, playback start is triggered by the game's performance broadcast packet
                 (~3-second heartbeat sent to all nearby players) instead of the game-party ensemble packet.
@@ -107,12 +121,12 @@ public sealed class EnsembleSettingsWidget : Widget
                     if (ImGui.DragFloat("##HeartbeatStartDelay", ref cfg.HeartbeatStartDelay, 0.001f, 0f, 10f, "%.3fs"))
                     {
                         cfg.HeartbeatStartDelay = Math.Clamp(cfg.HeartbeatStartDelay, 0.0f, 10.0f);
-                        _plugin.IpcProvider.SyncAllSettings();
+                        IpcProvider.SyncAllSettings();
                     }
                     if (ImGui.IsItemClicked(ImGuiMouseButton.Right))
                     {
                         cfg.HeartbeatStartDelay = 4.0f;
-                        _plugin.IpcProvider.SyncAllSettings();
+                        IpcProvider.SyncAllSettings();
                     }
                     ImUi.ToolTip("Non party delay start time (Usually same as Metronometer). Right-click to reset");
 
@@ -125,7 +139,7 @@ public sealed class EnsembleSettingsWidget : Widget
                             if (offset != null)
                             {
                                 cfg.HeartbeatStartDelay = 4.0f - offset.Value;
-                                _plugin.IpcProvider.SyncAllSettings();
+                                IpcProvider.SyncAllSettings();
                                 DalamudApi.PluginLog.Information($"Ping detected. HeartbeatStartDelay updated to: {cfg.HeartbeatStartDelay:F3}s");
                                 DalamudApi.ShowNotification($"Ping offset synchronized ({cfg.HeartbeatStartDelay:F3}s)", NotificationType.Success, 5000);
                             }
@@ -136,14 +150,14 @@ public sealed class EnsembleSettingsWidget : Widget
                         });
                     }
 
-                    bool armed = _plugin.EnsembleManager.HeartbeatSyncArmed;
+                    bool armed = EnsembleManager.HeartbeatSyncArmed;
                     if (armed)
                     {
                         ImGui.Spacing();
                         ImGui.TextColored(Style.Colors.GrassGreen, "  ARMED - waiting for heartbeat...");
                         ImGui.SameLine();
                         if (ImUi.ButtonStyled("Disarm##DisarmHeartbeatSync", ImUiTone.Danger))
-                            _plugin.EnsembleManager.DisarmHeartbeatSync();
+                            EnsembleManager.DisarmHeartbeatSync();
                     }
                     else
                     {
@@ -151,7 +165,7 @@ public sealed class EnsembleSettingsWidget : Widget
                         ImGui.Text("Listen To Character Name:");
                         if (ImGui.InputText("##HeartbeatSyncListenToCharacterName", ref cfg.HeartbeatSyncListenToCharacterName))
                         {
-                            _plugin.IpcProvider.SyncAllSettings();
+                            IpcProvider.SyncAllSettings();
                         }
                         ImGui.SameLine();
                         if (ImUi.IconButton(FontAwesomeIcon.Crosshairs, $"##SetFromTargetName", "Set From Target"))
@@ -162,7 +176,7 @@ public sealed class EnsembleSettingsWidget : Widget
                         ImGui.Spacing();
                         if (ImUi.ButtonStyled("Arm Heartbeat Sync##ArmHeartbeatSync", ImUiTone.Primary))
                         {
-                            _plugin.EnsembleManager.ArmAndBroadcastHeartbeatSync();
+                            EnsembleManager.ArmAndBroadcastHeartbeatSync();
                         }
                         ImUi.ToolTip("Arms all same-machine clients and in-party cross-machine clients.\nPlayers on other machines outside the party must click Arm on their own UI.");
                     }
@@ -171,7 +185,7 @@ public sealed class EnsembleSettingsWidget : Widget
 
             if (ImGui.Checkbox("Enable Ensemble PlayMode", ref cfg.EnableEnsemblePlayMode))
             {
-                _plugin.IpcProvider.SyncAllSettings();
+                IpcProvider.SyncAllSettings();
             }
         }
 
@@ -183,7 +197,7 @@ public sealed class EnsembleSettingsWidget : Widget
             if (ImGui.Checkbox(Language.setting_ensemble_play_on_multiple_devices, ref cfg.playOnMultipleDevices))
             {
                 if (pmdWasOn || cfg.playOnMultipleDevices)
-                    _plugin.ChatWatcher.SendPlayOnMultipleDevices(cfg.playOnMultipleDevices);
+                    ChatWatcher.SendPlayOnMultipleDevices(cfg.playOnMultipleDevices);
             }
             ImUi.HelpMarker("""
             Choose this if your bards are spread between different devices.
@@ -218,36 +232,36 @@ public sealed class EnsembleSettingsWidget : Widget
                     if (ImGui.Checkbox("Use party chat for playlist sync", ref cfg.useChatPlaylistSync))
                     {
                         if (chatWasOn || cfg.useChatPlaylistSync)
-                            _plugin.ChatWatcher.SendUseChatPlaylistSync(cfg.useChatPlaylistSync);
+                            ChatWatcher.SendUseChatPlaylistSync(cfg.useChatPlaylistSync);
                     }
                     ImUi.HelpMarker("When this option is active, only the party leader can remove and reorder songs from the playlist, these options are blocked for other members.");
 
                     ImGuiHelpers.ScaledDummy(0, 8);
 
                     if (ImGui.Checkbox("Using File Sharing Services", ref cfg.usingFileSharingServices))
-                        _plugin.IpcProvider.SyncAllSettings();
+                        IpcProvider.SyncAllSettings();
                     ImUi.ToolTip("Using File Sharing Services like Google Drive to sync songs and performer settings.");
                 }
             }
 
             if (ImGui.Checkbox(Language.setting_ensemble_ignore_default_performer, ref cfg.IgnoreDefaultPerformer))
-                _plugin.IpcProvider.SyncAllSettings();
+                IpcProvider.SyncAllSettings();
             ImUi.ToolTip("Ignores the default performer settings");
 
             if (ImGui.Checkbox("Ignore JSON files", ref cfg.IgnoreJsonConfigFile))
-                _plugin.IpcProvider.SyncAllSettings();
+                IpcProvider.SyncAllSettings();
             ImUi.ToolTip("Allows testing track assignment rules without using the JSON files");
 
             if (ImGui.Checkbox("Ignore JSON check", ref cfg.IgnoreJsonConfigFileCheck))
-                _plugin.IpcProvider.SyncAllSettings();
+                IpcProvider.SyncAllSettings();
             ImUi.ToolTip("Allows using JSON files that differ from the MIDI file (track order/name).");
 
             if (ImGui.Checkbox("Unequip Instruments On Ensemble End", ref cfg.UnequipInstrumentsOnEnsembleEnd))
-                _plugin.IpcProvider.SyncAllSettings();
+                IpcProvider.SyncAllSettings();
 
             if (ImGui.Checkbox(Language.setting_ensemble_update_instrument_on_begin, ref cfg.UpdateInstrumentBeforeReadyCheck))
             {
-                _plugin.IpcProvider.SyncAllSettings();
+                IpcProvider.SyncAllSettings();
             }
             ImUi.ToolTip("Update instruments before start ensemble (Local bards only)");
 
@@ -257,12 +271,12 @@ public sealed class EnsembleSettingsWidget : Widget
                 if (ImGui.DragInt("Pre-ready check delay (ms)##PreReadyCheckDelay", ref cfg.PreReadyCheckDelayMs, 1, 0, 3000))
                 {
                     cfg.PreReadyCheckDelayMs = Math.Clamp(cfg.PreReadyCheckDelayMs, 0, 3000);
-                    _plugin.IpcProvider.SyncAllSettings();
+                    IpcProvider.SyncAllSettings();
                 }
                 if (ImGui.IsItemClicked(ImGuiMouseButton.Right))
                 {
                     cfg.PreReadyCheckDelayMs = 500;
-                    _plugin.IpcProvider.SyncAllSettings();
+                    IpcProvider.SyncAllSettings();
                 }
                 ImUi.ToolTip("Delay between sending instrument update and triggering the ready check.");
             }
@@ -271,12 +285,12 @@ public sealed class EnsembleSettingsWidget : Widget
             if (ImGui.DragFloat("Ensemble Stop Delay##EnsembleStopDelay", ref cfg.EnsembleStopDelay, 1, 0, 10, "%.1fs"))
             {
                 cfg.EnsembleStopDelay = Math.Clamp(cfg.EnsembleStopDelay, 0, 10);
-                _plugin.IpcProvider.SyncAllSettings();
+                IpcProvider.SyncAllSettings();
             }
             if (ImGui.IsItemClicked(ImGuiMouseButton.Right))
             {
                 cfg.EnsembleStopDelay = 3;
-                _plugin.IpcProvider.SyncAllSettings();
+                IpcProvider.SyncAllSettings();
             }
             ImUi.ToolTip("Automatically stops the ensemble while the metronome is running.");
 
@@ -287,25 +301,25 @@ public sealed class EnsembleSettingsWidget : Widget
             {
                 if (ImGui.Checkbox("Auto set off AFK switching time", ref cfg.AutoSetOffAFKSwitchingTime))
                 {
-                    _plugin.IpcProvider.SyncAllSettings();
+                    IpcProvider.SyncAllSettings();
                 }
                 ImUi.ToolTip("Disable afk switching time while in performance mode");
 
                 if (ImGui.Checkbox("Auto set FPS to 60", ref cfg.AutoSetFps))
                 {
-                    _plugin.IpcProvider.SyncAllSettings();
+                    IpcProvider.SyncAllSettings();
                 }
                 ImUi.ToolTip("Set FPS to 60 during perfomance mode, restoring the original setting afterward");
 
                 if (ImGui.Checkbox("Auto set limit FPS when inactive", ref cfg.AutoSetLimitFpsWhenInactive))
                 {
-                    _plugin.IpcProvider.SyncAllSettings();
+                    IpcProvider.SyncAllSettings();
                 }
                 ImUi.ToolTip("Enable/disable inactive FPS limiting during performance mode, restoring the original setting afterward");
 
                 if (ImGui.Checkbox("Auto set display object limit", ref cfg.AutoSetDisplayObjectLimit))
                 {
-                    _plugin.IpcProvider.SyncAllSettings();
+                    IpcProvider.SyncAllSettings();
                 }
                 ImUi.ToolTip("Set display object limit to minimun during performance mode, restoring the original setting afterward");
             }
@@ -314,7 +328,7 @@ public sealed class EnsembleSettingsWidget : Widget
             ImGui.SetNextItemWidth(200 * ImGuiHelpers.GlobalScale);
             ImGui.Text(Language.setting_ensemble_compensation_mode);
             if (ImUi.EnumCombo("##CompensationMode", ref cfg.CompensationMode, labelsOverride: _compensationModeLabels))
-                _plugin.IpcProvider.SyncAllSettings();
+                IpcProvider.SyncAllSettings();
             ImUi.HelpMarker("""
               Ensemble instrument compensation mode selection:
 
@@ -332,7 +346,7 @@ public sealed class EnsembleSettingsWidget : Widget
             using (ImRaii.Disabled(cfg.CompensationMode != CompensationModes.ByInstrument))
             {
                 if (ImUi.IconButton(FontAwesomeIcon.SlidersH, "##InstrumentCompensations", "Instrument Compensations"))
-                    _plugin.Windows.Toggle<InstrumentCompensationWindow>();
+                    Windows.Toggle<InstrumentCompensationWindow>();
             }
         }
         ImGui.Spacing();
@@ -360,30 +374,30 @@ public sealed class EnsembleSettingsWidget : Widget
             This way, every time you load a song, the bards will always have the same tracks assigned. If a specific JSON configuration file exists for the song, it will override this configuration.
             """);
 
-            ImGui.Text(Path.ChangeExtension(_plugin.Config.defaultPerformerFolder, null).EllipsisPath(40));
+            ImGui.Text(Path.ChangeExtension(Config.defaultPerformerFolder, null).EllipsisPath(40));
 
             ImGui.SameLine();
             ImGuiHelpers.ScaledDummy(20);
             ImGui.SameLine();
 
             if (ImUi.IconButton(FontAwesomeIcon.FolderOpen, "##BtnOpenDefaultPerformerFolder", Language.common_action_open_folder))
-                WindowsApi.OpenFolder(_plugin.Config.defaultPerformerFolder);
+                WindowsApi.OpenFolder(Config.defaultPerformerFolder);
 
             ImGui.SameLine();
             if (ImUi.IconButton(FontAwesomeIcon.FolderPlus, "##BtnChangeDefaultPerformerFolder", Language.common_action_change_folder))
             {
-                _plugin.FileDialogService.FileDialogManager.OpenFolderDialog("Set Default Performer Folder", (result, filePath) =>
+                FileDialogService.FileDialogManager.OpenFolderDialog("Set Default Performer Folder", (result, filePath) =>
                 {
                     if (!result) return;
-                    _plugin.MidiFileConfigManager.SetDefaultPerformerFolder(filePath);
-                    _plugin.IpcProvider.SyncAllSettings();
-                    _plugin.IpcProvider.UpdateDefaultPerformer(_plugin.MidiFileConfigManager.defaultPerformer);
-                }, _plugin.Config.defaultPerformerFolder);
+                    MidiFileConfigManager.SetDefaultPerformerFolder(filePath);
+                    IpcProvider.SyncAllSettings();
+                    IpcProvider.UpdateDefaultPerformer(MidiFileConfigManager.defaultPerformer);
+                }, Config.defaultPerformerFolder);
             }
 
             ImGui.SameLine();
             if (ImUi.IconButton(FontAwesomeIcon.RedoAlt, "##BtnResetDefaultPerformerFolder", "Reset default performer"))
-                _plugin.MidiFileConfigManager.ResetDefaultPerformer();
+                MidiFileConfigManager.ResetDefaultPerformer();
 
             ImGui.Separator();
             ImGui.Spacing();
@@ -391,7 +405,7 @@ public sealed class EnsembleSettingsWidget : Widget
 
             var partyMembers = DalamudApi.PartyList
                 .Select(p => p.GetPartyMemberData())
-                .Where(p => _plugin.MidiFileConfigManager.defaultPerformer?.TrackMappingDict?.ContainsKey(p.Cid) == true)
+                .Where(p => MidiFileConfigManager.defaultPerformer?.TrackMappingDict?.ContainsKey(p.Cid) == true)
                 .ToList();
 
             if (partyMembers.Count == 0)
@@ -405,7 +419,7 @@ public sealed class EnsembleSettingsWidget : Widget
             foreach (var partyMember in partyMembers)
             {
                 var playerInfo = $"{partyMember.Name}@{partyMember.World}";
-                var playerTracks = string.Join(", ", _plugin.MidiFileConfigManager.defaultPerformer.TrackMappingDict
+                var playerTracks = string.Join(", ", MidiFileConfigManager.defaultPerformer.TrackMappingDict
                     .GetValueOrDefault(partyMember.Cid).Select(n => n + 1));
                 ImGui.Text(playerInfo);
                 using (ImRaii.PushIndent())
@@ -430,21 +444,21 @@ public sealed class EnsembleSettingsWidget : Widget
         Folder where the song database and playlists are stored.
         Clients with separate configuration folders must set the same playlist folder so they can share a single database file.
         """);
-            ImGui.Text(Path.ChangeExtension(_plugin.Config.defaultPlaylistFolder, null).EllipsisPath(40));
+            ImGui.Text(Path.ChangeExtension(Config.defaultPlaylistFolder, null).EllipsisPath(40));
             ImGui.SameLine();
             ImGui.Dummy(ImGuiHelpers.ScaledVector2(20));
             ImGui.SameLine();
 
             if (ImUi.IconButton(FontAwesomeIcon.FolderOpen, "##BtnOpenPlaylistFolder", Language.common_action_open_folder))
-                WindowsApi.OpenFolder(_plugin.Config.defaultPlaylistFolder);
+                WindowsApi.OpenFolder(Config.defaultPlaylistFolder);
 
             ImGui.SameLine();
             if (ImUi.IconButton(FontAwesomeIcon.FolderPlus, "##BtnChangePlaylistFolder", Language.common_action_change_folder))
             {
-                _plugin.FileDialogService.FileDialogManager.OpenFolderDialog("Set Playlist Folder", (result, filePath) =>
+                FileDialogService.FileDialogManager.OpenFolderDialog("Set Playlist Folder", (result, filePath) =>
                 {
                     if (result) _ = ChangeDatabaseFolderAsync(filePath);
-                }, _plugin.Config.defaultPlaylistFolder);
+                }, Config.defaultPlaylistFolder);
             }
 
             ImGui.SameLine();
@@ -461,7 +475,7 @@ public sealed class EnsembleSettingsWidget : Widget
             const string dbFileName = "midibard.db";
             const string logFileName = "midibard-log.db";
 
-            var currentFolder = _plugin.Config.defaultPlaylistFolder ?? DalamudApi.PluginInterface.GetPluginConfigDirectory();
+            var currentFolder = Config.defaultPlaylistFolder ?? DalamudApi.PluginInterface.GetPluginConfigDirectory();
 
             if (string.Equals(Path.GetFullPath(newFolderPath), Path.GetFullPath(currentFolder), StringComparison.OrdinalIgnoreCase))
             {
@@ -476,7 +490,7 @@ public sealed class EnsembleSettingsWidget : Widget
                 return;
             }
 
-            _plugin.IpcProvider.BroadcastDisconnectDatabase();
+            IpcProvider.BroadcastDisconnectDatabase();
             await Task.Delay(2500);
 
             var currentDbPath = Path.Combine(currentFolder, dbFileName);
@@ -487,8 +501,8 @@ public sealed class EnsembleSettingsWidget : Widget
             {
                 BackupService.MoveDatabaseFiles(currentDbPath, newDbPath, currentLogPath, newLogPath);
 
-                _plugin.Config.defaultPlaylistFolder = newFolderPath;
-                _plugin.IpcProvider.SyncAllSettings();
+                Config.defaultPlaylistFolder = newFolderPath;
+                IpcProvider.SyncAllSettings();
                 await Task.Delay(300);
 
                 DalamudApi.ShowNotification($"Database moved to: {newFolderPath}", NotificationType.Success, 5000);
@@ -500,7 +514,7 @@ public sealed class EnsembleSettingsWidget : Widget
             }
             finally
             {
-                _plugin.IpcProvider.BroadcastReconnectDatabase();
+                IpcProvider.BroadcastReconnectDatabase();
             }
         });
     }
@@ -511,13 +525,13 @@ public sealed class EnsembleSettingsWidget : Widget
         if (!card.Open) return;
         using (ImRaii.PushIndent())
         {
-            var cfg = _plugin.Config;
+            var cfg = Config;
 
             var enabled = cfg.TrackAssignment.Enabled;
             if (ImGui.Checkbox("Enable track assignment rules##TAGlobalEnabled", ref enabled))
             {
                 cfg.TrackAssignment.Enabled = enabled;
-                _plugin.IpcProvider.SyncAllSettings();
+                IpcProvider.SyncAllSettings();
             }
             ImUi.HelpMarker("When enabled, tracks are automatically assigned to ensemble members based on each member's regex rules");
 
@@ -527,7 +541,7 @@ public sealed class EnsembleSettingsWidget : Widget
                 if (ImGui.Checkbox("Assign unmatched tracks sequentially##TAUnmatched", ref assignUnmatched))
                 {
                     cfg.TrackAssignment.AssignUnmatchedTracksSequentially = assignUnmatched;
-                    _plugin.IpcProvider.SyncAllSettings();
+                    IpcProvider.SyncAllSettings();
                 }
                 ImUi.HelpMarker("Tracks that match no member's rules are assigned to members in order (1, 2, 3, ...)");
 
@@ -535,7 +549,7 @@ public sealed class EnsembleSettingsWidget : Widget
                 if (ImGui.Checkbox("Compact absent members##TACompact", ref compactAbsent))
                 {
                     cfg.TrackAssignment.CompactAbsentMembers = compactAbsent;
-                    _plugin.IpcProvider.SyncAllSettings();
+                    IpcProvider.SyncAllSettings();
                 }
                 ImUi.HelpMarker("When enabled, members not in the party are skipped and slots are remapped sequentially against only the present members");
 
@@ -543,7 +557,7 @@ public sealed class EnsembleSettingsWidget : Widget
                 if (ImGui.Checkbox("Stop assignment after max performers##TAStopAfterMax", ref stopAfterMax))
                 {
                     cfg.TrackAssignment.StopAssignmentAfterMaxPerformers = stopAfterMax;
-                    _plugin.IpcProvider.SyncAllSettings();
+                    IpcProvider.SyncAllSettings();
                 }
                 ImUi.HelpMarker("When enabled, once all MaxPerformers slots are filled no further tracks are assigned");
 
@@ -553,11 +567,11 @@ public sealed class EnsembleSettingsWidget : Widget
                 if (ImGui.InputInt("##TAMaxPerformers", ref maxPerformers, 1, 1, default, ImGuiInputTextFlags.AutoSelectAll))
                 {
                     cfg.TrackAssignment.MaxPerformers = Math.Clamp(maxPerformers, 1, 32);
-                    _plugin.IpcProvider.SyncAllSettings();
+                    IpcProvider.SyncAllSettings();
                 }
 
                 if (ImUi.ButtonStyled("Edit Global Track Assign Rules##OpenGlobalCaptureRules", ImUiTone.Primary))
-                    _plugin.Windows.Get<TrackAssignmentRulesWindow>().OpenForGlobalRules();
+                    Windows.Get<TrackAssignmentRulesWindow>().OpenForGlobalRules();
 
                 ImUi.ToolTip("Rules that dynamically group tracks by a captured value and assign them to players in order");
             }
@@ -584,7 +598,7 @@ public sealed class EnsembleSettingsWidget : Widget
             ImGui.Separator();
             ImGui.Spacing();
 
-            var cfg = _plugin.Config;
+            var cfg = Config;
             (ulong parentCid, ulong linkedCid)? pendingUnlink = null;
             (ulong parentCid, ulong targetCid)? pendingLink = null;
 
@@ -634,7 +648,7 @@ public sealed class EnsembleSettingsWidget : Widget
                                 if (offset != 0 && originalIndex + offset >= 0)
                                 {
                                     cfg.EnsembleMemberConfigs.MoveItemToIndex(originalIndex, originalIndex + offset);
-                                    _plugin.IpcProvider.SyncAllSettings();
+                                    IpcProvider.SyncAllSettings();
                                 }
                             }
                             ImGui.EndDragDropTarget();
@@ -692,8 +706,8 @@ public sealed class EnsembleSettingsWidget : Widget
                         {
                             if (ImUi.IconButton(FontAwesomeIcon.SlidersH, $"##EditTrackRules_{i}", "Edit Individual Track Assignment Rules"))
                             {
-                                _plugin.Windows.Get<TrackAssignmentRulesWindow>().OpenForMember(member);
-                                _plugin.Windows.Open<TrackAssignmentRulesWindow>(focus: false);
+                                Windows.Get<TrackAssignmentRulesWindow>().OpenForMember(member);
+                                Windows.Open<TrackAssignmentRulesWindow>(focus: false);
                             }
                         }
                     }
@@ -702,13 +716,13 @@ public sealed class EnsembleSettingsWidget : Widget
                     if (ImUi.IconButton(FontAwesomeIcon.ArrowAltCircleUp, $"##MoveUpMember_{i}"))
                     {
                         cfg.EnsembleMemberConfigs.MoveItemToIndex(i, i - 1);
-                        _plugin.IpcProvider.SyncAllSettings();
+                        IpcProvider.SyncAllSettings();
                     }
                     ImGui.SameLine();
                     if (ImUi.IconButton(FontAwesomeIcon.ArrowCircleDown, $"##MoveDownMember_{i}"))
                     {
                         cfg.EnsembleMemberConfigs.MoveItemToIndex(i, i + 1);
-                        _plugin.IpcProvider.SyncAllSettings();
+                        IpcProvider.SyncAllSettings();
                     }
                     ImGui.SameLine();
                     if (ImUi.IconButtonStyled(FontAwesomeIcon.TrashAlt, ImUiTone.Danger, $"##RemoveMember_{i}", Language.common_tooltip_confirm))
@@ -716,7 +730,7 @@ public sealed class EnsembleSettingsWidget : Widget
                         if (ImGui.GetIO().KeyCtrl)
                         {
                             cfg.EnsembleMemberConfigs.SafeRemoveAt(i);
-                            _plugin.IpcProvider.SyncAllSettings();
+                            IpcProvider.SyncAllSettings();
                         }
                     }
 
@@ -729,12 +743,12 @@ public sealed class EnsembleSettingsWidget : Widget
             if (pendingUnlink is { } u)
             {
                 cfg.UnlinkEnsembleMember(u.parentCid, u.linkedCid);
-                _plugin.IpcProvider.SyncAllSettings();
+                IpcProvider.SyncAllSettings();
             }
             if (pendingLink is { } l)
             {
                 cfg.LinkEnsembleMember(l.parentCid, l.targetCid);
-                _plugin.IpcProvider.SyncAllSettings();
+                IpcProvider.SyncAllSettings();
             }
 
             ImGui.Spacing();
@@ -757,7 +771,7 @@ public sealed class EnsembleSettingsWidget : Widget
                                     Cid = partyMember.Cid,
                                     Name = playerInfo,
                                 });
-                                _plugin.IpcProvider.SyncAllSettings();
+                                IpcProvider.SyncAllSettings();
                             }
                         }
                     }

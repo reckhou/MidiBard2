@@ -10,7 +10,7 @@ using MidiBard.Extensions.DryWetMidi;
 
 namespace MidiBard;
 
-public partial class PianoRollWindow
+internal partial class PianoRollWindow
 {
     // Time grid line cache (invalidated by tempo map or viewport change)
     private TempoMap? _gridCacheTempoMap;

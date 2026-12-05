@@ -12,7 +12,7 @@ using MidiBard.Resources;
 
 namespace MidiBard;
 
-public partial class MidiEditorWindow
+internal partial class MidiEditorWindow
 {
     private void DrawToolbar()
     {
@@ -70,9 +70,9 @@ public partial class MidiEditorWindow
 
     private void OpenMidiFileDialog()
     {
-        var initDir = _plugin.Config.lastOpenedFolderPath;
+        var initDir = Config.lastOpenedFolderPath;
 
-        if (_plugin.Config.useLegacyFileDialog)
+        if (Config.useLegacyFileDialog)
         {
             ZuneCommon.Ui.NativeFileDialogs.OpenFile((result, _, paths) =>
             {
@@ -82,7 +82,7 @@ public partial class MidiEditorWindow
         }
         else
         {
-            _plugin.FileDialogService.FileDialogManager.OpenFileDialog(
+            FileDialogService.FileDialogManager.OpenFileDialog(
                 "Open MIDI File", MidiOpenDialogExtensions,
                 (result, paths) =>
                 {
@@ -98,9 +98,9 @@ public partial class MidiEditorWindow
         if (_file == null) return;
 
         var defaultName = Path.GetFileName(_file.FilePath ?? _file.DisplayName);
-        var initDir = Path.GetDirectoryName(_file.FilePath) ?? _plugin.Config.lastOpenedFolderPath;
+        var initDir = Path.GetDirectoryName(_file.FilePath) ?? Config.lastOpenedFolderPath;
 
-        if (_plugin.Config.useLegacyFileDialog)
+        if (Config.useLegacyFileDialog)
         {
             ZuneCommon.Ui.NativeFileDialogs.SaveFile(
                 (result, path) =>
@@ -112,7 +112,7 @@ public partial class MidiEditorWindow
         }
         else
         {
-            _plugin.FileDialogService.FileDialogManager.SaveFileDialog(
+            FileDialogService.FileDialogManager.SaveFileDialog(
                 "Save MIDI File As", "Midi files{.mid,.midi}",
                 defaultName, ".mid",
                 (result, path) =>
@@ -129,9 +129,9 @@ public partial class MidiEditorWindow
         if (_file == null) return;
 
         var defaultName = Path.ChangeExtension(Path.GetFileName(_file.FilePath ?? "untitled"), ".lrc");
-        var initDir = Path.GetDirectoryName(_file.FilePath) ?? _plugin.Config.lastOpenedFolderPath;
+        var initDir = Path.GetDirectoryName(_file.FilePath) ?? Config.lastOpenedFolderPath;
 
-        if (_plugin.Config.useLegacyFileDialog)
+        if (Config.useLegacyFileDialog)
         {
             ZuneCommon.Ui.NativeFileDialogs.SaveFile(
                 (result, path) =>
@@ -143,7 +143,7 @@ public partial class MidiEditorWindow
         }
         else
         {
-            _plugin.FileDialogService.FileDialogManager.SaveFileDialog(
+            FileDialogService.FileDialogManager.SaveFileDialog(
                 "Export LRC File", "LRC files{.lrc}",
                 defaultName, ".lrc",
                 (result, path) =>
@@ -191,9 +191,9 @@ public partial class MidiEditorWindow
     private void OpenMergeSongDialog()
     {
         if (_file == null) return;
-        var initDir = Path.GetDirectoryName(_file.FilePath) ?? _plugin.Config.lastOpenedFolderPath;
+        var initDir = Path.GetDirectoryName(_file.FilePath) ?? Config.lastOpenedFolderPath;
 
-        if (_plugin.Config.useLegacyFileDialog)
+        if (Config.useLegacyFileDialog)
         {
             ZuneCommon.Ui.NativeFileDialogs.OpenFile((result, _, paths) =>
             {
@@ -203,7 +203,7 @@ public partial class MidiEditorWindow
         }
         else
         {
-            _plugin.FileDialogService.FileDialogManager.OpenFileDialog(
+            FileDialogService.FileDialogManager.OpenFileDialog(
                 "Merge MIDI File", MidiOpenDialogExtensions,
                 (result, paths) =>
                 {

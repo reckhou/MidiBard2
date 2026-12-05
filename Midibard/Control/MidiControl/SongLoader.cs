@@ -11,6 +11,8 @@ using MidiBard.Control.SongFlow;
 using MidiBard.Extensions.Dalamud.Party;
 using MidiBard.Managers;
 using MidiBard.RemoteControl;
+using MidiBard.Control.CharacterControl;
+using MidiBard.Util.Lyrics;
 
 namespace MidiBard.Control.MidiControl;
 
@@ -20,30 +22,45 @@ namespace MidiBard.Control.MidiControl;
 /// </summary>
 internal sealed class SongLoader
 {
-    private Plugin Plugin { get; }
-
+    private readonly Configuration _config;
     private readonly DatabaseAccessor _database;
     private readonly PlaybackSession _session;
     private readonly PlaylistNavigator _navigator;
     private readonly SongFlowCoordinator _songFlow;
+    private readonly BardPlayDevice _device;
+    private readonly InstrumentSwitcher _instrumentSwitcher;
+    private readonly LyricsPlayer _lyrics;
+    private readonly RemotePlaybackLifecycle _lifecycle;
+    // PlaylistManager loads songs through this class
+    private readonly Lazy<PlaylistManager> _playlistManager;
 
-    internal SongLoader(
-        Plugin plugin,
+    public SongLoader(
+        Configuration config,
         DatabaseAccessor database,
         PlaybackSession session,
         PlaylistNavigator navigator,
-        SongFlowCoordinator songFlow)
+        SongFlowCoordinator songFlow,
+        BardPlayDevice device,
+        InstrumentSwitcher instrumentSwitcher,
+        LyricsPlayer lyrics,
+        RemotePlaybackLifecycle lifecycle,
+        Lazy<PlaylistManager> playlistManager)
     {
-        Plugin = plugin;
+        _config = config;
         _database = database;
         _session = session;
         _navigator = navigator;
         _songFlow = songFlow;
+        _device = device;
+        _instrumentSwitcher = instrumentSwitcher;
+        _lyrics = lyrics;
+        _lifecycle = lifecycle;
+        _playlistManager = playlistManager;
     }
 
     private void OnPlaybackCreated(BardPlayback playback)
     {
-        if (Plugin.Config.showNowPlayingInfo)
+        if (_config.showNowPlayingInfo)
         {
             Chat.Print($"Now Playing: {playback.DisplayName}");
         }
@@ -53,13 +70,13 @@ internal sealed class SongLoader
 
     private void WriteFileInfoToFile()
     {
-        if (!Plugin.Config.EnableNowPlayingFileOutput) return;
+        if (!_config.EnableNowPlayingFileOutput) return;
 
-        var songName = Plugin.PlaylistManager.GetPostSongName(_navigator.CurrentSongIndex);
+        var songName = _playlistManager.Value.GetPostSongName(_navigator.CurrentSongIndex);
         // var totalDuration = playback.GetDuration<MetricTimeSpan>();
         // var totalDurationFormated = $"{totalDuration.Hours}:{totalDuration.Minutes:00}:{totalDuration.Seconds:00}";
         if (!DalamudApi.PartyList.IsInParty() || DalamudApi.PartyList.IsPartyLeader())
-            _ = NowPlayingFileService.WriteAsync(Plugin.Config.NowPlayingFilePath, songName);
+            _ = NowPlayingFileService.WriteAsync(_config.NowPlayingFilePath, songName);
     }
 
     internal async Task<bool> LoadAsync(string filePath)
@@ -104,12 +121,12 @@ internal sealed class SongLoader
         DalamudApi.PluginLog.Debug($"[SongLoader] -> {filePath} OK! in {stopwatch.Elapsed.TotalMilliseconds} ms");
         OnPlaybackCreated(playback);
 
-        Plugin.BardPlayDevice.ResetChannelStates();
+        _device.ResetChannelStates();
         // TODO: refactor sync track config flow should be executed here instead of inside WaitSwitchInstrumentForSong
 
         try
         {
-            await Plugin.InstrumentSwitcher.WaitSwitchInstrumentForSong(songName);
+            await _instrumentSwitcher.WaitSwitchInstrumentForSong(songName);
         }
         catch (Exception e)
         {
@@ -118,11 +135,11 @@ internal sealed class SongLoader
         finally
         {
             if (loadLyrics)
-                Plugin.LyricsPlayer.LoadLyrics(filePath);
+                _lyrics.LoadLyrics(filePath);
         }
 
         var duration = playback.GetDuration<MetricTimeSpan>();
-        var snapshot = Plugin.RemotePlaybackLifecycle.OnPlaybackLoaded(
+        var snapshot = _lifecycle.OnPlaybackLoaded(
             songName,
             duration == null ? 0 : duration.TotalMicroseconds / 1000);
         var playbackId = snapshot.PlaybackId

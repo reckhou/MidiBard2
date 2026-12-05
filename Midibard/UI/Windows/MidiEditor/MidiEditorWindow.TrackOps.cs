@@ -16,7 +16,7 @@ using MidiBard.Control.MidiControl.Editing.Commands.Track;
 
 namespace MidiBard;
 
-public partial class MidiEditorWindow
+internal partial class MidiEditorWindow
 {
     private const string TransposePopupStateKey = "track.transpose.popup";
     private const string TransposeNotesPopupStateKey = "note.transpose-selected.popup";

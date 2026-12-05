@@ -7,7 +7,7 @@ using Dalamud.Interface.Utility.Raii;
 
 namespace MidiBard;
 
-public partial class MidiEditorWindow
+internal partial class MidiEditorWindow
 {
     private void DrawEditorPanels(Vector2 available)
     {

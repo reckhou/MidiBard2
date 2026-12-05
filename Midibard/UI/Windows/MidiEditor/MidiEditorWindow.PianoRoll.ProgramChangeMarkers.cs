@@ -13,7 +13,7 @@ using MidiBard.Util;
 
 namespace MidiBard;
 
-public partial class MidiEditorWindow
+internal partial class MidiEditorWindow
 {
     private void DrawProgramChangeMarkers(PianoRenderContext ctx)
     {

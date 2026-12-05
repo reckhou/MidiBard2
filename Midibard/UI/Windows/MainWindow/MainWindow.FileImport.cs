@@ -6,14 +6,14 @@ using System.Threading.Tasks;
 
 namespace MidiBard;
 
-public partial class MainWindow
+internal partial class MainWindow
 {
-    private async Task RunImportDialogAsync(Func<Plugin, Task<IEnumerable<string>?>> getFilesAsync)
+    private async Task RunImportDialogAsync(Func<Task<IEnumerable<string>?>> getFilesAsync)
     {
         if (_importHelper.IsRunning) return;
         try
         {
-            var files = await getFilesAsync(Plugin);
+            var files = await getFilesAsync();
             if (files != null)
                 StartImportToCurrentPlaylist(files);
         }
@@ -24,12 +24,12 @@ public partial class MainWindow
     }
 
     public async void RunImportFileTask() =>
-        await (Plugin.Config.TempPlaylistMode
+        await (Config.TempPlaylistMode
             ? RunQuickLoadDialogAsync(_importHelper.GetMidiFilesFromFileDialogAsync)
             : RunImportDialogAsync(_importHelper.GetMidiFilesFromFileDialogAsync));
 
     public async void RunImportFolderTask() =>
-        await (Plugin.Config.TempPlaylistMode
+        await (Config.TempPlaylistMode
             ? RunQuickLoadDialogAsync(_importHelper.GetMidiFilesFromFolderDialogAsync)
             : RunImportDialogAsync(_importHelper.GetMidiFilesFromFolderDialogAsync));
 
@@ -39,12 +39,12 @@ public partial class MainWindow
     public async void RunQuickLoadFolderTask() =>
         await RunQuickLoadDialogAsync(_importHelper.GetMidiFilesFromFolderDialogAsync);
 
-    private async Task RunQuickLoadDialogAsync(Func<Plugin, Task<IEnumerable<string>?>> getFilesAsync)
+    private async Task RunQuickLoadDialogAsync(Func<Task<IEnumerable<string>?>> getFilesAsync)
     {
         if (_importHelper.IsRunning) return;
         try
         {
-            var files = await getFilesAsync(Plugin);
+            var files = await getFilesAsync();
             if (files != null)
             {
                 var fileList = files.ToArray();
@@ -57,8 +57,8 @@ public partial class MainWindow
                     });
                     try
                     {
-                        await Plugin.PlaylistManager.LoadTempPlaylistAsync(fileList, progress);
-                        Plugin.IpcProvider.LoadTempPlaylist(fileList);
+                        await PlaylistManager.LoadTempPlaylistAsync(fileList, progress);
+                        IpcProvider.LoadTempPlaylist(fileList);
                     }
                     finally
                     {
@@ -91,9 +91,9 @@ public partial class MainWindow
 
         _importHelper.OnImportCompleted = async () =>
         {
-            await Plugin.PlaylistManager.ReloadAsync();
+            await PlaylistManager.ReloadAsync();
             // Broadcast to other clients so they also pick up the new songs
-            Plugin.IpcProvider.LoadPlaylist(playlistId);
+            IpcProvider.LoadPlaylist(playlistId);
         };
 
         _importHelper.StartImport(files, async (filePath, _) =>

@@ -16,7 +16,7 @@ using MidiBard.Extensions.Time;
 
 namespace MidiBard;
 
-public partial class MidiEditorWindow
+internal partial class MidiEditorWindow
 {
     private double _previewMaxTime = 10.0;
 
@@ -145,7 +145,7 @@ public partial class MidiEditorWindow
         float pianoRollWidth = contentRegion.X - trackPanelWidth - effectiveSplitter - pianoKeyWidth;
         float pianoRollHeight = contentRegion.Y;
 
-        var pianoRoll = _plugin.Windows.Get<PianoRollWindow>();
+        var pianoRoll = Windows.Get<PianoRollWindow>();
 
         if (_previewState.ShowLeftPanel)
         {
@@ -653,7 +653,7 @@ public partial class MidiEditorWindow
     private void ApplyPersistedTrackViewSettings()
     {
         if (_previewTracks == null) return;
-        var settings = _plugin.Config.MidiEditor;
+        var settings = Config.MidiEditor;
         foreach (var t in _previewTracks)
         {
             t.UseTrackNameTranspose = settings.UseTrackNameTranspose;

@@ -10,7 +10,7 @@ using MidiBard.Util;
 
 namespace MidiBard;
 
-public partial class MainWindow
+internal partial class MainWindow
 {
     private static uint UIcurrentInstrument;
 
@@ -52,7 +52,7 @@ public partial class MainWindow
 
     private void DrawMusicControlPanel()
     {
-        if (Plugin.LyricsPlayer.LyricsLoaded())
+        if (LyricsPlayer.LyricsLoaded())
         {
             LRCDeltaTime();
         }
@@ -64,7 +64,7 @@ public partial class MainWindow
             {
                 if (ImGui.Selectable("None##device", InputDeviceManager.CurrentInputDevice is null))
                 {
-                    Plugin.InputDeviceManager.SetDevice(null);
+                    InputDeviceManager.SetDevice(null);
                 }
 
                 for (int i = 0; i < inputDevices.Length; i++)
@@ -72,7 +72,7 @@ public partial class MainWindow
                     var device = inputDevices[i];
                     if (ImGui.Selectable($"{device.Name}##{i}", device.Name == InputDeviceManager.CurrentInputDevice?.Name))
                     {
-                        Plugin.InputDeviceManager.SetDevice(device);
+                        InputDeviceManager.SetDevice(device);
                     }
                 }
 
@@ -80,7 +80,7 @@ public partial class MainWindow
             }
             if (ImGui.IsItemClicked(ImGuiMouseButton.Right))
             {
-                Plugin.InputDeviceManager.SetDevice(null);
+                InputDeviceManager.SetDevice(null);
             }
             ImUi.ToolTip(Language.setting_perf_midi_input_tooltip);
         }
@@ -95,36 +95,36 @@ public partial class MainWindow
 
         //-------------------
 
-        if (Plugin.Config.UiShowGuitarToneMode)
+        if (Config.UiShowGuitarToneMode)
         {
             EnsureToneModeCacheValid();
-            if (ImUi.EnumCombo(Language.setting_perf_tone_mode, ref Plugin.Config.GuitarToneMode, labelsOverride: s_toneModeLabels, toolTips: s_toneModeToolTips))
+            if (ImUi.EnumCombo(Language.setting_perf_tone_mode, ref Config.GuitarToneMode, labelsOverride: s_toneModeLabels, toolTips: s_toneModeToolTips))
             {
-                Plugin.IpcProvider.SyncAllSettings();
+                IpcProvider.SyncAllSettings();
             }
             ImUi.ToolTip(Language.setting_perf_tone_mode_tooltip);
         }
 
-        if (Plugin.Config.UiShowPlaySpeed)
+        if (Config.UiShowPlaySpeed)
         {
-            if (ImGui.InputFloat(Language.setting_perf_play_speed, ref Plugin.Config.PlaySpeed, 0.1f, 0.5f, _session.Current?.GetBpmLabel(), ImGuiInputTextFlags.AutoSelectAll))
+            if (ImGui.InputFloat(Language.setting_perf_play_speed, ref Config.PlaySpeed, 0.1f, 0.5f, _session.Current?.GetBpmLabel(), ImGuiInputTextFlags.AutoSelectAll))
             {
-                Plugin.Config.PlaySpeed = Plugin.Config.PlaySpeed.Clamp(0.1f, 10f);
-                _session.Current.SetSpeed(Plugin.Config.PlaySpeed);
+                Config.PlaySpeed = Config.PlaySpeed.Clamp(0.1f, 10f);
+                _session.Current.SetSpeed(Config.PlaySpeed);
             }
             if (ImGui.IsItemClicked(ImGuiMouseButton.Right))
             {
-                Plugin.Config.PlaySpeed = 1;
-                _session.Current.SetSpeed(Plugin.Config.PlaySpeed);
+                Config.PlaySpeed = 1;
+                _session.Current.SetSpeed(Config.PlaySpeed);
             }
             ImUi.ToolTip(Language.setting_perf_play_speed_tooltip);
         }
 
-        if (Plugin.Config.UiShowTransposeGlobal)
+        if (Config.UiShowTransposeGlobal)
         {
-            if (ImGui.InputInt(Language.setting_perf_transpose, ref Plugin.Config.TransposeGlobal, 12))
+            if (ImGui.InputInt(Language.setting_perf_transpose, ref Config.TransposeGlobal, 12))
             {
-                ApplyTransposeGlobal(Plugin.Config.TransposeGlobal);
+                ApplyTransposeGlobal(Config.TransposeGlobal);
             }
             if (ImGui.IsItemClicked(ImGuiMouseButton.Right))
             {
@@ -135,11 +135,11 @@ public partial class MainWindow
 
         using (ImRaii.Group())
         {
-            if (Plugin.Config.UiShowAdaptNotesOOR)
+            if (Config.UiShowAdaptNotesOOR)
             {
-                if (ImGui.Checkbox(Language.setting_perf_auto_adapt_notes, ref Plugin.Config.AdaptNotesOOR))
+                if (ImGui.Checkbox(Language.setting_perf_auto_adapt_notes, ref Config.AdaptNotesOOR))
                 {
-                    Plugin.IpcProvider.SyncAllSettings();
+                    IpcProvider.SyncAllSettings();
                 }
                 ImUi.ToolTip(Language.setting_perf_auto_adapt_notes_tooltip);
 
@@ -148,11 +148,11 @@ public partial class MainWindow
                 ImGui.SameLine();
             }
 
-            if (Plugin.Config.UiShowAutoAlignMidi)
+            if (Config.UiShowAutoAlignMidi)
             {
-                if (ImGui.Checkbox(Language.setting_perf_auto_align_midi, ref Plugin.Config.AlignMidi))
+                if (ImGui.Checkbox(Language.setting_perf_auto_align_midi, ref Config.AlignMidi))
                 {
-                    Plugin.IpcProvider.SyncAllSettings();
+                    IpcProvider.SyncAllSettings();
                 }
                 ImUi.ToolTip(Language.setting_perf_auto_align_midi_tooltip);
             }
@@ -162,24 +162,24 @@ public partial class MainWindow
     private void ApplyTransposeGlobal(int value)
     {
         _session.SetTransposeGlobal(value);
-        Plugin.IpcProvider.GlobalTranspose(Plugin.Config.TransposeGlobal);
+        IpcProvider.GlobalTranspose(Config.TransposeGlobal);
     }
 
     private void LRCDeltaTime()
     {
         if (ImGui.Button("-50ms"))
         {
-            Plugin.LyricsPlayer.ChangeLRCDeltaTime(-50);
+            LyricsPlayer.ChangeLRCDeltaTime(-50);
         }
 
         ImGui.SameLine();
         if (ImGui.Button("+50ms"))
         {
-            Plugin.LyricsPlayer.ChangeLRCDeltaTime(50);
+            LyricsPlayer.ChangeLRCDeltaTime(50);
         }
 
         ImGui.SameLine();
-        ImGui.Text("LRC Sync: " + $"{Plugin.LyricsPlayer.LRCDeltaTime} ms");
+        ImGui.Text("LRC Sync: " + $"{LyricsPlayer.LRCDeltaTime} ms");
         ImUi.ToolTip("Delay time(ms) add on top of lyrics.");
     }
 }

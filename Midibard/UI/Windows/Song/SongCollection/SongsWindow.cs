@@ -6,14 +6,18 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Windowing;
 
+using MidiBard.Ipc;
 using MidiBard.Resources;
 using MidiBard.Playlist;
 
 namespace MidiBard;
 
-public partial class SongsWindow : ThemedWindow
+internal partial class SongsWindow : ThemedWindow
 {
-    private Plugin Plugin { get; }
+    private Configuration Config { get; }
+    private IpcProvider IpcProvider { get; }
+    private WindowManager Windows { get; }
+    private PlaylistManager PlaylistManager { get; }
 
     // UI State
     private List<Song> _songs = new();
@@ -75,11 +79,14 @@ public partial class SongsWindow : ThemedWindow
 
     private readonly DatabaseAccessor _database;
 
-    public SongsWindow(Plugin plugin, DatabaseAccessor database) : base($"{Plugin.Name} {Language.window_songs} Collection###SongsWindow")
+    public SongsWindow(Configuration config, IpcProvider ipcProvider, WindowManager windows, PlaylistManager playlistManager, DatabaseAccessor database, SongImportHelper importHelper) : base($"{Plugin.Name} {Language.window_songs} Collection###SongsWindow")
     {
         _database = database;
-        Plugin = plugin;
-        _importHelper = new SongImportHelper(plugin, database);
+        Config = config;
+        IpcProvider = ipcProvider;
+        Windows = windows;
+        PlaylistManager = playlistManager;
+        _importHelper = importHelper;
         _importHelper.OnImportCompleted = OnImportCompleted;
         _importHelper.OnSyncCompleted = OnSyncCompleted;
 

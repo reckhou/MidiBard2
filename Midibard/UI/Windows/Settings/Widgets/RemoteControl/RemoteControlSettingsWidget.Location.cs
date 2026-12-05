@@ -9,7 +9,7 @@ using MidiBard.Util;
 
 namespace MidiBard;
 
-public sealed partial class RemoteControlSettingsWidget
+internal sealed partial class RemoteControlSettingsWidget
 {
     private static readonly string LocationTokensHelp =
         "Build the location text from where your character is.\n" +
@@ -107,7 +107,7 @@ public sealed partial class RemoteControlSettingsWidget
     private void CommitLocationOptions(Configuration cfg)
     {
         cfg.SongRequests = (cfg.SongRequests ?? new SongRequestOptions()).Normalized();
-        _plugin.SaveConfig();
-        _plugin.SongRequests.Queue.NotifyChanged();
+        Config.SaveInBackground();
+        SongRequests.Queue.NotifyChanged();
     }
 }

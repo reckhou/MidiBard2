@@ -11,6 +11,8 @@ using MidiBard.Playlist.Helpers;
 using MidiBard.Extensions.DryWetMidi;
 using MidiBard.Extensions.Dalamud.Party;
 using MidiBard.Structs;
+using MidiBard.Ipc;
+using MidiBard.Control.SongFlow;
 
 namespace MidiBard;
 
@@ -26,8 +28,8 @@ internal enum PlaylistSongLoadResult
 
 internal class PlaylistManager
 {
-    private Plugin Plugin { get; }
-
+    private readonly Configuration _config;
+    private readonly IpcProvider _ipc;
     private readonly PlaylistNavigator _navigator;
     private readonly CurrentSongController _currentSongController;
     private readonly PlaylistCrudHelper _crudHelper;
@@ -41,15 +43,32 @@ internal class PlaylistManager
     private readonly DatabaseAccessor _database;
 
     private readonly PlaybackSession _session;
-    private readonly SongLoader _songLoader;
+    // Lazy: these call back into this class
+    private readonly Lazy<SongLoader> _songLoader;
+    private readonly Lazy<SongPlayer> _songPlayer;
+    private readonly Lazy<SongFlowCoordinator> _songFlow;
+    private readonly Lazy<ChatWatcher> _chatWatcher;
 
-    internal PlaylistManager(Plugin plugin, DatabaseAccessor database, PlaybackSession session, PlaylistNavigator navigator, SongLoader songLoader)
+    public PlaylistManager(
+        Configuration config,
+        IpcProvider ipc,
+        DatabaseAccessor database,
+        PlaybackSession session,
+        PlaylistNavigator navigator,
+        Lazy<SongLoader> songLoader,
+        Lazy<SongPlayer> songPlayer,
+        Lazy<SongFlowCoordinator> songFlow,
+        Lazy<ChatWatcher> chatWatcher)
     {
+        _config = config;
+        _ipc = ipc;
         _database = database;
-        Plugin = plugin;
         _session = session;
         _navigator = navigator;
         _songLoader = songLoader;
+        _songPlayer = songPlayer;
+        _songFlow = songFlow;
+        _chatWatcher = chatWatcher;
 
         // Initialize helpers (composition pattern); they share the navigator's current song
         _currentSongController = navigator.SongController;
@@ -62,7 +81,7 @@ internal class PlaylistManager
         _stateManager = new PlaylistSongStateManager(
             _currentSongController,
             _database,
-            Plugin,
+            _ipc,
             BroadcastToIpc);
 
         _fileHelper = new SongFileOperationHelper(
@@ -73,7 +92,10 @@ internal class PlaylistManager
         _uiHelper = new PlaylistUiHelper(
             _currentSongController,
             _database,
-            Plugin,
+            _config,
+            _session,
+            _ipc,
+            _songPlayer,
             async (index) => await LoadPlaybackPrivate());
 
         DalamudApi.PluginLog.Debug("[PlaylistManager] All helpers initialized");
@@ -86,7 +108,7 @@ internal class PlaylistManager
 
     private void OnPlaylistLoaded(int playlistId)
     {
-        Plugin.IpcProvider.LoadPlaylist(playlistId);
+        _ipc.LoadPlaylist(playlistId);
     }
 
     private void BroadcastToIpc(Action ipcAction)
@@ -208,7 +230,7 @@ internal class PlaylistManager
         await LoadPlaylistByIdAsync(playlistId);
         _currentSongController.Clear();
         if (CurrentPlaylist != null)
-            Plugin.IpcProvider.LoadPlaylist(CurrentPlaylist.Id);
+            _ipc.LoadPlaylist(CurrentPlaylist.Id);
     }
 
     /// <summary>
@@ -304,7 +326,7 @@ internal class PlaylistManager
         if (songIndex < 0)
             return PlaylistSongLoadResult.SongNotFound;
 
-        return await Plugin.SongFlow.LoadPlaylistSong(songIndex)
+        return await _songFlow.Value.LoadPlaylistSong(songIndex)
             ? PlaylistSongLoadResult.Loaded
             : PlaylistSongLoadResult.LoadFailed;
     }
@@ -329,7 +351,7 @@ internal class PlaylistManager
             {
                 _navigator.SetPlaylist(playlist);
                 if (!playlist.IsTemp)
-                    Plugin.IpcProvider.LoadPlaylist(playlist.Id);
+                    _ipc.LoadPlaylist(playlist.Id);
             }
             return playlist;
         }
@@ -353,7 +375,7 @@ internal class PlaylistManager
             if (CurrentPlaylist?.Id == playlistId)
             {
                 await LoadPlaylistByIdAsync(playlistId);
-                Plugin.IpcProvider.LoadPlaylist(playlistId);
+                _ipc.LoadPlaylist(playlistId);
             }
         }
         catch (Exception ex)
@@ -437,10 +459,10 @@ internal class PlaylistManager
         if (!_navigator.IsValidSongIndex(songIndex))
             return;
 
-        var pmdUseChatPlaylistSync = !(CurrentPlaylist?.IsTemp == true) && Plugin.Config.playOnMultipleDevices && Plugin.Config.useChatPlaylistSync && DalamudApi.PartyList.Length > 1;
+        var pmdUseChatPlaylistSync = !(CurrentPlaylist?.IsTemp == true) && _config.playOnMultipleDevices && _config.useChatPlaylistSync && DalamudApi.PartyList.Length > 1;
         if (pmdUseChatPlaylistSync)
         {
-            Plugin.ChatWatcher.SendRemoveSong(songIndex);
+            _chatWatcher.Value.SendRemoveSong(songIndex);
             return;
         }
 
@@ -491,10 +513,10 @@ internal class PlaylistManager
         if (songIndex == targetIndex)
             return;
 
-        var pmdUseChatPlaylistSync = !(CurrentPlaylist?.IsTemp == true) && Plugin.Config.playOnMultipleDevices && Plugin.Config.useChatPlaylistSync && DalamudApi.PartyList.Length > 1;
+        var pmdUseChatPlaylistSync = !(CurrentPlaylist?.IsTemp == true) && _config.playOnMultipleDevices && _config.useChatPlaylistSync && DalamudApi.PartyList.Length > 1;
         if (pmdUseChatPlaylistSync)
         {
-            Plugin.ChatWatcher.SendChangeSongOrder(songIndex, targetIndex);
+            _chatWatcher.Value.SendChangeSongOrder(songIndex, targetIndex);
             return;
         }
 
@@ -578,8 +600,8 @@ internal class PlaylistManager
             isInParty,
             isPartyLeader,
             actualEnsembleModeRunning,
-            Plugin.Config.EnableEnsemblePlayMode,
-            Plugin.Config.playOnMultipleDevices);
+            _config.EnableEnsemblePlayMode,
+            _config.playOnMultipleDevices);
 
         LogPlaybackCompletionDecision(
             songIndex,
@@ -604,7 +626,7 @@ internal class PlaylistManager
         var songId = song?.Id ?? 0;
         var songName = song?.Name ?? "<unknown>";
         DalamudApi.PluginLog.Information(
-            $"[PlaylistManager] Completion decision: index={songIndex}, songId={songId}, song='{songName}', progress={progress:P1}, ensembleRunning={actualEnsembleModeRunning}, isInParty={isInParty}, isPartyLeader={isPartyLeader}, enableEnsemblePlayMode={Plugin.Config.EnableEnsemblePlayMode}, playOnMultipleDevices={Plugin.Config.playOnMultipleDevices}, action={(shouldPersist ? "persist" : "local-only")}");
+            $"[PlaylistManager] Completion decision: index={songIndex}, songId={songId}, song='{songName}', progress={progress:P1}, ensembleRunning={actualEnsembleModeRunning}, isInParty={isInParty}, isPartyLeader={isPartyLeader}, enableEnsemblePlayMode={_config.EnableEnsemblePlayMode}, playOnMultipleDevices={_config.playOnMultipleDevices}, action={(shouldPersist ? "persist" : "local-only")}");
     }
 
     /// <summary>
@@ -665,7 +687,7 @@ internal class PlaylistManager
     /// </summary>
     public Task<bool> ComputeSyncSongFileDataAsync(Song song)
     {
-        return _fileHelper.ComputeSyncFileDataAsync(song, Plugin.Config.UseSyncByFileId);
+        return _fileHelper.ComputeSyncFileDataAsync(song, _config.UseSyncByFileId);
     }
 
     /// <summary>
@@ -678,7 +700,7 @@ internal class PlaylistManager
         HashSet<ExtractionField>? syncFields,
         List<ExtractionRule>? extractionRules)
     {
-        return _fileHelper.ComputeSyncFileDataAsync(song, Plugin.Config.UseSyncByFileId, syncFields, extractionRules);
+        return _fileHelper.ComputeSyncFileDataAsync(song, _config.UseSyncByFileId, syncFields, extractionRules);
     }
 
     public async Task AddSongsAsync(IEnumerable<string> filePaths)
@@ -706,10 +728,10 @@ internal class PlaylistManager
         }
 
         // Delegate to file helper (handles file validation, creation, DB persistence)
-        await _fileHelper.AddSongsAsync(CurrentPlaylist, filePaths, Plugin.Config.UseSyncByFileId);
+        await _fileHelper.AddSongsAsync(CurrentPlaylist, filePaths, _config.UseSyncByFileId);
 
         // Notify other clients after file helper completes
-        Plugin.IpcProvider.LoadPlaylist(CurrentPlaylist.Id);
+        _ipc.LoadPlaylist(CurrentPlaylist.Id);
     }
 
     public string GetCurrentSongName() => _uiHelper.GetPostSongName();
@@ -741,14 +763,14 @@ internal class PlaylistManager
         if (sync && playbackIndex >= 0)
         {
             // Use pre-calculated index instead of calling GetCurrentSongIndex() (O(n) lookup)
-            Plugin.IpcProvider.LoadPlayback(playbackIndex.Value);
+            _ipc.LoadPlayback(playbackIndex.Value);
         }
 
         if (await LoadPlaybackPrivate())
         {
             if (startPlaying)
             {
-                Plugin.SongPlayer.DoPlay();
+                _songPlayer.Value.DoPlay();
             }
 
             return true;
@@ -771,7 +793,7 @@ internal class PlaylistManager
             // Reset played-mark guard so the new song can be marked played when it finishes
             _navigator.ResetPlayedMark();
 
-            return await _songLoader.LoadAsync(song.FilePath);
+            return await _songLoader.Value.LoadAsync(song.FilePath);
         }
         catch (Exception e)
         {

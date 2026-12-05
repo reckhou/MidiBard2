@@ -13,6 +13,7 @@ using Dalamud.Interface.Utility;
 
 using MidiBard.Control.MidiControl.PlaybackInstance;
 using MidiBard.Control.MidiControl;
+using MidiBard.Ipc;
 using MidiBard.Util.Lyrics;
 using MidiBard.Extensions.DryWetMidi;
 using MidiBard.Playlist;
@@ -22,9 +23,12 @@ using MidiBard.Resources;
 
 namespace MidiBard;
 
-public class LyricsEditorWindow : ThemedWindow
+internal class LyricsEditorWindow : ThemedWindow
 {
-    private Plugin Plugin { get; }
+    private Configuration Config { get; }
+    private IpcProvider IpcProvider { get; }
+    private FileDialogService FileDialogService { get; }
+    private LyricsPlayer LyricsPlayer { get; }
     private const string LrcFileFilter = "Lyric file (*.lrc)|*.lrc";
     private string newTagName = "";
     private string newTagValue = "";
@@ -40,10 +44,13 @@ public class LyricsEditorWindow : ThemedWindow
 
     private readonly PlaybackSession _session;
 
-    internal LyricsEditorWindow(Plugin plugin, DatabaseAccessor database, PlaybackSession session) : base($"{Plugin.Name} {Language.setting_chat_lyrics_header}###LyricsEditorWindow")
+    public LyricsEditorWindow(Configuration config, IpcProvider ipcProvider, FileDialogService fileDialogService, LyricsPlayer lyricsPlayer, DatabaseAccessor database, PlaybackSession session) : base($"{Plugin.Name} {Language.setting_chat_lyrics_header}###LyricsEditorWindow")
     {
         _database = database;
-        Plugin = plugin;
+        Config = config;
+        IpcProvider = ipcProvider;
+        FileDialogService = fileDialogService;
+        LyricsPlayer = lyricsPlayer;
         _session = session;
         EditingLyrics = GetEmptyLyrics;
 
@@ -121,7 +128,7 @@ public class LyricsEditorWindow : ThemedWindow
         ImGui.SameLine();
         if (ImGui.Button("Open"))
         {
-            Plugin.FileDialogService.FileDialogManager.OpenFileDialog(
+            FileDialogService.FileDialogManager.OpenFileDialog(
             title: "Open",
             filters: LrcFileFilter,
             selectionCountMax: 1,
@@ -146,7 +153,7 @@ public class LyricsEditorWindow : ThemedWindow
         //ImGui.SameLine();
         //if (ImGui.Button("Load from playing"))
         //{
-        //    LoadLrcToEditor(Plugin.LyricsPlayer?.JsonClone());
+        //    LoadLrcToEditor(LyricsPlayer?.JsonClone());
         //}
 
         ImGui.SameLine();
@@ -170,7 +177,7 @@ public class LyricsEditorWindow : ThemedWindow
         ImGui.SameLine();
         if (_session.IsLoaded)
         {
-            ImGui.Text($"Current line: {Plugin.LyricsPlayer.FindLrcIdx(_session.Current.GetCurrentTimeSpan())}");
+            ImGui.Text($"Current line: {LyricsPlayer.FindLrcIdx(_session.Current.GetCurrentTimeSpan())}");
         }
         else
         {
@@ -268,7 +275,7 @@ public class LyricsEditorWindow : ThemedWindow
                 ImGui.TableHeadersRow();
 
                 var findPlayingLine = _session.IsLoaded
-                    ? Plugin.LyricsPlayer.FindLrcIdx(_session.Current.GetCurrentTimeSpan())
+                    ? LyricsPlayer.FindLrcIdx(_session.Current.GetCurrentTimeSpan())
                     : -1;
 
                 #region SortByTime
@@ -307,7 +314,7 @@ public class LyricsEditorWindow : ThemedWindow
                         var entry = LrcLines[i];
                         var entryTimeStamp = entry.TimeStamp;
                         var lrcTime = Lyrics.ToLrcTime(entryTimeStamp);
-                        if (findPlayingLine == i) ImGui.PushStyleColor(ImGuiCol.FrameBg, Vector4.Lerp(Plugin.Config.themeColor, Style.Components.FrameBg, 0.4f));
+                        if (findPlayingLine == i) ImGui.PushStyleColor(ImGuiCol.FrameBg, Vector4.Lerp(Config.themeColor, Style.Components.FrameBg, 0.4f));
 
                         ImGui.TableNextColumn();
                         ImGui.PushFont(UiBuilder.MonoFont);
@@ -519,7 +526,7 @@ public class LyricsEditorWindow : ThemedWindow
 
     private void OpenExportFileDialog(string defalutPath = null)
     {
-        Plugin.FileDialogService.FileDialogManager.SaveFileDialog(
+        FileDialogService.FileDialogManager.SaveFileDialog(
         "Save", "All files (*.*)|*.*",
         _session.Current?.DisplayName,
         ".lrc",
@@ -544,6 +551,6 @@ public class LyricsEditorWindow : ThemedWindow
 
     private void ReloadLrc()
     {
-        Plugin.IpcProvider.ReloadLyrics(EditingLyrics.FilePath);
+        IpcProvider.ReloadLyrics(EditingLyrics.FilePath);
     }
 }

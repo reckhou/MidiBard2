@@ -6,19 +6,28 @@ using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 using Dalamud.Interface.Windowing;
 
+using MidiBard.Control.CharacterControl;
 using MidiBard.Control.MidiControl;
 using MidiBard.Control.SongFlow;
 using MidiBard.Extensions.Dalamud.Party;
 using MidiBard.Extensions.DryWetMidi;
+using MidiBard.Ipc;
 using MidiBard.Managers;
 using MidiBard.Resources;
 using MidiBard.Structs;
+using MidiBard.Util.Lyrics;
 
 namespace MidiBard;
 
-public partial class MainWindow : ThemedWindow
+internal partial class MainWindow : ThemedWindow
 {
-    private Plugin Plugin { get; }
+    private Configuration Config { get; }
+    private IpcProvider IpcProvider { get; }
+    private WindowManager Windows { get; }
+    private PlaylistManager PlaylistManager { get; }
+    private InputDeviceManager InputDeviceManager { get; }
+    private InstrumentSwitcher InstrumentSwitcher { get; }
+    private LyricsPlayer LyricsPlayer { get; }
     private readonly SongImportHelper _importHelper;
 
     private static readonly Version Version = typeof(MainWindow).Assembly.GetName().Version;
@@ -34,16 +43,22 @@ public partial class MainWindow : ThemedWindow
     private readonly SongFlowCoordinator _songFlow;
 
 
-    internal MainWindow(Plugin plugin, DatabaseAccessor database, TransitionWaits waits, PlaybackSession session, EnsembleTiming timing, PlaylistNavigator navigator, SongFlowCoordinator songFlow) : base($"{Plugin.Name} {Version}###MainWindow")
+    public MainWindow(Configuration config, IpcProvider ipcProvider, WindowManager windows, PlaylistManager playlistManager, InputDeviceManager inputDeviceManager, InstrumentSwitcher instrumentSwitcher, LyricsPlayer lyricsPlayer, DatabaseAccessor database, SongImportHelper importHelper, TransitionWaits waits, PlaybackSession session, EnsembleTiming timing, PlaylistNavigator navigator, SongFlowCoordinator songFlow) : base($"{Plugin.Name} {Version}###MainWindow")
     {
         _database = database;
         _waits = waits;
-        Plugin = plugin;
+        Config = config;
+        IpcProvider = ipcProvider;
+        Windows = windows;
+        PlaylistManager = playlistManager;
+        InputDeviceManager = inputDeviceManager;
+        InstrumentSwitcher = instrumentSwitcher;
+        LyricsPlayer = lyricsPlayer;
         _songFlow = songFlow;
         _navigator = navigator;
         _session = session;
         _timing = timing;
-        _importHelper = new SongImportHelper(plugin, database);
+        _importHelper = importHelper;
         Size = ImGuiHelpers.ScaledVector2(350, 630);
         SizeCondition = ImGuiCond.FirstUseEver;
         UpdateWindowConfig();
@@ -52,12 +67,12 @@ public partial class MainWindow : ThemedWindow
     public override void PreDraw()
     {
         Flags = ImGuiWindowFlags.None;
-        if (!Plugin.Config.AllowMovement)
+        if (!Config.AllowMovement)
         {
             Flags |= ImGuiWindowFlags.NoMove;
         }
 
-        if (!Plugin.Config.AllowResize)
+        if (!Config.AllowResize)
         {
             Flags |= ImGuiWindowFlags.NoResize;
         }
@@ -73,7 +88,7 @@ public partial class MainWindow : ThemedWindow
 
         var playerName = DalamudApi.PlayerState.CharacterName;
         var playerWorld = DalamudApi.PlayerState.HomeWorld.ValueNullable?.Name.ToString() ?? "";
-        var playerInfo = Plugin.Config.hidePlayerInformationFromUi ? "" : $"{playerName}@{playerWorld}";
+        var playerInfo = Config.hidePlayerInformationFromUi ? "" : $"{playerName}@{playerWorld}";
         var windowName = $"♪ MidiBard 2 v{Plugin.Version} ♪ {playerInfo}###MainWindow";
         this.WindowName = windowName;
 
@@ -88,7 +103,7 @@ public partial class MainWindow : ThemedWindow
     private void DrawPlayer()
     {
         var ensembleRunning = AgentPerformanceMetronome.IsEnsembleModeRunning;
-        if (Plugin.InputDeviceManager.IsListeningForEvents)
+        if (InputDeviceManager.IsListeningForEvents)
         {
             ImUi.DrawColoredBanner(Language.main_status_listening_midi_device + InputDeviceManager.CurrentInputDevice.DeviceName(), Style.Colors.Violet);
         }
@@ -98,7 +113,7 @@ public partial class MainWindow : ThemedWindow
 
         ImGui.Spacing();
 
-        if (!Plugin.Config.miniPlayer)
+        if (!Config.miniPlayer)
         {
             SliderProgressBar();
         }
@@ -121,13 +136,13 @@ public partial class MainWindow : ThemedWindow
             DrawButtonShowEnsembleWindow(disabled: !DalamudApi.PartyList.IsPartyLeader());
         }
 
-        if (!Plugin.Config.miniPlayer)
+        if (!Config.miniPlayer)
         {
             ImGui.Separator();
             DrawTrackSelection();
             DrawMusicControlPanel();
             DrawEnsemblePanel();
-            if (Plugin.Config.UiShowAdsLinks)
+            if (Config.UiShowAdsLinks)
             {
                 DrawFooter();
             }
@@ -136,29 +151,29 @@ public partial class MainWindow : ThemedWindow
 
     internal void UpdateWindowConfig()
     {
-        RespectCloseHotkey = Plugin.Config.AllowCloseWithEscape;
+        RespectCloseHotkey = Config.AllowCloseWithEscape;
         TitleBarButtons.Clear();
 
         TitleBarButtons.Add(new TitleBarButton()
         {
             AvailableClickthrough = false,
-            Icon = Plugin.Config.miniPlayer ? FontAwesomeIcon.ExpandAlt : FontAwesomeIcon.CompressAlt,
+            Icon = Config.miniPlayer ? FontAwesomeIcon.ExpandAlt : FontAwesomeIcon.CompressAlt,
             ShowTooltip = () => ImUi.ToolTip(Language.main_btn_mini_player),
             Click = _ =>
             {
-                Plugin.Config.miniPlayer = !Plugin.Config.miniPlayer;
+                Config.miniPlayer = !Config.miniPlayer;
                 this.UpdateWindowConfig();
             }
         });
 
-        if (Plugin.Config.ShowSettingsButton)
+        if (Config.ShowSettingsButton)
         {
             TitleBarButtons.Add(new TitleBarButton()
             {
                 AvailableClickthrough = false,
                 Icon = FontAwesomeIcon.Cog,
                 ShowTooltip = () => ImUi.ToolTip(Language.window_settings),
-                Click = _ => Plugin.Windows.Toggle<SettingsWindow>()
+                Click = _ => Windows.Toggle<SettingsWindow>()
             });
         }
 
@@ -179,7 +194,7 @@ public partial class MainWindow : ThemedWindow
             IconColor = Style.Colors.Green,
             // Priority = int.MinValue,
             ShowTooltip = () => ImUi.ToolTip("Debug"),
-            Click = _ => Plugin.Windows.Toggle<DebugWindow>()
+            Click = _ => Windows.Toggle<DebugWindow>()
         });
 #endif
     }

@@ -5,7 +5,7 @@ using MidiBard.Control.MidiControl.Editing.Commands;
 
 namespace MidiBard;
 
-public partial class MidiEditorWindow
+internal partial class MidiEditorWindow
 {
     private EditorCommandContext CreateEditorCommandContext(bool requireFile = true)
     {
@@ -57,7 +57,7 @@ public partial class MidiEditorWindow
 
     private IEditorMidiMapProvider CreateEditorMidiMapProvider()
     {
-        _frameMidiMapProvider ??= new ConfigurationEditorMidiMapProvider(_plugin.Config.MidiForgeMaps);
+        _frameMidiMapProvider ??= new ConfigurationEditorMidiMapProvider(Config.MidiForgeMaps);
         return _frameMidiMapProvider;
     }
 

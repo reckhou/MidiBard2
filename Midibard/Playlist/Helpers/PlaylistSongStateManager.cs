@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Threading.Tasks;
+using MidiBard.Ipc;
 
 namespace MidiBard.Playlist.Helpers;
 
@@ -11,7 +12,7 @@ namespace MidiBard.Playlist.Helpers;
 internal class PlaylistSongStateManager
 {
     private readonly CurrentSongController _songController;
-    private readonly Plugin _plugin;
+    private readonly IpcProvider _ipc;
 
     // Callback for IPC broadcast
     private readonly Action<Action> _broadcastToIpc; // Delegate: pass closure with IPC call
@@ -21,12 +22,12 @@ internal class PlaylistSongStateManager
     public PlaylistSongStateManager(
         CurrentSongController songController,
         DatabaseAccessor database,
-        Plugin plugin,
+        IpcProvider ipc,
         Action<Action> broadcastToIpc)
     {
         _songController = songController;
         _database = database;
-        _plugin = plugin;
+        _ipc = ipc;
         _broadcastToIpc = broadcastToIpc;
     }
 
@@ -74,7 +75,7 @@ internal class PlaylistSongStateManager
             // 3. Notify other clients if requested
             if (broadcastToIpc)
             {
-                _broadcastToIpc(() => _plugin.IpcProvider.RemoveTrackIndex(songIndex));
+                _broadcastToIpc(() => _ipc.RemoveTrackIndex(songIndex));
             }
         }
         catch (Exception ex)
@@ -122,7 +123,7 @@ internal class PlaylistSongStateManager
             // 3. Notify other clients if requested
             if (broadcastToIpc)
             {
-                _broadcastToIpc(() => _plugin.IpcProvider.MoveSongToIndex(songIndex, targetIndex));
+                _broadcastToIpc(() => _ipc.MoveSongToIndex(songIndex, targetIndex));
             }
         }
         catch (Exception ex)
@@ -162,7 +163,7 @@ internal class PlaylistSongStateManager
             // 3. Notify other clients if requested
             if (broadcastToIpc)
             {
-                _broadcastToIpc(() => _plugin.IpcProvider.ChangeSongPlayedStatus(songIndex, isFilePlayed));
+                _broadcastToIpc(() => _ipc.ChangeSongPlayedStatus(songIndex, isFilePlayed));
             }
         }
         catch (Exception ex)
@@ -198,7 +199,7 @@ internal class PlaylistSongStateManager
             // 3. Notify other clients if requested
             if (broadcastToIpc)
             {
-                _broadcastToIpc(() => _plugin.IpcProvider.ResetAllSongsPlayedStatus());
+                _broadcastToIpc(() => _ipc.ResetAllSongsPlayedStatus());
             }
         }
         catch (Exception ex)
@@ -224,7 +225,7 @@ internal class PlaylistSongStateManager
             await _database.PlaylistService.UpdateAsync(currentPlaylist);
 
             // 3. Broadcast to other clients
-            _broadcastToIpc(() => _plugin.IpcProvider.LoadPlaylist(currentPlaylist.Id));
+            _broadcastToIpc(() => _ipc.LoadPlaylist(currentPlaylist.Id));
 
             DalamudApi.PluginLog.Debug("[PlaylistSongStateManager] Playlist sorted successfully");
         }
@@ -245,7 +246,7 @@ internal class PlaylistSongStateManager
             {
                 currentPlaylist.Songs.Clear();
                 _songController.Clear();
-                _broadcastToIpc(() => _plugin.IpcProvider.LoadPlaylist(currentPlaylist.Id));
+                _broadcastToIpc(() => _ipc.LoadPlaylist(currentPlaylist.Id));
             }
         }
         catch (Exception ex)

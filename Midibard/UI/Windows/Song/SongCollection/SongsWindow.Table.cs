@@ -11,25 +11,25 @@ using MidiBard.Util.Lyrics;
 
 namespace MidiBard;
 
-public partial class SongsWindow
+internal partial class SongsWindow
 {
     private void DrawSongTable()
     {
         // Compute dynamic column count: # and Actions are always visible
         var tableColumnCount = 3;
-        if (Plugin.Config.SongsWindowColumns.Name) tableColumnCount++;
-        if (Plugin.Config.SongsWindowColumns.Artist) tableColumnCount++;
-        if (Plugin.Config.SongsWindowColumns.Year) tableColumnCount++;
-        if (Plugin.Config.SongsWindowColumns.Duration) tableColumnCount++;
-        if (Plugin.Config.SongsWindowColumns.PlayCount) tableColumnCount++;
-        if (Plugin.Config.SongsWindowColumns.LastPlayed) tableColumnCount++;
-        if (Plugin.Config.SongsWindowColumns.Rating) tableColumnCount++;
-        if (Plugin.Config.SongsWindowColumns.FilePath) tableColumnCount++;
-        if (Plugin.Config.SongsWindowColumns.Tags) tableColumnCount++;
-        if (Plugin.Config.SongsWindowColumns.Comments) tableColumnCount++;
-        if (Plugin.Config.SongsWindowColumns.FileModified) tableColumnCount++;
-        if (Plugin.Config.SongsWindowColumns.SongCreatedAt) tableColumnCount++;
-        if (Plugin.Config.SongsWindowColumns.IsValid) tableColumnCount++;
+        if (Config.SongsWindowColumns.Name) tableColumnCount++;
+        if (Config.SongsWindowColumns.Artist) tableColumnCount++;
+        if (Config.SongsWindowColumns.Year) tableColumnCount++;
+        if (Config.SongsWindowColumns.Duration) tableColumnCount++;
+        if (Config.SongsWindowColumns.PlayCount) tableColumnCount++;
+        if (Config.SongsWindowColumns.LastPlayed) tableColumnCount++;
+        if (Config.SongsWindowColumns.Rating) tableColumnCount++;
+        if (Config.SongsWindowColumns.FilePath) tableColumnCount++;
+        if (Config.SongsWindowColumns.Tags) tableColumnCount++;
+        if (Config.SongsWindowColumns.Comments) tableColumnCount++;
+        if (Config.SongsWindowColumns.FileModified) tableColumnCount++;
+        if (Config.SongsWindowColumns.SongCreatedAt) tableColumnCount++;
+        if (Config.SongsWindowColumns.IsValid) tableColumnCount++;
 
         var tableFlags = ImGuiTableFlags.RowBg | ImGuiTableFlags.PadOuterX | // ImGuiTableFlags.NoSavedSettings
                 ImGuiTableFlags.BordersInnerV | ImGuiTableFlags.Reorderable |
@@ -44,19 +44,19 @@ public partial class SongsWindow
         ImGui.TableSetupColumn("##ColCheckbox", fixedNoResize, frameH);
         ImGui.TableSetupColumn("##ColNumber", fixedNoResize, ImGui.CalcTextSize("0000").X);
         ImGui.TableSetupColumn(Language.common_label_actions, fixedNoResize, frameH * 2 + spacing);
-        if (Plugin.Config.SongsWindowColumns.Name) ImGui.TableSetupColumn(Language.common_label_name, ImGuiTableColumnFlags.WidthFixed, 180f);
-        if (Plugin.Config.SongsWindowColumns.Artist) ImGui.TableSetupColumn(Language.common_label_artist, ImGuiTableColumnFlags.WidthFixed, 140f);
-        if (Plugin.Config.SongsWindowColumns.Year) ImGui.TableSetupColumn(Language.common_label_year, ImGuiTableColumnFlags.WidthFixed);
-        if (Plugin.Config.SongsWindowColumns.Duration) ImGui.TableSetupColumn(Language.common_label_duration, ImGuiTableColumnFlags.WidthFixed);
-        if (Plugin.Config.SongsWindowColumns.PlayCount) ImGui.TableSetupColumn(Language.common_label_play_count, ImGuiTableColumnFlags.WidthFixed);
-        if (Plugin.Config.SongsWindowColumns.LastPlayed) ImGui.TableSetupColumn(Language.playlist_col_last_played, ImGuiTableColumnFlags.WidthFixed);
-        if (Plugin.Config.SongsWindowColumns.Rating) ImGui.TableSetupColumn(Language.common_label_rating, ImGuiTableColumnFlags.WidthFixed);
-        if (Plugin.Config.SongsWindowColumns.FilePath) ImGui.TableSetupColumn(Language.common_label_file_path, ImGuiTableColumnFlags.WidthFixed, 250f);
-        if (Plugin.Config.SongsWindowColumns.Tags) ImGui.TableSetupColumn(Language.common_label_tags, ImGuiTableColumnFlags.WidthFixed, 140f);
-        if (Plugin.Config.SongsWindowColumns.Comments) ImGui.TableSetupColumn(Language.common_label_comments, ImGuiTableColumnFlags.WidthFixed, 140f);
-        if (Plugin.Config.SongsWindowColumns.FileModified) ImGui.TableSetupColumn(Language.playlist_col_file_modified, ImGuiTableColumnFlags.WidthFixed);
-        if (Plugin.Config.SongsWindowColumns.SongCreatedAt) ImGui.TableSetupColumn(Language.playlist_col_song_created, ImGuiTableColumnFlags.WidthFixed);
-        if (Plugin.Config.SongsWindowColumns.IsValid) ImGui.TableSetupColumn(Language.songs_col_valid, ImGuiTableColumnFlags.WidthFixed);
+        if (Config.SongsWindowColumns.Name) ImGui.TableSetupColumn(Language.common_label_name, ImGuiTableColumnFlags.WidthFixed, 180f);
+        if (Config.SongsWindowColumns.Artist) ImGui.TableSetupColumn(Language.common_label_artist, ImGuiTableColumnFlags.WidthFixed, 140f);
+        if (Config.SongsWindowColumns.Year) ImGui.TableSetupColumn(Language.common_label_year, ImGuiTableColumnFlags.WidthFixed);
+        if (Config.SongsWindowColumns.Duration) ImGui.TableSetupColumn(Language.common_label_duration, ImGuiTableColumnFlags.WidthFixed);
+        if (Config.SongsWindowColumns.PlayCount) ImGui.TableSetupColumn(Language.common_label_play_count, ImGuiTableColumnFlags.WidthFixed);
+        if (Config.SongsWindowColumns.LastPlayed) ImGui.TableSetupColumn(Language.playlist_col_last_played, ImGuiTableColumnFlags.WidthFixed);
+        if (Config.SongsWindowColumns.Rating) ImGui.TableSetupColumn(Language.common_label_rating, ImGuiTableColumnFlags.WidthFixed);
+        if (Config.SongsWindowColumns.FilePath) ImGui.TableSetupColumn(Language.common_label_file_path, ImGuiTableColumnFlags.WidthFixed, 250f);
+        if (Config.SongsWindowColumns.Tags) ImGui.TableSetupColumn(Language.common_label_tags, ImGuiTableColumnFlags.WidthFixed, 140f);
+        if (Config.SongsWindowColumns.Comments) ImGui.TableSetupColumn(Language.common_label_comments, ImGuiTableColumnFlags.WidthFixed, 140f);
+        if (Config.SongsWindowColumns.FileModified) ImGui.TableSetupColumn(Language.playlist_col_file_modified, ImGuiTableColumnFlags.WidthFixed);
+        if (Config.SongsWindowColumns.SongCreatedAt) ImGui.TableSetupColumn(Language.playlist_col_song_created, ImGuiTableColumnFlags.WidthFixed);
+        if (Config.SongsWindowColumns.IsValid) ImGui.TableSetupColumn(Language.songs_col_valid, ImGuiTableColumnFlags.WidthFixed);
 
         // Freeze 3 utility columns (checkbox, #, actions) + 1 header row
         ImGui.TableSetupScrollFreeze(3, 1);
@@ -82,7 +82,7 @@ public partial class SongsWindow
         ImGui.TableNextColumn();
         ImGui.Text(Language.common_label_actions);
 
-        // if (Plugin.Config.SongsWindowColumns.Name)
+        // if (Config.SongsWindowColumns.Name)
         // {
         //     ImGui.TableNextColumn();
         //     DrawColSortButton(Language.common_label_name, SongSortColumn.Name);
@@ -92,7 +92,7 @@ public partial class SongsWindow
         //     if (ImGui.InputTextWithHint("##filterName", Language.common_input_hint_filter, ref _filterName, 100))
         //         Search();
         // }
-        if (Plugin.Config.SongsWindowColumns.Name)
+        if (Config.SongsWindowColumns.Name)
         {
             ImGui.TableNextColumn();
             ImGui.TableHeader($"##SongsWindowColumns.Name");
@@ -105,7 +105,7 @@ public partial class SongsWindow
             if (ImGui.InputTextWithHint("##filterName", Language.common_input_hint_filter, ref _filterName, 100))
                 Search();
         }
-        if (Plugin.Config.SongsWindowColumns.Artist)
+        if (Config.SongsWindowColumns.Artist)
         {
             ImGui.TableNextColumn();
             ImGui.TableHeader($"##SongsWindowColumns.Artist");
@@ -117,7 +117,7 @@ public partial class SongsWindow
             if (ImGui.InputTextWithHint("##filterArtist", Language.common_input_hint_filter, ref _filterArtist, 100))
                 Search();
         }
-        if (Plugin.Config.SongsWindowColumns.Year)
+        if (Config.SongsWindowColumns.Year)
         {
             ImGui.TableNextColumn();
             ImGui.TableHeader($"##SongsWindowColumns.Year");
@@ -129,7 +129,7 @@ public partial class SongsWindow
             if (ImGui.InputTextWithHint("##filterYear", Language.common_input_hint_filter, ref _filterYear, 10))
                 Search();
         }
-        if (Plugin.Config.SongsWindowColumns.Duration)
+        if (Config.SongsWindowColumns.Duration)
         {
             ImGui.TableNextColumn();
             ImGui.TableHeader($"##SongsWindowColumns.Duration");
@@ -138,7 +138,7 @@ public partial class SongsWindow
             ImGui.SameLine();
             ImGui.Text(Language.common_label_duration);
         }
-        if (Plugin.Config.SongsWindowColumns.PlayCount)
+        if (Config.SongsWindowColumns.PlayCount)
         {
             ImGui.TableNextColumn();
             ImGui.TableHeader($"##SongsWindowColumns.PlayCount");
@@ -147,7 +147,7 @@ public partial class SongsWindow
             ImGui.SameLine();
             ImGui.Text(Language.common_label_play_count);
         }
-        if (Plugin.Config.SongsWindowColumns.LastPlayed)
+        if (Config.SongsWindowColumns.LastPlayed)
         {
             ImGui.TableNextColumn();
             ImGui.TableHeader($"##SongsWindowColumns.LastPlayed");
@@ -156,7 +156,7 @@ public partial class SongsWindow
             ImGui.SameLine();
             ImGui.Text(Language.playlist_col_last_played);
         }
-        if (Plugin.Config.SongsWindowColumns.Rating)
+        if (Config.SongsWindowColumns.Rating)
         {
             ImGui.TableNextColumn();
             ImGui.TableHeader($"##SongsWindowColumns.Rating");
@@ -165,7 +165,7 @@ public partial class SongsWindow
             ImGui.SameLine();
             ImGui.Text(Language.common_label_rating);
         }
-        if (Plugin.Config.SongsWindowColumns.FilePath)
+        if (Config.SongsWindowColumns.FilePath)
         {
             ImGui.TableNextColumn();
             ImGui.TableHeader($"##SongsWindowColumns.FilePath");
@@ -175,7 +175,7 @@ public partial class SongsWindow
             if (ImGui.InputTextWithHint("##filterFilePath", Language.common_input_hint_filter, ref _filterFilePath, 200))
                 Search();
         }
-        if (Plugin.Config.SongsWindowColumns.Tags)
+        if (Config.SongsWindowColumns.Tags)
         {
             ImGui.TableNextColumn();
             ImGui.TableHeader($"##SongsWindowColumns.Tags");
@@ -195,7 +195,7 @@ public partial class SongsWindow
                 }
             }
         }
-        if (Plugin.Config.SongsWindowColumns.Comments)
+        if (Config.SongsWindowColumns.Comments)
         {
             ImGui.TableNextColumn();
             ImGui.TableHeader($"##SongsWindowColumns.Comments");
@@ -205,7 +205,7 @@ public partial class SongsWindow
             if (ImGui.InputTextWithHint("##filterComments", Language.common_input_hint_filter, ref _filterComments, 200))
                 Search();
         }
-        if (Plugin.Config.SongsWindowColumns.FileModified)
+        if (Config.SongsWindowColumns.FileModified)
         {
             ImGui.TableNextColumn();
             ImGui.TableHeader($"##SongsWindowColumns.FileModified");
@@ -214,7 +214,7 @@ public partial class SongsWindow
             ImGui.SameLine();
             ImGui.Text(Language.playlist_col_file_modified);
         }
-        if (Plugin.Config.SongsWindowColumns.SongCreatedAt)
+        if (Config.SongsWindowColumns.SongCreatedAt)
         {
             ImGui.TableNextColumn();
             ImGui.TableHeader($"##SongsWindowColumns.SongCreatedAt");
@@ -223,7 +223,7 @@ public partial class SongsWindow
             ImGui.SameLine();
             ImGui.Text(Language.playlist_col_song_created);
         }
-        if (Plugin.Config.SongsWindowColumns.IsValid)
+        if (Config.SongsWindowColumns.IsValid)
         {
             ImGui.TableNextColumn();
             ImGui.TableHeader($"##SongsWindowColumns.IsValid");
@@ -289,10 +289,10 @@ public partial class SongsWindow
             ImGui.SameLine();
             if (ImUi.IconButton(FontAwesomeIcon.Edit, $"##EditSongBtn_{songIndex}", Language.common_action_edit))
             {
-                Plugin.Windows.Get<SongEditWindow>().EditSong(song.Id);
+                Windows.Get<SongEditWindow>().EditSong(song.Id);
             }
 
-            if (Plugin.Config.SongsWindowColumns.Name)
+            if (Config.SongsWindowColumns.Name)
             {
                 ImGui.TableNextColumn();
                 // ImGui.Text($"({song.Id}) ");
@@ -302,78 +302,78 @@ public partial class SongsWindow
                 ImGui.OpenPopupOnItemClick("##SWSongContextMenu", ImGuiPopupFlags.MouseButtonRight);
             }
 
-            if (Plugin.Config.SongsWindowColumns.Artist)
+            if (Config.SongsWindowColumns.Artist)
             {
                 ImGui.TableNextColumn();
                 ImGui.Text(song.Artist ?? "-");
             }
 
-            if (Plugin.Config.SongsWindowColumns.Year)
+            if (Config.SongsWindowColumns.Year)
             {
                 ImGui.TableNextColumn();
                 ImGui.Text(song.ReleaseYear > 0 ? song.ReleaseYear.ToString() : "-");
             }
 
-            if (Plugin.Config.SongsWindowColumns.Duration)
+            if (Config.SongsWindowColumns.Duration)
             {
                 ImGui.TableNextColumn();
                 ImGui.Text(song.Duration.ToString(@"mm\:ss"));
             }
 
-            if (Plugin.Config.SongsWindowColumns.PlayCount)
+            if (Config.SongsWindowColumns.PlayCount)
             {
                 ImGui.TableNextColumn();
                 ImGui.Text(song.PlayCount.ToString());
             }
 
-            if (Plugin.Config.SongsWindowColumns.LastPlayed)
+            if (Config.SongsWindowColumns.LastPlayed)
             {
                 ImGui.TableNextColumn();
                 ImGui.Text(song.LastPlayedAt.HasValue ? song.LastPlayedAt.Value.ToString("g") : "-");
             }
 
-            if (Plugin.Config.SongsWindowColumns.Rating)
+            if (Config.SongsWindowColumns.Rating)
             {
                 ImGui.TableNextColumn();
                 ImGui.Text(song.Rating > 0 ? new string('★', song.Rating) : "-");
             }
 
-            if (Plugin.Config.SongsWindowColumns.FilePath)
+            if (Config.SongsWindowColumns.FilePath)
             {
                 ImGui.TableNextColumn();
                 ImGui.Text(song.FilePath);
             }
 
-            if (Plugin.Config.SongsWindowColumns.Tags)
+            if (Config.SongsWindowColumns.Tags)
             {
                 ImGui.TableNextColumn();
                 var tagsText = song.Tags.Count > 0 ? string.Join(", ", song.Tags.Select(t => t.Name)) : "-";
                 ImGui.Text(tagsText);
             }
 
-            if (Plugin.Config.SongsWindowColumns.Comments)
+            if (Config.SongsWindowColumns.Comments)
             {
                 ImGui.TableNextColumn();
                 ImGui.Text(song.Comments);
             }
 
-            if (Plugin.Config.SongsWindowColumns.FileModified)
+            if (Config.SongsWindowColumns.FileModified)
             {
                 ImGui.TableNextColumn();
                 ImGui.Text(song.FileLastModifiedAt.ToString("g"));
             }
 
-            if (Plugin.Config.SongsWindowColumns.SongCreatedAt)
+            if (Config.SongsWindowColumns.SongCreatedAt)
             {
                 ImGui.TableNextColumn();
                 ImGui.Text(song.CreatedAt.ToString("g"));
             }
 
-            if (Plugin.Config.SongsWindowColumns.IsValid)
+            if (Config.SongsWindowColumns.IsValid)
             {
                 ImGui.TableNextColumn();
                 var (icon, color) = song.IsValid
-                    ? (FontAwesomeIcon.Check, Plugin.Config.playedSongColor)
+                    ? (FontAwesomeIcon.Check, Config.playedSongColor)
                     : (FontAwesomeIcon.Times, Style.Colors.Red);
                 using (ImRaii.PushColor(ImGuiCol.Text, color))
                 using (ImRaii.PushFont(UiBuilder.IconFont))
@@ -401,12 +401,12 @@ public partial class SongsWindow
         ImGui.Separator();
 
         if (ImGui.MenuItem(Language.playlist_menu_edit_midi))
-            Plugin.Windows.Get<MidiEditorWindow>().OpenFromFile(song.FilePath);
+            Windows.Get<MidiEditorWindow>().OpenFromFile(song.FilePath);
 
         if (ImGui.MenuItem(Language.playlist_menu_edit_lyric))
         {
-            Plugin.Windows.Get<LyricsEditorWindow>().LoadLrcToEditor(new Lyrics(song.FilePath));
-            Plugin.Windows.Open<LyricsEditorWindow>(focus: false);
+            Windows.Get<LyricsEditorWindow>().LoadLrcToEditor(new Lyrics(song.FilePath));
+            Windows.Open<LyricsEditorWindow>(focus: false);
         }
 
         if (ImGui.MenuItem(Language.common_action_open_in_explorer))

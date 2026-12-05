@@ -8,15 +8,14 @@ using MidiBard.RemoteControl;
 
 namespace MidiBard;
 
-public sealed partial class RemoteControlSettingsWidget
+internal sealed partial class RemoteControlSettingsWidget
 {
     // Public song requests (/request) - behaviour and queue only; the URLs are in the endpoints table
     // and limits / cooldowns live on the admin page ("Manage requests" row).
     private void DrawSongRequestsSection(Configuration cfg)
     {
-        var plugin = _plugin;
         var options = cfg.SongRequests ??= new SongRequestOptions();
-        var pending = plugin.SongRequests.Queue.Count;
+        var pending = SongRequests.Queue.Count;
 
         var header = pending > 0 ? $"Song Requests ({pending} in queue)" : "Song Requests";
         using var card = ImUi.CollapsibleCard(header + "###RemoteSongRequestsHeader", FontAwesomeIcon.Inbox, defaultOpen: false);
@@ -74,7 +73,7 @@ public sealed partial class RemoteControlSettingsWidget
             ImGui.TextUnformatted($"{pending} pending");
             ImGui.SameLine();
             if (ImUi.IconButton(FontAwesomeIcon.TrashAlt, "##SongRequestsClear", "Clear the request queue"))
-                plugin.SongRequests.Queue.Clear();
+                SongRequests.Queue.Clear();
         }
 
         ImGui.Spacing();
@@ -115,7 +114,7 @@ public sealed partial class RemoteControlSettingsWidget
         if (ImGui.InputTextWithHint("##SongRequestEmbedOrigins", "https://example.com", ref origins, 1024))
             cfg.SongRequestEmbedOrigins = origins;
         if (ImGui.IsItemDeactivatedAfterEdit())
-            _plugin.SaveConfig();
+            Config.SaveInBackground();
 
         if (string.IsNullOrWhiteSpace(cfg.SongRequestEmbedOrigins))
             return;
@@ -133,8 +132,8 @@ public sealed partial class RemoteControlSettingsWidget
         var options = (cfg.SongRequests ?? new SongRequestOptions()).Normalized();
         change(options);
         cfg.SongRequests = options;
-        _plugin.SaveConfig();
-        _plugin.SongRequests.Queue.NotifyChanged();
-        _plugin.SongRequests.TryAutoStart();
+        Config.SaveInBackground();
+        SongRequests.Queue.NotifyChanged();
+        SongRequests.TryAutoStart();
     }
 }

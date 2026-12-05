@@ -15,7 +15,7 @@ using MidiBard.Extensions.DryWetMidi;
 
 namespace MidiBard;
 
-public partial class MidiEditorWindow
+internal partial class MidiEditorWindow
 {
     private void DrawEventListPanel()
     {

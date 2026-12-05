@@ -13,9 +13,10 @@ using MidiBard.Resources;
 
 namespace MidiBard;
 
-public class ExportWindow : ThemedWindow
+internal class ExportWindow : ThemedWindow
 {
-    private Plugin Plugin { get; }
+    private Configuration Config { get; }
+    private FileDialogService FileDialogService { get; }
 
     // Export mode
     private bool _isPlaylistMode;
@@ -31,10 +32,11 @@ public class ExportWindow : ThemedWindow
 
     private readonly DatabaseAccessor _database;
 
-    public ExportWindow(Plugin plugin, DatabaseAccessor database) : base($"{Plugin.Name} Export###ExportWindow")
+    public ExportWindow(Configuration config, FileDialogService fileDialogService, DatabaseAccessor database) : base($"{Plugin.Name} Export###ExportWindow")
     {
         _database = database;
-        Plugin = plugin;
+        Config = config;
+        FileDialogService = fileDialogService;
         Size = ImGuiHelpers.ScaledVector2(400, 370);
         SizeCondition = ImGuiCond.FirstUseEver;
         SizeConstraints = new WindowSizeConstraints
@@ -131,11 +133,11 @@ public class ExportWindow : ThemedWindow
             ? SanitizeFileName(_playlistName) + $"_export_{timestamp}"
             : $"songs_export_{timestamp}";
 
-        var defaultFolder = string.IsNullOrEmpty(Plugin.Config.defaultPlaylistFolder)
+        var defaultFolder = string.IsNullOrEmpty(Config.defaultPlaylistFolder)
             ? DalamudApi.PluginInterface.ConfigDirectory.FullName
-            : Plugin.Config.defaultPlaylistFolder;
+            : Config.defaultPlaylistFolder;
 
-        Plugin.FileDialogService.FileDialogManager.SaveFileDialog(
+        FileDialogService.FileDialogManager.SaveFileDialog(
             isJson ? Language.playlist_export_title_json : Language.playlist_export_title_csv,
             extension,
             baseName + extension,

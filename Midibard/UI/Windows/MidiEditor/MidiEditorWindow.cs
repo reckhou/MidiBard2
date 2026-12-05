@@ -26,9 +26,12 @@ using MidiBard.Util.ImGuiExt;
 
 namespace MidiBard;
 
-public partial class MidiEditorWindow : ThemedWindow, IDisposable
+internal partial class MidiEditorWindow : ThemedWindow, IDisposable
 {
-    private readonly Plugin _plugin;
+    private Configuration Config { get; }
+    private WindowManager Windows { get; }
+    private FileDialogService FileDialogService { get; }
+    private MidiFileConfigManager MidiFileConfigManager { get; }
 
     // State
     private EditableMidiFile? _file;
@@ -217,12 +220,15 @@ public partial class MidiEditorWindow : ThemedWindow, IDisposable
 
     private readonly DatabaseAccessor _database;
 
-    internal MidiEditorWindow(Plugin plugin, DatabaseAccessor database, EnsembleTiming timing) : base("MIDI Editor###MidiEditorWindow")
+    public MidiEditorWindow(Configuration config, WindowManager windows, FileDialogService fileDialogService, MidiFileConfigManager midiFileConfigManager, DatabaseAccessor database, EnsembleTiming timing) : base("MIDI Editor###MidiEditorWindow")
     {
         _database = database;
-        _plugin = plugin;
+        Config = config;
+        Windows = windows;
+        FileDialogService = fileDialogService;
+        MidiFileConfigManager = midiFileConfigManager;
         _editorCommandSession = new MidiEditorSessionState(_history);
-        _playbackPreview = new MidiEditorPlaybackPreview(plugin, timing, IsPreviewTrackVisible);
+        _playbackPreview = new MidiEditorPlaybackPreview(Config, timing, IsPreviewTrackVisible);
         Size = ImGuiHelpers.ScaledVector2(960, 600);
         SizeCondition = ImGuiCond.FirstUseEver;
         SizeConstraints = new WindowSizeConstraints
@@ -231,7 +237,7 @@ public partial class MidiEditorWindow : ThemedWindow, IDisposable
         };
         Flags = ImGuiWindowFlags.MenuBar;
 
-        var settings = _plugin.Config.MidiEditor;
+        var settings = Config.MidiEditor;
         _showTrackPanel = settings.ShowTrackPanel;
         _showEventPanel = settings.ShowEventPanel;
         _previewState.ShowLeftPanel = settings.ShowLeftPanel;

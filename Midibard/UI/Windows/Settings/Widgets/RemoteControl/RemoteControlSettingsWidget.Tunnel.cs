@@ -6,12 +6,11 @@ using MidiBard.Resources;
 
 namespace MidiBard;
 
-public sealed partial class RemoteControlSettingsWidget
+internal sealed partial class RemoteControlSettingsWidget
 {
     // Tunnel on/off lives in the Server section, next to the server toggle it depends on.
     private void DrawTunnelToggle(Configuration cfg)
     {
-        var plugin = _plugin;
 
         using (ImRaii.Disabled(!cfg.RemoteControlEnabled))
         {
@@ -19,7 +18,7 @@ public sealed partial class RemoteControlSettingsWidget
             if (ImGui.Checkbox(Language.setting_tunnel_enable_on_client + "##TunnelEnabled", ref tunnelEnabled))
             {
                 cfg.TunnelEnabled = tunnelEnabled;
-                plugin.RemoteControl.RefreshTunnel();
+                RemoteControl.RefreshTunnel();
             }
         }
         ImUi.HelpMarker(Language.setting_tunnel_enable_tooltip);
@@ -32,9 +31,9 @@ public sealed partial class RemoteControlSettingsWidget
         else if (cfg.TunnelEnabled)
         {
             ImGui.SameLine();
-            DrawStatusIcon(plugin.RemoteControl.TunnelStatusText, TunnelState);
+            DrawStatusIcon(RemoteControl.TunnelStatusText, TunnelState);
             ImGui.SameLine();
-            ImGui.TextDisabled(plugin.RemoteControl.TunnelStatusText);
+            ImGui.TextDisabled(RemoteControl.TunnelStatusText);
         }
     }
 
@@ -72,8 +71,8 @@ public sealed partial class RemoteControlSettingsWidget
 
     private void ApplyTunnelCommand(Configuration cfg)
     {
-        _plugin.IpcProvider.SyncAllSettings();
+        IpcProvider.SyncAllSettings();
         if (cfg.TunnelEnabled && cfg.RemoteControlEnabled)
-            _plugin.RemoteControl.RefreshTunnel();
+            RemoteControl.RefreshTunnel();
     }
 }

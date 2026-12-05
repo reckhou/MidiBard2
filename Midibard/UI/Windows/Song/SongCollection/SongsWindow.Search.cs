@@ -5,7 +5,7 @@ using MidiBard.Playlist;
 
 namespace MidiBard;
 
-public partial class SongsWindow
+internal partial class SongsWindow
 {
     private bool HasActiveFiltersOrSort =>
         _sortCol != null ||
