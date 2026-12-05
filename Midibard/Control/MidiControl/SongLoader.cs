@@ -6,12 +6,12 @@ using System.Threading.Tasks;
 using Melanchall.DryWetMidi.Core;
 using Melanchall.DryWetMidi.Interaction;
 
+using MidiBard.Control.CharacterControl;
 using MidiBard.Control.MidiControl.PlaybackInstance;
 using MidiBard.Control.SongFlow;
 using MidiBard.Extensions.Dalamud.Party;
 using MidiBard.Managers;
 using MidiBard.RemoteControl;
-using MidiBard.Control.CharacterControl;
 using MidiBard.Util.Lyrics;
 
 namespace MidiBard.Control.MidiControl;

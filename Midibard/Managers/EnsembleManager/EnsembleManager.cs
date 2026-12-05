@@ -5,8 +5,8 @@ using Dalamud.Interface.ImGuiNotification;
 using Dalamud.Plugin.Services;
 
 using MidiBard.Control.MidiControl;
-using MidiBard.Structs;
 using MidiBard.Ipc;
+using MidiBard.Structs;
 
 namespace MidiBard.Managers;
 

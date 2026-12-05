@@ -1,8 +1,6 @@
 using System;
 using System.Numerics;
 
-using Dalamud.Bindings.ImGui;
-
 namespace MidiBard;
 
 internal partial class PianoRollWindow

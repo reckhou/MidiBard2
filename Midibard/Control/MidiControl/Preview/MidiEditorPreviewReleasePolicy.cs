@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+
 using MidiBard.Control.MidiControl.Editing;
 
 namespace MidiBard.Control.MidiControl.Preview;

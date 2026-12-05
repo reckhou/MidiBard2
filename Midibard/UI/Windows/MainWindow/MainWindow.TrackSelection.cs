@@ -4,11 +4,10 @@ using System.Numerics;
 
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility;
-
+using Dalamud.Interface.Utility.Raii;
 
 using MidiBard.Control;
 using MidiBard.Resources;
-using Dalamud.Interface.Utility.Raii;
 
 namespace MidiBard;
 

@@ -5,8 +5,8 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Utility.Raii;
 
-using MidiBard.Resources;
 using MidiBard.Playlist;
+using MidiBard.Resources;
 using MidiBard.Util.Lyrics;
 
 namespace MidiBard;

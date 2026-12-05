@@ -4,9 +4,9 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Utility.Raii;
 
+using MidiBard.Extensions.DryWetMidi;
 using MidiBard.Ipc;
 using MidiBard.Resources;
-using MidiBard.Extensions.DryWetMidi;
 
 namespace MidiBard;
 

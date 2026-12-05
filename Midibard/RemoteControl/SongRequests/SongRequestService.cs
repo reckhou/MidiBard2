@@ -6,9 +6,9 @@ using System.Threading.Tasks;
 
 using Melanchall.DryWetMidi.Interaction;
 
+using MidiBard.Control;
 using MidiBard.Control.MidiControl;
 using MidiBard.Control.SongFlow;
-using MidiBard.Control;
 using MidiBard.Extensions.Dalamud.Party;
 using MidiBard.Playlist;
 using MidiBard.Structs;

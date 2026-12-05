@@ -12,17 +12,16 @@ using Microsoft.Extensions.DependencyInjection;
 using MidiBard.Control;
 using MidiBard.Control.CharacterControl;
 using MidiBard.Control.MidiControl;
-using MidiBard.Control.MidiControl.PlaybackInstance;
 using MidiBard.Control.MidiControl.Preview;
 using MidiBard.Control.SongFlow;
-using MidiBard.Ipc;
 using MidiBard.Hosting;
+using MidiBard.Ipc;
 using MidiBard.Managers;
 using MidiBard.OnlineLibrary;
 using MidiBard.RemoteControl;
+using MidiBard.Resources;
 using MidiBard.Util;
 using MidiBard.Util.Lyrics;
-using MidiBard.Resources;
 
 namespace MidiBard;
 

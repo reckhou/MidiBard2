@@ -1,7 +1,6 @@
 using System.Linq;
 
 using Melanchall.DryWetMidi.Core;
-using Melanchall.DryWetMidi.Interaction;
 
 namespace MidiBard.Control.MidiControl.Editing.Commands.Conductor;
 

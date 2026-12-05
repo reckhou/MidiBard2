@@ -6,8 +6,8 @@ using System.Threading.Tasks;
 using Melanchall.DryWetMidi.Interaction;
 
 using MidiBard.Control.SongFlow;
-using MidiBard.Util.Lyrics;
 using MidiBard.RemoteControl;
+using MidiBard.Util.Lyrics;
 
 namespace MidiBard.Control.MidiControl;
 

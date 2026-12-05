@@ -3,7 +3,6 @@ using System;
 
 // using Dalamud.Hooking;
 
-using MidiBard.Structs;
 
 namespace MidiBard.Managers;
 

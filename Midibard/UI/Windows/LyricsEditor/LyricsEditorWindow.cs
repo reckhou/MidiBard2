@@ -11,15 +11,15 @@ using Dalamud.Interface;
 using Dalamud.Interface.ImGuiNotification;
 using Dalamud.Interface.Utility;
 
-using MidiBard.Control.MidiControl.PlaybackInstance;
-using MidiBard.Control.MidiControl;
-using MidiBard.Ipc;
-using MidiBard.Util.Lyrics;
-using MidiBard.Extensions.DryWetMidi;
-using MidiBard.Playlist;
-
 using Melanchall.DryWetMidi.Interaction;
+
+using MidiBard.Control.MidiControl;
+using MidiBard.Control.MidiControl.PlaybackInstance;
+using MidiBard.Extensions.DryWetMidi;
+using MidiBard.Ipc;
+using MidiBard.Playlist;
 using MidiBard.Resources;
+using MidiBard.Util.Lyrics;
 
 namespace MidiBard;
 

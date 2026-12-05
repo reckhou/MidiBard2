@@ -2,8 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 
-using Dalamud.Bindings.ImGui;
-
 using Melanchall.DryWetMidi.Interaction;
 
 using MidiBard.Extensions.DryWetMidi;

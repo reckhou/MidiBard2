@@ -12,8 +12,6 @@ using Melanchall.DryWetMidi.Interaction;
 
 using MidiBard.Control.MidiControl.Editing;
 using MidiBard.Control.MidiControl.Editing.Commands.Track;
-using MidiBard.Control.MidiControl.Editing.State;
-using MidiBard.Extensions.Dalamud;
 using MidiBard.Util;
 
 namespace MidiBard;

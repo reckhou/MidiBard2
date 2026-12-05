@@ -1,10 +1,10 @@
-using MidiBard.Structs;
-
 using System.Numerics;
 
 using Dalamud.Bindings.ImGui;
 
 using FFXIVClientStructs.FFXIV.Client.UI;
+
+using MidiBard.Structs;
 
 namespace MidiBard;
 

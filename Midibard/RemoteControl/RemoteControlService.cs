@@ -7,14 +7,14 @@ using System.Threading.Tasks;
 
 using Melanchall.DryWetMidi.Interaction;
 
+using MidiBard.Control;
 using MidiBard.Control.MidiControl;
 using MidiBard.Control.SongFlow;
-using MidiBard.Control;
 using MidiBard.Extensions.Dalamud.Party;
 using MidiBard.Ipc;
-using MidiBard.Util;
 using MidiBard.Managers;
 using MidiBard.Structs;
+using MidiBard.Util;
 
 using PlaylistModel = MidiBard.Playlist.Playlist;
 

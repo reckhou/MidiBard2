@@ -1,9 +1,11 @@
 ﻿using System;
 using System.Globalization;
+using System.Linq;
 using System.Numerics;
 
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
+using Dalamud.Interface.ImGuiNotification;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
@@ -11,9 +13,6 @@ using MidiBard.Control.MidiControl;
 using MidiBard.Ipc;
 using MidiBard.Resources;
 using MidiBard.Util;
-
-using Dalamud.Interface.ImGuiNotification;
-using System.Linq;
 
 namespace MidiBard;
 

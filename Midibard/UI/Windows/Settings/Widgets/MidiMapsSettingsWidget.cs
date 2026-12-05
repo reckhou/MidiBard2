@@ -7,7 +7,6 @@ using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
 using MidiBard.Control.MidiControl.Editing;
-using MidiBard.Extensions.Dalamud;
 using MidiBard.Ipc;
 using MidiBard.Util;
 

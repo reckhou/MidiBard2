@@ -4,10 +4,6 @@ using System.Numerics;
 
 using Dalamud.Bindings.ImGui;
 
-using Melanchall.DryWetMidi.Interaction;
-
-using MidiBard.Extensions.Time;
-
 namespace MidiBard;
 
 public enum BeatSubdivision

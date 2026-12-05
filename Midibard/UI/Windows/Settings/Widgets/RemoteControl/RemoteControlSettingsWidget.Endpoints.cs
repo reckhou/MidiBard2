@@ -7,7 +7,6 @@ using Dalamud.Interface.Utility.Raii;
 
 using MidiBard.RemoteControl;
 using MidiBard.Resources;
-using MidiBard.Util;
 
 namespace MidiBard;
 

@@ -3,9 +3,7 @@ using System.Linq;
 using System.Threading.Tasks;
 
 using MidiBard.Control.MidiControl;
-using MidiBard.Extensions.Dalamud;
 using MidiBard.Extensions.Dalamud.Party;
-using MidiBard.Util;
 using MidiBard.Ipc;
 
 namespace MidiBard.Playlist.Helpers;

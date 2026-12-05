@@ -8,12 +8,12 @@ using Dalamud.Interface.ImGuiNotification;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
-using MidiBard.Extensions.Time;
 using MidiBard.Extensions.Dalamud.Party;
-using MidiBard.Util.Lyrics;
+using MidiBard.Extensions.Time;
 using MidiBard.Playlist;
 using MidiBard.Resources;
 using MidiBard.Structs;
+using MidiBard.Util.Lyrics;
 
 namespace MidiBard;
 

@@ -10,9 +10,9 @@ using Melanchall.DryWetMidi.Core;
 
 using AlphaSynthMidiFileHandler = AlphaTab.Midi.AlphaSynthMidiFileHandler;
 using DryMidiEvent = Melanchall.DryWetMidi.Core.MidiEvent;
+using MidiFile = Melanchall.DryWetMidi.Core.MidiFile;
 using MidiFileFormat = AlphaTab.Midi.MidiFileFormat;
 using MidiFileGenerator = AlphaTab.Midi.MidiFileGenerator;
-using MidiFile = Melanchall.DryWetMidi.Core.MidiFile;
 
 namespace MidiBard.Control.MidiControl.Editing;
 

@@ -7,8 +7,8 @@ using Dalamud.Interface.Utility;
 using Dalamud.Interface.Windowing;
 
 using MidiBard.Ipc;
-using MidiBard.Resources;
 using MidiBard.Playlist;
+using MidiBard.Resources;
 
 namespace MidiBard;
 

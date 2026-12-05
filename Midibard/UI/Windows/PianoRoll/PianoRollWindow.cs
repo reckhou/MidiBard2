@@ -4,13 +4,13 @@ using System.Numerics;
 
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility;
+using Dalamud.Interface.Utility.Raii;
 
 using Melanchall.DryWetMidi.Interaction;
 
 using MidiBard.Control.MidiControl;
-using MidiBard.Extensions.Time;
 using MidiBard.Control.MidiControl.Editing;
-using Dalamud.Interface.Utility.Raii;
+using MidiBard.Extensions.Time;
 using MidiBard.Playlist;
 
 namespace MidiBard;

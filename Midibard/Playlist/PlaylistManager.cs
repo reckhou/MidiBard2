@@ -4,15 +4,15 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 
-using MidiBard.Control.MidiControl;
 using MidiBard.Control;
+using MidiBard.Control.MidiControl;
+using MidiBard.Control.SongFlow;
+using MidiBard.Extensions.Dalamud.Party;
+using MidiBard.Extensions.DryWetMidi;
+using MidiBard.Ipc;
 using MidiBard.Playlist;
 using MidiBard.Playlist.Helpers;
-using MidiBard.Extensions.DryWetMidi;
-using MidiBard.Extensions.Dalamud.Party;
 using MidiBard.Structs;
-using MidiBard.Ipc;
-using MidiBard.Control.SongFlow;
 
 namespace MidiBard;
 
