@@ -7,41 +7,20 @@ internal partial class IpcProvider
 {
     public void SyncAllSettings()
     {
-        Plugin.Config.Save();
+        _config.Save();
         if (!DalamudApi.PartyList.IsPartyLeader()) return;
         var message = IpcMessage.Create(
             IpcMessageType.SyncAllSettings,
-            Plugin.Config.JsonSerialize(),
-            Plugin.Config.SaveConfigAfterSync.ToString()
+            _config.JsonSerialize(),
+            _config.SaveConfigAfterSync.ToString()
         ).Serialize();
         BroadCast(message, includeSelf: false);
     }
 
-    [IpcHandle(IpcMessageType.SyncAllSettings)]
-    private void HandleSyncAllSettings(IpcMessage message)
+    public void UpdateDefaultPerformer(DefaultPerformer defaultPerformer)
     {
-        var previousPlayMode = (PlayMode)Plugin.Config.PlayMode;
-        Plugin.Config.UpdateFromJson(message.StringData[0]);
-        _navigator.OnPlayModeChanged(previousPlayMode, (PlayMode)Plugin.Config.PlayMode);
-        if (bool.TryParse(message.StringData[1], out var save) && save)
-            Plugin.Config.Save();
-
-        // Invalidate the compensation cache so new InstrumentCompensationOverrides take effect immediately.
-        _timing.InvalidateCompensationCache();
-    }
-
-    public void UpdateDefaultPerformer()
-    {
-        var message = IpcMessage.Create(IpcMessageType.UpdateDefaultPerformer, Plugin.MidiFileConfigManager.defaultPerformer.JsonSerialize()).Serialize();
+        var message = IpcMessage.Create(IpcMessageType.UpdateDefaultPerformer, defaultPerformer.JsonSerialize()).Serialize();
         BroadCast(message, includeSelf: true);
-    }
-
-    [IpcHandle(IpcMessageType.UpdateDefaultPerformer)]
-    private void HandleUpdateDefaultPerformer(IpcMessage message)
-    {
-        Plugin.MidiFileConfigManager.defaultPerformer = message.StringData[0].JsonDeserialize<DefaultPerformer>();
-        if (_session.IsLoaded)
-            _session.Current.MidiFileConfig = _session.Current.ReloadMidiFileConfig(_session.Current.MidiFileConfig);
     }
 
     public void SetOption(string option, int value, bool includeSelf)
@@ -50,34 +29,9 @@ internal partial class IpcProvider
         BroadCast(message, includeSelf: includeSelf);
     }
 
-    [IpcHandle(IpcMessageType.SetOption)]
-    private void HandleSetOption(IpcMessage message)
-    {
-        DalamudApi.GameConfig.System.Set(message.StringData[0], uint.Parse(message.StringData[1]));
-    }
-
     public void ShowWindow(WindowsApi.ShowWindowCommand option)
     {
         var message = IpcMessage.Create(IpcMessageType.ShowWindow, option).Serialize();
         BroadCast(message);
-    }
-
-    [IpcHandle(IpcMessageType.ShowWindow)]
-    private void HandleShowWindow(IpcMessage message)
-    {
-        var nCmdShow = message.DataStruct<WindowsApi.ShowWindowCommand>();
-        var hWnd = DalamudApi.PluginInterface.UiBuilder.WindowHandlePtr;
-        var isIconic = WindowsApi.IsIconic(hWnd);
-        switch (nCmdShow)
-        {
-            case WindowsApi.ShowWindowCommand.SW_RESTORE when isIconic:
-                Plugin.Windows.Open<MainWindow>(focus: false);
-                WindowsApi.ShowWindow(hWnd, nCmdShow);
-                break;
-            case WindowsApi.ShowWindowCommand.SW_MINIMIZE when !isIconic:
-                Plugin.Windows.Close<MainWindow>();
-                WindowsApi.ShowWindow(hWnd, nCmdShow);
-                break;
-        }
     }
 }

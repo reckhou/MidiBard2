@@ -661,7 +661,7 @@ internal partial class MidiFileConfigManager
             GetMidiConfigFileInfo(_playbackSession.Current.FilePath).Delete();
             if (!_config.playOnMultipleDevices)
             {
-                _ipcProvider.UpdateDefaultPerformer();
+                _ipcProvider.UpdateDefaultPerformer(defaultPerformer);
             }
         }
         else

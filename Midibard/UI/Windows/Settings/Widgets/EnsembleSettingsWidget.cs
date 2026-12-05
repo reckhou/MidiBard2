@@ -377,7 +377,7 @@ public sealed class EnsembleSettingsWidget : Widget
                     if (!result) return;
                     _plugin.MidiFileConfigManager.SetDefaultPerformerFolder(filePath);
                     _plugin.IpcProvider.SyncAllSettings();
-                    _plugin.IpcProvider.UpdateDefaultPerformer();
+                    _plugin.IpcProvider.UpdateDefaultPerformer(_plugin.MidiFileConfigManager.defaultPerformer);
                 }, _plugin.Config.defaultPerformerFolder);
             }
 

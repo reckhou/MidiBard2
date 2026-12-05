@@ -53,12 +53,13 @@ internal static class MidiBardServiceCollectionExtensions
 
         // IPC and listeners
         services.AddSingleton(sp => new IpcProvider(
-            plugin,
-            IpcTransportFactory.CreateForHost("MidiBard.IPC", sp.GetRequiredService<IPluginLog>()),
-            sp.GetRequiredService<DatabaseAccessor>(),
-            sp.GetRequiredService<PlaybackSession>(),
-            sp.GetRequiredService<EnsembleTiming>(),
-            sp.GetRequiredService<PlaylistNavigator>()));
+            sp.GetRequiredService<Configuration>(),
+            IpcTransportFactory.CreateForHost("MidiBard.IPC", sp.GetRequiredService<IPluginLog>())));
+        services.AddIpcHandler<PlaybackIpcHandler>();
+        services.AddIpcHandler<PlaylistIpcHandler>();
+        services.AddIpcHandler<SettingsIpcHandler>();
+        services.AddIpcHandler<DatabaseIpcHandler>();
+        services.AddIpcHandler<LyricsIpcHandler>();
         services.AddSingleton<PartyWatcher>();
         services.AddSingleton(sp => new ChatWatcher(
             plugin,
