@@ -6,7 +6,7 @@ namespace MidiBard.Managers;
 
 // Per-instrument and per-note attack time tables, used to delay each bard's events so
 // all instruments sound at the same real-world moment despite different attack times.
-internal partial class EnsembleManager
+internal sealed partial class EnsembleTiming
 {
     // Per-song compensation override loaded from the song's JSON sidecar file.
     // Null when no override is active; set by SetPerSongCompensation when a song carries
@@ -53,7 +53,7 @@ internal partial class EnsembleManager
         if (_effectiveCompensationCache != null && _cachedVersion == _compensationVersion)
             return _effectiveCompensationCache;
 
-        var source = PerSongCompensation ?? Plugin.Config.InstrumentCompensationOverrides;
+        var source = PerSongCompensation ?? _config.InstrumentCompensationOverrides;
         var arr = (int[])GetCompensationAver().Clone();
         foreach (var (key, ms) in source)
         {
@@ -73,12 +73,12 @@ internal partial class EnsembleManager
 
     // Returns the number of milliseconds this bard must wait before sending its event,
     // so that all bards in the ensemble sound in sync despite varying instrument attack times.
-    public int GetCompensationNew(int instrument, int note)
+    public int GetCompensation(int instrument, int note)
     {
         try
         {
             // Per-song mode takes priority over the global config mode.
-            var mode = PerSongCompensationMode ?? Plugin.Config.CompensationMode;
+            var mode = PerSongCompensationMode ?? _config.CompensationMode;
             switch (mode)
             {
                 case CompensationModes.None:

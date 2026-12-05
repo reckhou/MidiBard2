@@ -20,6 +20,7 @@ using MidiBard.Control.MidiControl.Editing.Commands.Track;
 using MidiBard.Control.MidiControl.Editing.State;
 using MidiBard.Control.MidiControl.Preview;
 using MidiBard.Extensions.DryWetMidi;
+using MidiBard.Managers;
 using MidiBard.Util;
 using MidiBard.Util.ImGuiExt;
 
@@ -216,12 +217,12 @@ public partial class MidiEditorWindow : ThemedWindow, IDisposable
 
     private readonly DatabaseAccessor _database;
 
-    public MidiEditorWindow(Plugin plugin, DatabaseAccessor database) : base("MIDI Editor###MidiEditorWindow")
+    internal MidiEditorWindow(Plugin plugin, DatabaseAccessor database, EnsembleTiming timing) : base("MIDI Editor###MidiEditorWindow")
     {
         _database = database;
         _plugin = plugin;
         _editorCommandSession = new MidiEditorSessionState(_history);
-        _playbackPreview = new MidiEditorPlaybackPreview(plugin, IsPreviewTrackVisible);
+        _playbackPreview = new MidiEditorPlaybackPreview(plugin, timing, IsPreviewTrackVisible);
         Size = ImGuiHelpers.ScaledVector2(960, 600);
         SizeCondition = ImGuiCond.FirstUseEver;
         SizeConstraints = new WindowSizeConstraints

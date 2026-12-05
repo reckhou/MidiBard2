@@ -46,7 +46,7 @@ public partial class MainWindow
     {
         if (AgentPerformanceMetronome.IsEnsembleModeRunning)
         {
-            var ensembleText = $"{Language.main_status_ensemble_running} {Plugin.EnsembleManager.EnsembleTimer.Elapsed:mm\\:ss\\:ff}";
+            var ensembleText = $"{Language.main_status_ensemble_running} {_timing.Elapsed:mm\\:ss\\:ff}";
             ImUi.TimeLabels(current, total, ensembleText, Plugin.Config.themeColor);
         }
         else

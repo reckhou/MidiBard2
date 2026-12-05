@@ -16,11 +16,13 @@ public class InstrumentCompensationWindow : ThemedWindow
     private Plugin Plugin { get; }
 
     private readonly PlaybackSession _session;
+    private readonly EnsembleTiming _timing;
 
-    internal InstrumentCompensationWindow(Plugin plugin, PlaybackSession session) : base($"{Plugin.Name} Instrument Delay Compensation###InstrumentCompensationWindow")
+    internal InstrumentCompensationWindow(Plugin plugin, PlaybackSession session, EnsembleTiming timing) : base($"{Plugin.Name} Instrument Delay Compensation###InstrumentCompensationWindow")
     {
         Plugin = plugin;
         _session = session;
+        _timing = timing;
         Size = ImGuiHelpers.ScaledVector2(400, 500);
         SizeCondition = ImGuiCond.FirstUseEver;
     }
@@ -29,10 +31,10 @@ public class InstrumentCompensationWindow : ThemedWindow
     {
         var filePath = _session.Current?.FilePath;
         var hasCurrentSong = !string.IsNullOrEmpty(filePath);
-        var isPerSongActive = Plugin.EnsembleManager.PerSongCompensation != null;
-        var defaults = EnsembleManager.GetCompensationAver();
+        var isPerSongActive = _timing.PerSongCompensation != null;
+        var defaults = EnsembleTiming.GetCompensationAver();
         var source = isPerSongActive
-            ? Plugin.EnsembleManager.PerSongCompensation
+            ? _timing.PerSongCompensation
             : Plugin.Config.InstrumentCompensationOverrides;
 
         // toolbar
@@ -52,11 +54,11 @@ public class InstrumentCompensationWindow : ThemedWindow
         if (ImGui.Button("Reset to defaults"))
         {
             if (isPerSongActive)
-                Plugin.EnsembleManager.ClearPerSongCompensation();
+                _timing.ClearPerSongCompensation();
             else
             {
                 Plugin.Config.InstrumentCompensationOverrides.Clear();
-                Plugin.EnsembleManager.InvalidateCompensationCache();
+                _timing.InvalidateCompensationCache();
                 Plugin.IpcProvider.SyncAllSettings();
             }
         }
@@ -107,7 +109,7 @@ public class InstrumentCompensationWindow : ThemedWindow
                     else
                         source[rowKey] = compensationMs;
 
-                    Plugin.EnsembleManager.InvalidateCompensationCache();
+                    _timing.InvalidateCompensationCache();
                     if (!isPerSongActive)
                         Plugin.IpcProvider.SyncAllSettings();
                 }

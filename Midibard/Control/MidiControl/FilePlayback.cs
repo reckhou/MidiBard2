@@ -50,9 +50,11 @@ public class FilePlayback
     private readonly DatabaseAccessor _database;
     private readonly TransitionWaits _waits;
     private readonly PlaybackSession _session;
+    private readonly EnsembleTiming _timing;
 
-    internal FilePlayback(Plugin plugin, DatabaseAccessor database, TransitionWaits waits, PlaybackSession session)
+    internal FilePlayback(Plugin plugin, DatabaseAccessor database, TransitionWaits waits, PlaybackSession session, EnsembleTiming timing)
     {
+        _timing = timing;
         _database = database;
         _waits = waits;
         _session = session;
@@ -104,7 +106,7 @@ public class FilePlayback
                         // fires the actual audio still has EnsembleIndicatorDelay seconds left.
                         var fromSecondsDelay = TimeSpan.FromSeconds(Plugin.Config.EnsembleIndicatorDelay + Plugin.Config.EnsembleStopDelay);
                         DalamudApi.PluginLog.Information(
-                            $"[EnsembleEnd] MIDI finished {Plugin.EnsembleManager.EnsembleTimer.Elapsed.TotalSeconds:F2}s after ensemble start; " +
+                            $"[EnsembleEnd] MIDI finished {_timing.Elapsed.TotalSeconds:F2}s after ensemble start; " +
                             $"stopping ensemble in {fromSecondsDelay.TotalSeconds:F1}s " +
                             $"(indicator delay {Plugin.Config.EnsembleIndicatorDelay:F1}s + stop delay {Plugin.Config.EnsembleStopDelay:F1}s).");
                         if (await _waits.EnsembleTail.WaitAsync(fromSecondsDelay) == TransitionWaitResult.Canceled) return;

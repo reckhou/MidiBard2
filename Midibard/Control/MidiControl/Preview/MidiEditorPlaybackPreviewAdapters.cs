@@ -9,6 +9,7 @@ using FFXIVClientStructs.FFXIV.Client.Sound;
 using InteropGenerator.Runtime;
 
 using MidiBard.Control.MidiControl.Editing.Commands;
+using MidiBard.Managers;
 using MidiBard.Util;
 
 namespace MidiBard.Control.MidiControl.Preview;
@@ -168,10 +169,10 @@ internal sealed class TimerMidiEditorPreviewScheduler : IMidiEditorPreviewSchedu
     }
 }
 
-internal sealed class PluginMidiEditorPreviewCompensationProvider(Plugin plugin) : IMidiEditorPreviewCompensationProvider
+internal sealed class EnsembleTimingPreviewCompensationProvider(EnsembleTiming timing) : IMidiEditorPreviewCompensationProvider
 {
     public int GetCompensationMs(uint instrumentId, int gameNote)
-        => plugin.EnsembleManager.GetCompensationNew((int)instrumentId, gameNote);
+        => timing.GetCompensation((int)instrumentId, gameNote);
 }
 
 internal sealed class PluginMidiEditorPreviewSettings(Plugin plugin) : IMidiEditorPreviewSettings

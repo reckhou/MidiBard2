@@ -1,6 +1,4 @@
 using System;
-using System.Collections.Generic;
-using System.Diagnostics;
 using System.Threading.Tasks;
 
 using Dalamud.Hooking;
@@ -19,9 +17,6 @@ internal partial class EnsembleManager : IDisposable, IFrameworkTickable
     public event Action EnsembleStart;
     public event Action EnsemblePrepare;
     public event Action EnsembleStopped;
-    public readonly Stopwatch EnsembleTimer = new Stopwatch();
-    internal List<TimeSpan> EnsembleRecvTime { get; } = new();
-    public bool EnsembleRunning => EnsembleTimer.IsRunning;
     private delegate long NetworkEnsembleDelegate(IntPtr a1, IntPtr a2);
     private readonly Hook<NetworkEnsembleDelegate> NetworkEnsembleHook;
 
@@ -50,11 +45,13 @@ internal partial class EnsembleManager : IDisposable, IFrameworkTickable
     }
 
     private readonly PlaybackSession _session;
+    private readonly EnsembleTiming _timing;
 
-    internal EnsembleManager(Plugin plugin, PlaybackSession session)
+    internal EnsembleManager(Plugin plugin, PlaybackSession session, EnsembleTiming timing)
     {
         Plugin = plugin;
         _session = session;
+        _timing = timing;
         //UpdateMetronomeHook = new Hook<sub_140C87B40>(Offsets.UpdateMetronome, HandleUpdateMetronome);
         //UpdateMetronomeHook.Enable();
 
@@ -71,7 +68,7 @@ internal partial class EnsembleManager : IDisposable, IFrameworkTickable
         _ensemblePerformanceHook = DalamudApi.GameInteropProvider.HookFromAddress<EnsemblePerformanceDelegate>(Offsets.EnsembleReceivedHandler, HandlePerformancePacket);
         _ensemblePerformanceHook.Enable();
 
-        EnsembleStopped += () => EnsembleTimer.Reset();
+        EnsembleStopped += _timing.Reset;
     }
 
     // Tracks whether ensemble was running on the previous frame to detect the running→stopped transition.
@@ -226,7 +223,7 @@ internal partial class EnsembleManager : IDisposable, IFrameworkTickable
 
     private void StartEnsemble()
     {
-        EnsembleRecvTime.Clear();
+        _timing.ReceivedPacketTimes.Clear();
         EnsemblePrepare?.Invoke();
 
         // if playback is null, cancel ensemble mode.
@@ -241,14 +238,14 @@ internal partial class EnsembleManager : IDisposable, IFrameworkTickable
         }
         else
         {
-            EnsembleTimer.Restart();
+            _timing.Start();
             _session.Current.Stop();
             _session.Current.MoveToStart();
 
             try
             {
                 Plugin.MidiPlayerControl.DoPlay(true);
-                DalamudApi.PluginLog.Warning($"Start ensemble: sw: {EnsembleTimer.Elapsed.TotalMilliseconds}ms");
+                DalamudApi.PluginLog.Warning($"Start ensemble: sw: {_timing.Elapsed.TotalMilliseconds}ms");
                 EnsembleStart?.Invoke();
             }
             catch (Exception e)

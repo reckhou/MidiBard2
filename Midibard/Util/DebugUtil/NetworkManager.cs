@@ -34,9 +34,12 @@ class NetworkManager : IDisposable
     //    }
     // }
 
-    public NetworkManager(Plugin plugin)
+    private readonly EnsembleTiming _timing;
+
+    public NetworkManager(Plugin plugin, EnsembleTiming timing)
     {
         Plugin = plugin;
+        _timing = timing;
 
         // ensembleSendHook = DalamudApi.GameInteropProvider.HookFromAddress<sub_14119B120>(Offsets.EnsembleSendHandler, (dataptr) =>
         // {
@@ -127,15 +130,15 @@ class NetworkManager : IDisposable
 
     private void EnsembleRecv(uint sourceId, IntPtr data)
     {
-        var firstEnsemblePacket = !Plugin.EnsembleManager.EnsembleRecvTime.Any();
+        var firstEnsemblePacket = !_timing.ReceivedPacketTimes.Any();
         if (firstEnsemblePacket)
         {
-            Plugin.Config.EnsembleIndicatorDelay = (float)Plugin.EnsembleManager.EnsembleTimer.Elapsed.TotalSeconds + 1.15f;
+            Plugin.Config.EnsembleIndicatorDelay = (float)_timing.Elapsed.TotalSeconds + 1.15f;
         }
 
         //  DalamudApi.PluginLog.Warning($"EnsembleRecv {EnsembleManager.EnsembleTimer.Elapsed}");
         //var ipc = Marshal.PtrToStructure<EnsemblePerformanceIpc>(data);
-        Plugin.EnsembleManager.EnsembleRecvTime.Add(Plugin.EnsembleManager.EnsembleTimer.Elapsed);
+        _timing.ReceivedPacketTimes.Add(_timing.Elapsed);
         //foreach (var perCharacterData in ipc.EnsembleCharacterDatas.Where(i => i.IsValid))
         //{
         //    //DalamudApi.PluginLog.Information($"[{nameof(EnsembleRecv)}] {perCharacterData.CharacterId:X} {perCharacterData.NoteNumbers.toString()}");

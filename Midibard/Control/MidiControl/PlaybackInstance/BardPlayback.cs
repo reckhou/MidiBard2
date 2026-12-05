@@ -31,9 +31,12 @@ internal sealed class BardPlayback : IDisposable
     private ulong[] Cids = new ulong[100];
     public MidiFileConfig ReloadMidiFileConfig(MidiFileConfig midiFileConfig) => Plugin.MidiFileConfigManager.LoadDefaultPerformer(midiFileConfig, ref Cids);
 
-    public BardPlayback(Plugin plugin)
+    private readonly EnsembleTiming _timing;
+
+    public BardPlayback(Plugin plugin, EnsembleTiming timing)
     {
         Plugin = plugin;
+        _timing = timing;
     }
 
     public void Dispose()
@@ -102,7 +105,7 @@ internal sealed class BardPlayback : IDisposable
                 .Max())
             .ToArray();
 
-        var wrapper = new BardPlayback(Plugin)
+        var wrapper = new BardPlayback(Plugin, _timing)
         {
             _playback = internalPlayback,
             LastNoteOnTicksByTrack = lastNoteOnTicksByTrack,
@@ -324,13 +327,13 @@ internal sealed class BardPlayback : IDisposable
         {
             fileConfig = Plugin.MidiFileConfigManager.GetMidiConfigFromFile(filePath);
             if (fileConfig?.InstrumentCompensation != null)
-                Plugin.EnsembleManager.SetPerSongCompensation(fileConfig.InstrumentCompensation);
+                _timing.SetPerSongCompensation(fileConfig.InstrumentCompensation);
             else
-                Plugin.EnsembleManager.ClearPerSongCompensation();
+                _timing.ClearPerSongCompensation();
         }
         else
         {
-            Plugin.EnsembleManager.ClearPerSongCompensation();
+            _timing.ClearPerSongCompensation();
         }
 
         // Not in party: solo play, no ensemble config needed

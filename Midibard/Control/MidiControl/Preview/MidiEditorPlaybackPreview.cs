@@ -11,6 +11,7 @@ using Melanchall.DryWetMidi.Multimedia;
 using MidiBard.Control.MidiControl.Editing.Commands;
 using MidiBard.Control.MidiControl.Editing.Commands.Preview;
 using MidiBard.Control.MidiControl.Editing.State;
+using MidiBard.Managers;
 
 namespace MidiBard.Control.MidiControl.Preview;
 
@@ -112,13 +113,13 @@ internal sealed class MidiEditorPlaybackPreview : IEditorPreviewTransport, IDisp
     private EditableMidiFile? _preparedFile;
     private bool _timelineBuilt;
 
-    public MidiEditorPlaybackPreview(Plugin plugin, Func<int, bool> trackVisibilityProvider = null)
+    public MidiEditorPlaybackPreview(Plugin plugin, EnsembleTiming timing, Func<int, bool> trackVisibilityProvider = null)
         : this(
             new PluginMidiEditorPreviewSettings(plugin),
             new DefaultMidiEditorPreviewInstrumentCatalog(),
             new DalamudMidiEditorPreviewSoundPlayer(),
             trackVisibilityProvider,
-            compensationProvider: new PluginMidiEditorPreviewCompensationProvider(plugin))
+            compensationProvider: new EnsembleTimingPreviewCompensationProvider(timing))
     {
     }
 

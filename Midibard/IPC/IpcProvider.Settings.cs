@@ -27,7 +27,7 @@ internal partial class IpcProvider
             Plugin.Config.Save();
 
         // Invalidate the compensation cache so new InstrumentCompensationOverrides take effect immediately.
-        Plugin.EnsembleManager.InvalidateCompensationCache();
+        _timing.InvalidateCompensationCache();
     }
 
     public void UpdateDefaultPerformer()

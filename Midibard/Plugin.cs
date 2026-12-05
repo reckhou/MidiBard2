@@ -197,11 +197,11 @@ public sealed class Plugin : IAsyncDalamudPlugin
         Windows.Register(() => new BackupWindow(this, _database));
         Windows.Register(() => new BulkReplaceWindow(this, _database));
         Windows.Register(() => new DebugWindow(this, _database));
-        Windows.Register(() => new InstrumentCompensationWindow(this, _playbackSession));
-        Windows.Register(() => new MidiEditorWindow(this, _database));
+        Windows.Register(() => new InstrumentCompensationWindow(this, _playbackSession, Resolve<EnsembleTiming>()));
+        Windows.Register(() => new MidiEditorWindow(this, _database, Resolve<EnsembleTiming>()));
 
         // eager: the main window embeds the ensemble panel and is opened on startup
-        Windows.Register(() => new MainWindow(this, _database, Resolve<TransitionWaits>(), _playbackSession), eager: true);
+        Windows.Register(() => new MainWindow(this, _database, Resolve<TransitionWaits>(), _playbackSession, Resolve<EnsembleTiming>()), eager: true);
     }
 
     private void DrawUi()

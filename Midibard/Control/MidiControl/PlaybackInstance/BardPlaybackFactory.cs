@@ -1,5 +1,7 @@
 using Melanchall.DryWetMidi.Core;
 
+using MidiBard.Managers;
+
 namespace MidiBard.Control.MidiControl.PlaybackInstance;
 
 /// <summary>
@@ -12,17 +14,19 @@ namespace MidiBard.Control.MidiControl.PlaybackInstance;
 internal sealed class BardPlaybackFactory
 {
     private readonly Plugin _plugin;
+    private readonly EnsembleTiming _timing;
 
-    public BardPlaybackFactory(Plugin plugin)
+    public BardPlaybackFactory(Plugin plugin, EnsembleTiming timing)
     {
         _plugin = plugin;
+        _timing = timing;
     }
 
     /// <summary>A playback with no song (<see cref="BardPlayback.IsLoaded"/> is false).</summary>
-    public BardPlayback CreateEmpty() => new(_plugin);
+    public BardPlayback CreateEmpty() => new(_plugin, _timing);
 
     /// <summary>
     /// Prepares the file for playback and resolves its track configuration. Slow: call it off the framework thread.
     /// </summary>
-    public BardPlayback Create(MidiFile midiFile, string? filePath) => new BardPlayback(_plugin).CreatePlayback(midiFile, filePath);
+    public BardPlayback Create(MidiFile midiFile, string? filePath) => new BardPlayback(_plugin, _timing).CreatePlayback(midiFile, filePath);
 }

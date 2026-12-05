@@ -9,6 +9,7 @@ using Melanchall.DryWetMidi.Core;
 using Melanchall.DryWetMidi.Multimedia;
 
 using MidiBard.Control.MidiControl;
+using MidiBard.Managers;
 using MidiBard.Structs;
 
 namespace MidiBard.Control;
@@ -44,11 +45,13 @@ public class BardPlayDevice : IOutputDevice
     const int BufferLength = 500;
 
     private readonly PlaybackSession _session;
+    private readonly EnsembleTiming _timing;
 
-    internal BardPlayDevice(Plugin plugin, PlaybackSession session)
+    internal BardPlayDevice(Plugin plugin, PlaybackSession session, EnsembleTiming timing)
     {
         Plugin = plugin;
         _session = session;
+        _timing = timing;
 
         _lastNoteOn = new LastNoteOnState(new MidiPlaybackMetaData(this, -1, -1, -1), 0);
 
@@ -116,11 +119,11 @@ public class BardPlayDevice : IOutputDevice
         int delayMs;
         if (midiEvent is not NoteEvent noteEvent)
         {
-            delayMs = Plugin.EnsembleManager.GetCompensationNew(PerformanceState.CurrentInstrumentWithTone, -1);
+            delayMs = _timing.GetCompensation(PerformanceState.CurrentInstrumentWithTone, -1);
         }
         else
         {
-            delayMs = Plugin.EnsembleManager.GetCompensationNew(PerformanceState.CurrentInstrumentWithTone, GetNoteNumberTranslatedByTrack(noteEvent.NoteNumber, trackIndex));
+            delayMs = _timing.GetCompensation(PerformanceState.CurrentInstrumentWithTone, GetNoteNumberTranslatedByTrack(noteEvent.NoteNumber, trackIndex));
 
             if (midiEvent is NoteOnEvent noteOn)
             {
@@ -150,7 +153,7 @@ public class BardPlayDevice : IOutputDevice
         // advance past this slot between the snapshot and the Add.
         var delayedBufferIndex = (Interlocked.Read(ref _currentBufferIndex) + delayMs + 1) % BufferLength;
 
-        // DalamudApi.PluginLog.Verbose($"[enqueue] ti{metadata.Time} dt{midiEvent.DeltaTime} event {midiEvent} to: {CurrentBufferIndex}+{delayMs}={delayedBufferIndex} ({EnsembleManager.CompensationMax - delayMs})");
+        // DalamudApi.PluginLog.Verbose($"[enqueue] ti{metadata.Time} dt{midiEvent.DeltaTime} event {midiEvent} to: {CurrentBufferIndex}+{delayMs}={delayedBufferIndex} ({EnsembleTiming.CompensationMax - delayMs})");
         MidiEventsBuffer[delayedBufferIndex].Enqueue((midiEvent, metadata));
     }
 
@@ -210,7 +213,7 @@ public class BardPlayDevice : IOutputDevice
                 if (trackInfos == null) return false;
                 if (trackInfos[midiPlaybackMeta.TrackIndex].IsPlaying(Plugin.Config.SoloedTrack, Plugin.Config.TrackStatus) != true)
                     return false;
-                if (Plugin.EnsembleManager.EnsembleRunning)
+                if (_timing.IsRunning)
                 {
                     QueuePlaybackMidiEvent(midiEvent, midiPlaybackMeta);
                     return true;

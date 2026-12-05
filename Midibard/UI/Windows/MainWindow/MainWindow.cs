@@ -10,6 +10,7 @@ using MidiBard.Control.MidiControl;
 using MidiBard.Control.SongFlow;
 using MidiBard.Extensions.Dalamud.Party;
 using MidiBard.Extensions.DryWetMidi;
+using MidiBard.Managers;
 using MidiBard.Resources;
 using MidiBard.Structs;
 
@@ -26,13 +27,15 @@ public partial class MainWindow : ThemedWindow
     private readonly TransitionWaits _waits;
 
     private readonly PlaybackSession _session;
+    private readonly EnsembleTiming _timing;
 
-    internal MainWindow(Plugin plugin, DatabaseAccessor database, TransitionWaits waits, PlaybackSession session) : base($"{Plugin.Name} {Version}###MainWindow")
+    internal MainWindow(Plugin plugin, DatabaseAccessor database, TransitionWaits waits, PlaybackSession session, EnsembleTiming timing) : base($"{Plugin.Name} {Version}###MainWindow")
     {
         _database = database;
         _waits = waits;
         Plugin = plugin;
         _session = session;
+        _timing = timing;
         _importHelper = new SongImportHelper(plugin, database);
         Size = ImGuiHelpers.ScaledVector2(350, 630);
         SizeCondition = ImGuiCond.FirstUseEver;
