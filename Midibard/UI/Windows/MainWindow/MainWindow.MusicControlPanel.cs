@@ -107,15 +107,15 @@ public partial class MainWindow
 
         if (Plugin.Config.UiShowPlaySpeed)
         {
-            if (ImGui.InputFloat(Language.setting_perf_play_speed, ref Plugin.Config.PlaySpeed, 0.1f, 0.5f, Plugin.CurrentBardPlayback?.GetBpmLabel(), ImGuiInputTextFlags.AutoSelectAll))
+            if (ImGui.InputFloat(Language.setting_perf_play_speed, ref Plugin.Config.PlaySpeed, 0.1f, 0.5f, _session.Current?.GetBpmLabel(), ImGuiInputTextFlags.AutoSelectAll))
             {
                 Plugin.Config.PlaySpeed = Plugin.Config.PlaySpeed.Clamp(0.1f, 10f);
-                Plugin.CurrentBardPlayback.SetSpeed(Plugin.Config.PlaySpeed);
+                _session.Current.SetSpeed(Plugin.Config.PlaySpeed);
             }
             if (ImGui.IsItemClicked(ImGuiMouseButton.Right))
             {
                 Plugin.Config.PlaySpeed = 1;
-                Plugin.CurrentBardPlayback.SetSpeed(Plugin.Config.PlaySpeed);
+                _session.Current.SetSpeed(Plugin.Config.PlaySpeed);
             }
             ImUi.ToolTip(Language.setting_perf_play_speed_tooltip);
         }
@@ -161,7 +161,7 @@ public partial class MainWindow
 
     private void ApplyTransposeGlobal(int value)
     {
-        Plugin.PlaybackSession.SetTransposeGlobal(value);
+        _session.SetTransposeGlobal(value);
         Plugin.IpcProvider.GlobalTranspose(Plugin.Config.TransposeGlobal);
     }
 

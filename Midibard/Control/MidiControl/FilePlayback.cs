@@ -49,32 +49,24 @@ public class FilePlayback
 
     private readonly DatabaseAccessor _database;
     private readonly TransitionWaits _waits;
+    private readonly PlaybackSession _session;
 
-    internal FilePlayback(Plugin plugin, DatabaseAccessor database, TransitionWaits waits)
+    internal FilePlayback(Plugin plugin, DatabaseAccessor database, TransitionWaits waits, PlaybackSession session)
     {
         _database = database;
         _waits = waits;
+        _session = session;
         Plugin = plugin;
     }
 
-    private BardPlayback GetPlaybackInstance(MidiFile midifile, string path)
+    private void OnPlaybackCreated(BardPlayback playback)
     {
-        DalamudApi.PluginLog.Debug($"[LoadPlayback] -> {path} START");
-        var stopwatch = Stopwatch.StartNew();
-        var playback = Plugin.CurrentBardPlayback.CreatePlayback(midifile, path);
-
-        playback.Speed = Plugin.Config.PlaySpeed;
-
-        DalamudApi.PluginLog.Debug($"[LoadPlayback] -> {path} OK! in {stopwatch.Elapsed.TotalMilliseconds} ms");
-
         if (Plugin.Config.showNowPlayingInfo)
         {
             Chat.Print($"Now Playing: {playback.DisplayName}");
         }
 
         WriteFileInfoToFile();
-
-        return playback;
     }
 
     private void WriteFileInfoToFile()
@@ -157,7 +149,7 @@ public class FilePlayback
                             await Plugin.MidiPlayerControl.PlayRequestAsync(next.Index, true);
                             break;
                         case NextSongAction.Replay:
-                            Plugin.CurrentBardPlayback?.MoveToTime(new MidiTimeSpan(0));
+                            _session.Current.MoveToTime(new MidiTimeSpan(0));
                             Plugin.MidiPlayerControl.DoPlay();
                             break;
                         case NextSongAction.Advance:
@@ -203,56 +195,29 @@ public class FilePlayback
 
     internal async Task<bool> LoadPlayback(string filePath)
     {
-        if (!PlaybackControlAvailability.GetPlayerSnapshot().CanPerform)
-        {
-            DalamudApi.PluginLog.Warning("[LoadPlayback] Bard job is required for performance playback.");
-            return false;
-        }
-
         var midiFileService = _database.MidiFileService;
-        MidiFile midiFile = await Task.Run(() => midiFileService.LoadMidiFile(filePath));
-
-        if (midiFile == null)
-        {
-            // delete file if can't be loaded(likely to be deleted locally)
-            //DalamudApi.PluginLog.Debug($"[LoadPlayback] removing {index}");
-            //DalamudApi.PluginLog.Debug($"[LoadPlayback] removing {PlaylistManager.FilePathList[index].path}");
-            //PlaylistManager.RemoveSync(index);
-            return false;
-        }
-
-        var playback = await Task.Run(() => GetPlaybackInstance(midiFile, filePath));
-        Plugin.CurrentBardPlayback?.Dispose();
-        Plugin.CurrentBardPlayback = playback;
-
-        Plugin.BardPlayDevice.ResetChannelStates();
-        // TODO: refactor sync track config flow should be executed here instead of inside WaitSwitchInstrumentForSong
-
-        try
-        {
-            await Plugin.InstrumentSwitcher.WaitSwitchInstrumentForSong(Path.GetFileNameWithoutExtension(filePath));
-        }
-        catch (Exception e)
-        {
-            DalamudApi.PluginLog.Warning(e.ToString());
-        }
-        finally
-        {
-            Plugin.LyricsPlayer.LoadLyrics(filePath);
-        }
-
-        var duration = playback.GetDuration<MetricTimeSpan>();
-        var snapshot = Plugin.RemotePlaybackLifecycle.OnPlaybackLoaded(
+        return await LoadPlayback(
+            () => midiFileService.LoadMidiFile(filePath),
             filePath,
-            duration == null ? 0 : duration.TotalMicroseconds / 1000);
-        var playbackId = snapshot.PlaybackId
-            ?? throw new InvalidOperationException("Loaded playback did not receive an automation handle.");
-        playback.Finished += (_, _) => Playback_Finished(playbackId);
-
-        return true;
+            Path.GetFileNameWithoutExtension(filePath),
+            loadLyrics: true);
     }
 
-    internal async Task<bool> LoadPlayback(string filename, Stream filePath)
+    internal async Task<bool> LoadPlayback(string filename, Stream stream)
+    {
+        var midiFileService = _database.MidiFileService;
+        return await LoadPlayback(
+            () => midiFileService.LoadMidiFile(stream),
+            filePath: null,
+            filename,
+            loadLyrics: false);
+    }
+
+    /// <param name="readMidiFile">Reads the file; runs off the calling thread. Null when it cannot be read.</param>
+    /// <param name="filePath">The file on disk, or null for a stream.</param>
+    /// <param name="songName">Name used to pick the instrument and shown to remote control.</param>
+    /// <param name="loadLyrics">Loads the lyrics next to <paramref name="filePath"/>.</param>
+    private async Task<bool> LoadPlayback(Func<MidiFile> readMidiFile, string? filePath, string songName, bool loadLyrics)
     {
         if (!PlaybackControlAvailability.GetPlayerSnapshot().CanPerform)
         {
@@ -260,43 +225,42 @@ public class FilePlayback
             return false;
         }
 
-        var midiFileService = _database.MidiFileService;
-        MidiFile midiFile = await Task.Run(() => midiFileService.LoadMidiFile(filePath));
-
+        var midiFile = await Task.Run(readMidiFile);
         if (midiFile == null)
-        {
-            // delete file if can't be loaded(likely to be deleted locally)
-            //DalamudApi.PluginLog.Debug($"[LoadPlayback] removing {index}");
-            //DalamudApi.PluginLog.Debug($"[LoadPlayback] removing {PlaylistManager.FilePathList[index].path}");
-            //PlaylistManager.RemoveSync(index);
             return false;
-        }
 
-        var playback = await Task.Run(() => GetPlaybackInstance(midiFile, null));
-        Plugin.CurrentBardPlayback?.Dispose();
-        Plugin.CurrentBardPlayback = playback;
+        DalamudApi.PluginLog.Debug($"[LoadPlayback] -> {filePath} START");
+        var stopwatch = Stopwatch.StartNew();
+        var playback = await _session.LoadAsync(midiFile, filePath);
+        DalamudApi.PluginLog.Debug($"[LoadPlayback] -> {filePath} OK! in {stopwatch.Elapsed.TotalMilliseconds} ms");
+        OnPlaybackCreated(playback);
 
         Plugin.BardPlayDevice.ResetChannelStates();
+        // TODO: refactor sync track config flow should be executed here instead of inside WaitSwitchInstrumentForSong
 
         try
         {
-            await Plugin.InstrumentSwitcher.WaitSwitchInstrumentForSong(filename);
+            await Plugin.InstrumentSwitcher.WaitSwitchInstrumentForSong(songName);
         }
         catch (Exception e)
         {
             DalamudApi.PluginLog.Warning(e.ToString());
         }
+        finally
+        {
+            if (loadLyrics)
+                Plugin.LyricsPlayer.LoadLyrics(filePath);
+        }
 
         var duration = playback.GetDuration<MetricTimeSpan>();
         var snapshot = Plugin.RemotePlaybackLifecycle.OnPlaybackLoaded(
-            filename,
+            songName,
             duration == null ? 0 : duration.TotalMicroseconds / 1000);
         var playbackId = snapshot.PlaybackId
             ?? throw new InvalidOperationException("Loaded playback did not receive an automation handle.");
         playback.Finished += (_, _) => Playback_Finished(playbackId);
 
         return true;
-
     }
 
     /// <summary>
@@ -310,7 +274,7 @@ public class FilePlayback
         if (_ensembleSongFinished)
             return true;
 
-        var playback = Plugin.CurrentBardPlayback;
+        var playback = _session.Current;
         // The game ended the ensemble on its own; this only decides whether that was the
         // natural end (every note already heard) or an interruption.
         var audioLag = TimeSpan.FromSeconds(Math.Max(0, Plugin.Config.EnsembleIndicatorDelay));

@@ -34,13 +34,13 @@ public partial class MainWindow
         if (ensembleStartMode)
         {
             disabled = ensembleRunning || !DalamudApi.PartyList.IsPartyLeader()
-                       || !Plugin.CurrentBardPlayback.IsLoaded || Plugin.CurrentBardPlayback.IsRunning;
+                       || !_session.IsLoaded || _session.IsRunning;
             icon = FontAwesomeIcon.UserCheck;
         }
         else
         {
             disabled = ensembleRunning;
-            icon = Plugin.CurrentBardPlayback.IsRunning ? FontAwesomeIcon.Pause : FontAwesomeIcon.Play;
+            icon = _session.IsRunning ? FontAwesomeIcon.Pause : FontAwesomeIcon.Play;
         }
 
         using (ImRaii.Disabled(disabled))
@@ -53,7 +53,7 @@ public partial class MainWindow
                 }
                 else
                 {
-                    DalamudApi.PluginLog.Debug($"PlayPause pressed. was playing: {Plugin.CurrentBardPlayback.IsRunning}");
+                    DalamudApi.PluginLog.Debug($"PlayPause pressed. was playing: {_session.IsRunning}");
                     Plugin.PlaybackUserActions.PlayPause();
                 }
             }

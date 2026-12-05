@@ -7,6 +7,7 @@ using Dalamud.Hooking;
 using Dalamud.Interface.ImGuiNotification;
 using Dalamud.Plugin.Services;
 
+using MidiBard.Control.MidiControl;
 using MidiBard.Extensions.Dalamud.Party;
 using MidiBard.Structs;
 
@@ -48,9 +49,12 @@ internal partial class EnsembleManager : IDisposable, IFrameworkTickable
         return NetworkEnsembleHook.Original(a1, a2);
     }
 
-    internal EnsembleManager(Plugin plugin)
+    private readonly PlaybackSession _session;
+
+    internal EnsembleManager(Plugin plugin, PlaybackSession session)
     {
         Plugin = plugin;
+        _session = session;
         //UpdateMetronomeHook = new Hook<sub_140C87B40>(Offsets.UpdateMetronome, HandleUpdateMetronome);
         //UpdateMetronomeHook.Enable();
 
@@ -171,7 +175,7 @@ internal partial class EnsembleManager : IDisposable, IFrameworkTickable
 
     internal void BroadcastEquipInstruments()
     {
-        if (Plugin.CurrentBardPlayback?.MidiFileConfig is { } config)
+        if (_session.Current?.MidiFileConfig is { } config)
             Plugin.IpcProvider.UpdateMidiFileConfig(config);
 
         if (!Plugin.Config.playOnMultipleDevices)
@@ -226,7 +230,7 @@ internal partial class EnsembleManager : IDisposable, IFrameworkTickable
         EnsemblePrepare?.Invoke();
 
         // if playback is null, cancel ensemble mode.
-        if (!Plugin.CurrentBardPlayback.IsLoaded)
+        if (!_session.IsLoaded)
         {
             if (Plugin.Config.SyncClients)
             {
@@ -238,8 +242,8 @@ internal partial class EnsembleManager : IDisposable, IFrameworkTickable
         else
         {
             EnsembleTimer.Restart();
-            Plugin.CurrentBardPlayback.Stop();
-            Plugin.CurrentBardPlayback.MoveToStart();
+            _session.Current.Stop();
+            _session.Current.MoveToStart();
 
             try
             {

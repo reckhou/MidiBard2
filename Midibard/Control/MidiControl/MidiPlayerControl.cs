@@ -5,7 +5,6 @@ using System.Threading.Tasks;
 
 using Melanchall.DryWetMidi.Interaction;
 
-using MidiBard.Control.MidiControl.PlaybackInstance;
 using MidiBard.Control.SongFlow;
 
 namespace MidiBard.Control.MidiControl;
@@ -14,20 +13,20 @@ internal class MidiPlayerControl
 {
     private Plugin Plugin { get; }
     private readonly PlaylistShuffleSession _shuffleSession = new();
-    public int playDeltaTime = 0;
-    public MidiPlayerStatus _status = MidiPlayerStatus.Stopped;
     private CancellationTokenSource _postSongCts;
     private readonly TransitionWaits _waits;
+    private readonly PlaybackSession _session;
 
-    public MidiPlayerControl(Plugin plugin, TransitionWaits waits)
+    public MidiPlayerControl(Plugin plugin, TransitionWaits waits, PlaybackSession session)
     {
         Plugin = plugin;
         _waits = waits;
+        _session = session;
     }
 
     public void Play()
     {
-        if (!Plugin.CurrentBardPlayback.IsLoaded)
+        if (!_session.IsLoaded)
         {
             if (!Plugin.PlaylistManager.CurrentPlaylist?.Songs?.Any() ?? false)
             {
@@ -51,11 +50,7 @@ internal class MidiPlayerControl
         {
             try
             {
-                if (Plugin.CurrentBardPlayback.GetCurrentTime<MidiTimeSpan>() == Plugin.CurrentBardPlayback.GetDuration<MidiTimeSpan>())
-                {
-                    Plugin.CurrentBardPlayback.MoveToTime(new MidiTimeSpan(0));
-                }
-
+                _session.MoveToStartIfFinished();
                 DoPlay();
             }
             catch (Exception e)
@@ -67,7 +62,7 @@ internal class MidiPlayerControl
 
     public void DoPlay(bool isEnsemble = false)
     {
-        if (!Plugin.CurrentBardPlayback.IsLoaded) return;
+        if (!_session.IsLoaded) return;
 
         _postSongCts?.Cancel();
         _postSongCts?.Dispose();
@@ -77,7 +72,7 @@ internal class MidiPlayerControl
         var songIndex = Plugin.PlaylistManager.CurrentSongIndex;
 
         // Single send point for PostSong notifications across all play modes and ensemble paths.
-        // SendSongToChat guards against resume-after-pause via the _status != Paused check inside it.
+        // SendSongToChat guards against resume-after-pause via the session status != Paused check inside it.
         if (Plugin.Config.PostSong.Enabled)
         {
             float delayInSeconds = Plugin.Config.PostSong.DelayBeforeSend;
@@ -88,7 +83,7 @@ internal class MidiPlayerControl
                     try
                     {
                         await Task.Delay(TimeSpan.FromSeconds(delayInSeconds), token);
-                        if (!token.IsCancellationRequested && _status == MidiPlayerStatus.Playing && Plugin.CurrentBardPlayback.IsRunning)
+                        if (!token.IsCancellationRequested && _session.Status == PlaybackStatus.Playing && _session.IsRunning)
                         {
                             Plugin.PlaylistManager.SendSongToChat(songIndex);
                         }
@@ -102,9 +97,7 @@ internal class MidiPlayerControl
             }
         }
 
-        playDeltaTime = 0;
-        Plugin.CurrentBardPlayback.Start();
-        _status = MidiPlayerStatus.Playing;
+        _session.Start();
         Plugin.RemotePlaybackLifecycle.OnPlaybackStarted();
 
         if (isEnsemble)
@@ -118,8 +111,7 @@ internal class MidiPlayerControl
     public void Pause()
     {
         _postSongCts?.Cancel();
-        Plugin.CurrentBardPlayback.Stop();
-        _status = MidiPlayerStatus.Paused;
+        _session.Pause();
         Plugin.RemotePlaybackLifecycle.OnPlaybackPaused();
     }
 
@@ -131,10 +123,10 @@ internal class MidiPlayerControl
         }
         else
         {
-            if (Plugin.CurrentBardPlayback.IsRunning)
+            if (_session.IsRunning)
             {
                 Pause();
-                var TimeSpan = Plugin.CurrentBardPlayback.GetCurrentTime<MetricTimeSpan>();
+                var TimeSpan = _session.Current.GetCurrentTime<MetricTimeSpan>();
                 DalamudApi.PluginLog.Information($"Timespan: [{TimeSpan.Minutes}:{TimeSpan.Seconds}:{TimeSpan.Milliseconds}]");
             }
             else
@@ -150,11 +142,8 @@ internal class MidiPlayerControl
         Plugin.RemotePlaybackLifecycle.OnPlaybackStopped();
         // Set song as played if stoped
         Plugin.PlaylistManager.SetCurrentSongAsPlayed();
-        Plugin.CurrentBardPlayback.Dispose();
-        // TODO: reset state?
-        Plugin.CurrentBardPlayback = new BardPlayback(Plugin);
+        _session.Unload();
         Plugin.LyricsPlayer.Stop();
-        _status = MidiPlayerStatus.Stopped;
     }
 
     public void Next(bool startPlaying = false) => _ = NextAsync(startPlaying);
@@ -165,14 +154,14 @@ internal class MidiPlayerControl
         _postSongCts?.Cancel();
         Plugin.RemotePlaybackLifecycle.OnPlaybackStopped();
         Plugin.LyricsPlayer.Stop();
-        _status = MidiPlayerStatus.Stopped;
+        _session.MarkStopped();
         // Pending song requests play before the play-mode order; once they are done the
         // playlist resumes from where it was before the first request.
         var songIndex = Plugin.SongRequests.TryTakeNextRequestIndex()
             ?? GetSongIndex(
                 Plugin.SongRequests.NavigationBaseIndex(Plugin.PlaylistManager.CurrentSongIndex),
                 true);
-        return Plugin.PlaylistManager.LoadPlayback(songIndex, Plugin.CurrentBardPlayback.IsRunning || startPlaying);
+        return Plugin.PlaylistManager.LoadPlayback(songIndex, _session.IsRunning || startPlaying);
     }
 
     /// <summary>
@@ -194,7 +183,7 @@ internal class MidiPlayerControl
         _postSongCts?.Cancel();
         Plugin.RemotePlaybackLifecycle.OnPlaybackStopped();
         Plugin.LyricsPlayer.Stop();
-        _status = MidiPlayerStatus.Stopped;
+        _session.MarkStopped();
         await Plugin.PlaylistManager.LoadPlayback(songIndex, startPlaying);
     }
 
@@ -203,9 +192,9 @@ internal class MidiPlayerControl
         _postSongCts?.Cancel();
         Plugin.RemotePlaybackLifecycle.OnPlaybackStopped();
         Plugin.LyricsPlayer.Stop();
-        _status = MidiPlayerStatus.Stopped;
+        _session.MarkStopped();
         var songIndex = GetSongIndex(Plugin.PlaylistManager.CurrentSongIndex, false);
-        Plugin.PlaylistManager.LoadPlayback(songIndex, Plugin.CurrentBardPlayback.IsRunning);
+        Plugin.PlaylistManager.LoadPlayback(songIndex, _session.IsRunning);
 
     }
 
@@ -231,82 +220,13 @@ internal class MidiPlayerControl
         return NextSongResolver.StepIndex(playMode, songIndex, playlist?.Songs?.Count ?? 0, next);
     }
 
-    public void SetTime(ITimeSpan time)
-    {
-        var bardPlayback = Plugin.CurrentBardPlayback;
-        if (bardPlayback is null) return;
+    public void SetTime(ITimeSpan time) => _session.SeekTo(time);
 
-        try
-        {
-            if (bardPlayback.IsRunning)
-            {
-                bardPlayback.MoveToTime(time);
-            }
-            else
-            {
-                bardPlayback.MoveToTime(time);
-                bardPlayback.PlaybackStart = time;
-            }
-        }
-        catch (Exception e)
-        {
-            DalamudApi.PluginLog.Warning(e.ToString(), "error when try setting current playback time");
-        }
-    }
-
-    public void MoveTime(double timeInSeconds)
-    {
-        try
-        {
-            var metricTimeSpan = Plugin.CurrentBardPlayback.GetCurrentTime<MetricTimeSpan>();
-            var dura = Plugin.CurrentBardPlayback.GetDuration<MetricTimeSpan>();
-            var totalMicroseconds = metricTimeSpan.TotalMicroseconds + (long)(timeInSeconds * 1_000_000);
-            if (totalMicroseconds < 0) totalMicroseconds = 0;
-            if (totalMicroseconds > dura.TotalMicroseconds) totalMicroseconds = dura.TotalMicroseconds;
-            Plugin.CurrentBardPlayback.MoveToTime(new MetricTimeSpan(totalMicroseconds));
-        }
-        catch (Exception e)
-        {
-            DalamudApi.PluginLog.Warning(e.ToString(), "error when try moving current playback time");
-        }
-    }
-
-    public bool ChangeDeltaTime(int delta)
-    {
-        if (!Plugin.CurrentBardPlayback.IsLoaded || !Plugin.CurrentBardPlayback.IsRunning)
-        {
-            playDeltaTime = 0;
-            return false;
-        }
-
-        var currentTime = Plugin.CurrentBardPlayback.GetCurrentTime<MetricTimeSpan>();
-        long msTime = currentTime.TotalMicroseconds;
-        //DalamudApi.PluginLog.Debug("curTime:" + msTime);
-        if (msTime + delta * 1000 < 0)
-        {
-            return false;
-        }
-        msTime += delta * 1000;
-        MetricTimeSpan newTime = new MetricTimeSpan(msTime);
-        //DalamudApi.PluginLog.Debug("newTime:" + newTime.TotalMicroseconds);
-        Plugin.CurrentBardPlayback.MoveToTime(newTime);
-        playDeltaTime += delta;
-
-        return true;
-    }
+    public void MoveTime(double timeInSeconds) => _session.MoveBy(timeInSeconds);
 
     internal void StopLrc()
     {
         Plugin.LyricsPlayer.Stop();
-        _status = MidiPlayerStatus.Stopped;
-        playDeltaTime = 0;
-    }
-
-    public enum MidiPlayerStatus
-    {
-        Stopped,
-        Paused,
-        Playing
+        _session.MarkStopped();
     }
 }
-

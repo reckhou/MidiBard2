@@ -36,8 +36,8 @@ internal partial class IpcProvider
     private void HandleUpdateMidiFileConfig(IpcMessage message)
     {
         var midiFileConfig = message.StringData[0].JsonDeserialize<MidiFileConfig>();
-        Plugin.CurrentBardPlayback.MidiFileConfig = midiFileConfig;
-        Plugin.CurrentBardPlayback.SyncTrackStatusWithMidiFileConfig();
+        _session.Current.MidiFileConfig = midiFileConfig;
+        _session.Current.SyncTrackStatusWithMidiFileConfig();
     }
 
     public void UpdateInstrument(bool takeout)
@@ -65,10 +65,10 @@ internal partial class IpcProvider
     {
         // Wait up to 5 s for an async LoadPlayback to finish before giving up
         var deadline = DateTime.UtcNow.AddSeconds(5);
-        while (!Plugin.CurrentBardPlayback.IsLoaded && DateTime.UtcNow < deadline)
+        while (!_session.IsLoaded && DateTime.UtcNow < deadline)
             await Task.Delay(100);
 
-        if (!Plugin.CurrentBardPlayback.IsLoaded || Plugin.CurrentBardPlayback.MidiFileConfig == null)
+        if (!_session.IsLoaded || _session.Current.MidiFileConfig == null)
         {
             var characterName = DalamudApi.PlayerState.CharacterName;
             if (string.IsNullOrEmpty(characterName))
@@ -78,7 +78,7 @@ internal partial class IpcProvider
         }
 
         uint? instrument = null;
-        foreach (var track in Plugin.CurrentBardPlayback.MidiFileConfig.Tracks)
+        foreach (var track in _session.Current.MidiFileConfig.Tracks)
         {
             if (track.Enabled && MidiFileConfig.IsCidOnTrack(DalamudApi.PlayerState.ContentId, track, Plugin.Config.EnsembleMemberConfigs))
             {
@@ -102,8 +102,8 @@ internal partial class IpcProvider
     private void HandlePlaybackSpeed(IpcMessage message)
     {
         Plugin.Config.PlaySpeed = message.DataStruct<float>();
-        if (Plugin.CurrentBardPlayback.IsLoaded)
-            Plugin.CurrentBardPlayback.Speed = Plugin.Config.PlaySpeed;
+        if (_session.IsLoaded)
+            _session.Current.Speed = Plugin.Config.PlaySpeed;
     }
 
     public void GlobalTranspose(int transpose)
@@ -115,7 +115,7 @@ internal partial class IpcProvider
     [IpcHandle(IpcMessageType.GlobalTranspose)]
     private void HandleGlobalTranspose(IpcMessage message)
     {
-        Plugin.PlaybackSession.SetTransposeGlobal(message.DataStruct<int>());
+        _session.SetTransposeGlobal(message.DataStruct<int>());
     }
 
     public void SetPlaybackTime(TimeSpan time)
@@ -127,7 +127,7 @@ internal partial class IpcProvider
     [IpcHandle(IpcMessageType.MoveToTime)]
     private void HandleMoveToTime(IpcMessage message)
     {
-        if (!Plugin.CurrentBardPlayback.IsLoaded) return;
+        if (!_session.IsLoaded) return;
         Plugin.MidiPlayerControl.SetTime(new MetricTimeSpan(message.DataStruct<TimeSpan>()));
     }
 

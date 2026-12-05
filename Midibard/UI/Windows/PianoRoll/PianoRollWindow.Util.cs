@@ -17,7 +17,7 @@ public partial class PianoRollWindow
 {
     public void RefreshPlotData()
     {
-        var currentFilePath = Plugin.CurrentBardPlayback?.FilePath;
+        var currentFilePath = _session.Current?.FilePath;
         bool fileChanged = currentFilePath != State.LastLoadedFilePath;
         if (fileChanged)
         {
@@ -37,15 +37,15 @@ public partial class PianoRollWindow
 
         try
         {
-            if (Plugin.CurrentBardPlayback?.TrackInfos == null)
+            if (_session.Current?.TrackInfos == null)
             {
                 // DalamudApi.PluginLog.Debug("try RefreshPlotData but CurrentTracks is null");
                 return;
             }
 
-            var tmap = Plugin.CurrentBardPlayback.TempoMap;
+            var tmap = _session.Current.TempoMap;
 
-            State.Tracks = Plugin.CurrentBardPlayback.TrackChunks.Select((trackChunk, index) =>
+            State.Tracks = _session.Current.TrackChunks.Select((trackChunk, index) =>
                 {
                     var notes = trackChunk.GetNotes()
                         .Select(j => (j.TimeAs<MetricTimeSpan>(tmap).GetTotalSeconds(),
@@ -54,7 +54,7 @@ public partial class PianoRollWindow
 
                     return new TrackDisplayState
                     {
-                        TrackInfo = Plugin.CurrentBardPlayback.TrackInfos[index],
+                        TrackInfo = _session.Current.TrackInfos[index],
                         Notes = notes,
                     };
                 })
@@ -84,9 +84,9 @@ public partial class PianoRollWindow
 
     private double GetMaxScrollTime()
     {
-        if (Plugin.CurrentBardPlayback?.IsLoaded == true)
+        if (_session.IsLoaded == true)
         {
-            var duration = Plugin.CurrentBardPlayback.GetDuration<MetricTimeSpan>();
+            var duration = _session.Current.GetDuration<MetricTimeSpan>();
             return duration.GetTotalSeconds();
         }
 
@@ -143,7 +143,7 @@ public partial class PianoRollWindow
 
         try
         {
-            var cfgTracks = Plugin.CurrentBardPlayback?.MidiFileConfig?.Tracks;
+            var cfgTracks = _session.Current?.MidiFileConfig?.Tracks;
             if (cfgTracks != null && cfgTracks.Count > 0)
             {
                 // Start with all hidden; enable only tracks that have an active assignment.
@@ -194,7 +194,7 @@ public partial class PianoRollWindow
 
     private List<(double start, double end, int noteCount)> ComputeSimultaneousNoteRegions(int maxSimultaneousNotes, bool groupRegions = false)
     {
-        if (State.Tracks is not { Length: > 0 } || !Plugin.CurrentBardPlayback.IsLoaded)
+        if (State.Tracks is not { Length: > 0 } || !_session.IsLoaded)
             return new List<(double start, double end, int noteCount)>();
         return ComputeVoiceLimitRegions(State.Tracks, maxSimultaneousNotes, groupRegions);
     }

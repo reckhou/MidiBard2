@@ -122,8 +122,8 @@ public class Lyrics
     public string GetLrcExportString()
     {
         var sb = new StringBuilder();
-        // if (LrcLines.Any()) LrcMetadata["length"] = ToLrcTime(Plugin.CurrentBardPlayback.GetDuration<MetricTimeSpan>().GetTimeSpan() ?? LrcLines.Max(i => i.TimeStamp));
-        LrcMetadata["re"] = @"www.midibard.org";
+        // if (LrcLines.Any()) LrcMetadata["length"] = ToLrcTime(session.Current.GetDuration<MetricTimeSpan>().GetTimeSpan() ?? LrcLines.Max(i => i.TimeStamp));
+        LrcMetadata["re"] = @"midibard";
         LrcMetadata["ve"] = DalamudApi.PluginInterface.Manifest.AssemblyVersion.ToString();
 
         //write metadatas

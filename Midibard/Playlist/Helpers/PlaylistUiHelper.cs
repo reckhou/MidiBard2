@@ -160,7 +160,7 @@ internal class PlaylistUiHelper
         if (currentPlaylist == null || !currentPlaylist.IsValidSongIndex(songIndex))
             return;
 
-        if (_plugin.MidiPlayerControl._status != MidiPlayerControl.MidiPlayerStatus.Paused)
+        if (_plugin.PlaybackSession.Status != PlaybackStatus.Paused)
         {
             var songName = GetPostSongName(songIndex, currentPlaylist);
             if (songName == "")

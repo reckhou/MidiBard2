@@ -33,7 +33,7 @@ public partial class PlaylistWindow
 
 
             ImGui.SameLine();
-            using (ImRaii.Disabled(PlaylistSongs.Count == 0 || AgentPerformanceMetronome.IsEnsembleModeRunning || Plugin.CurrentBardPlayback.IsRunning))
+            using (ImRaii.Disabled(PlaylistSongs.Count == 0 || AgentPerformanceMetronome.IsEnsembleModeRunning || _session.IsRunning))
             {
                 if (ImUi.IconButtonStyled(FontAwesomeIcon.Upload, ImUiTone.Primary, "##LoadPlaylistToPlaybackBtn", Language.playlist_tooltip_load_to_playback, size: Style.Dimensions.ButtonLarge))
                 {
@@ -111,7 +111,7 @@ public partial class PlaylistWindow
     {
         if (!AgentPerformanceMetronome.IsEnsembleModeRunning)
         {
-            using var _ = ImRaii.Disabled(!Plugin.CurrentBardPlayback.IsLoaded || Plugin.CurrentBardPlayback.IsRunning);
+            using var _ = ImRaii.Disabled(!_session.IsLoaded || _session.IsRunning);
             if (ImUi.IconButton(FontAwesomeIcon.UserCheck, "##PlaylistEnsembleStart", Language.ensemble_action_ready_check, size: Style.Dimensions.ButtonLarge))
             {
                 if (Plugin.Config.UpdateInstrumentBeforeReadyCheck)

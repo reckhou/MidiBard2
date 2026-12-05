@@ -24,9 +24,12 @@ public class LyricsPlayer : IDisposable
 
     private static readonly Regex ParsePoster = new Regex(@"^(?<poster>.+?):(?<text>.+)$", RegexOptions.Compiled);
 
-    public LyricsPlayer(Plugin plugin)
+    private readonly PlaybackSession _session;
+
+    internal LyricsPlayer(Plugin plugin, PlaybackSession session)
     {
         Plugin = plugin;
+        _session = session;
         CurrentLyrics = new Lyrics();
         DalamudApi.Framework.Update += Tick;
     }
@@ -59,7 +62,7 @@ public class LyricsPlayer : IDisposable
         LRCDeltaTime = 100;
         CurrentLyrics.Sort();
 
-        if (Plugin.MidiPlayerControl._status != MidiPlayerControl.MidiPlayerStatus.Paused)
+        if (_session.Status != PlaybackStatus.Paused)
         {
             LrcIdx = -1;
         }
@@ -133,7 +136,7 @@ public class LyricsPlayer : IDisposable
 
     internal void ChangeLRCDeltaTime(int delta)
     {
-        if (!Plugin.CurrentBardPlayback.IsRunning)
+        if (!_session.IsRunning)
         {
             LRCDeltaTime = 100;
             return;
@@ -152,7 +155,7 @@ public class LyricsPlayer : IDisposable
     {
         try
         {
-            if (!Plugin.Config.playLyrics || Plugin.MidiPlayerControl._status != MidiPlayerControl.MidiPlayerStatus.Playing || !HasLyric())
+            if (!Plugin.Config.playLyrics || _session.Status != PlaybackStatus.Playing || !HasLyric())
             {
                 return;
             }
@@ -181,7 +184,7 @@ public class LyricsPlayer : IDisposable
 
             // TODO: when lrc multiple lines has same timestamp, all lines should be posted
             // post lyrics
-            int idx = FindLrcIdx(Plugin.CurrentBardPlayback.GetCurrentTimeSpan());
+            int idx = FindLrcIdx(_session.Current.GetCurrentTimeSpan());
             if (idx < 0 || idx == LrcIdx || LrcIdx >= CurrentLyrics.LrcLines.Count) return;
 
             bool isCharacterPostLyric = ProcessLine(CurrentLyrics.LrcLines[idx].Text, out string[] characterNames, out string lyric);

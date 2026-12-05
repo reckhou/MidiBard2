@@ -12,6 +12,7 @@ using Dalamud.Interface.ImGuiNotification;
 using Dalamud.Interface.Utility;
 
 using MidiBard.Control.MidiControl.PlaybackInstance;
+using MidiBard.Control.MidiControl;
 using MidiBard.Util.Lyrics;
 using MidiBard.Extensions.DryWetMidi;
 using MidiBard.Playlist;
@@ -37,10 +38,13 @@ public class LyricsEditorWindow : ThemedWindow
 
     private readonly DatabaseAccessor _database;
 
-    public LyricsEditorWindow(Plugin plugin, DatabaseAccessor database) : base($"{Plugin.Name} {Language.setting_chat_lyrics_header}###LyricsEditorWindow")
+    private readonly PlaybackSession _session;
+
+    internal LyricsEditorWindow(Plugin plugin, DatabaseAccessor database, PlaybackSession session) : base($"{Plugin.Name} {Language.setting_chat_lyrics_header}###LyricsEditorWindow")
     {
         _database = database;
         Plugin = plugin;
+        _session = session;
         EditingLyrics = GetEmptyLyrics;
 
         Size = ImGuiHelpers.ScaledVector2(400, 300);
@@ -110,7 +114,7 @@ public class LyricsEditorWindow : ThemedWindow
 
         if (ImGui.Button("New"))
         {
-            var newLrc = GetLrcFromPlayback(Plugin.CurrentBardPlayback);
+            var newLrc = GetLrcFromPlayback(_session.Current);
             LoadLrcToEditor(newLrc);
         }
 
@@ -164,9 +168,9 @@ public class LyricsEditorWindow : ThemedWindow
         //if (Checkbox("AutoSort", ref autosort)) EditingLyrics.Sort();
 
         ImGui.SameLine();
-        if (Plugin.CurrentBardPlayback.IsLoaded)
+        if (_session.IsLoaded)
         {
-            ImGui.Text($"Current line: {Plugin.LyricsPlayer.FindLrcIdx(Plugin.CurrentBardPlayback.GetCurrentTimeSpan())}");
+            ImGui.Text($"Current line: {Plugin.LyricsPlayer.FindLrcIdx(_session.Current.GetCurrentTimeSpan())}");
         }
         else
         {
@@ -263,8 +267,8 @@ public class LyricsEditorWindow : ThemedWindow
                 ImGui.TableSetupColumn("##delete", ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.NoSort);
                 ImGui.TableHeadersRow();
 
-                var findPlayingLine = Plugin.CurrentBardPlayback.IsLoaded
-                    ? Plugin.LyricsPlayer.FindLrcIdx(Plugin.CurrentBardPlayback.GetCurrentTimeSpan())
+                var findPlayingLine = _session.IsLoaded
+                    ? Plugin.LyricsPlayer.FindLrcIdx(_session.Current.GetCurrentTimeSpan())
                     : -1;
 
                 #region SortByTime
@@ -311,7 +315,7 @@ public class LyricsEditorWindow : ThemedWindow
                         {
                             try
                             {
-                                Plugin.CurrentBardPlayback.MoveToTime(new MetricTimeSpan(entryTimeStamp));
+                                _session.Current.MoveToTime(new MetricTimeSpan(entryTimeStamp));
                             }
                             catch (Exception e)
                             {
@@ -423,7 +427,7 @@ public class LyricsEditorWindow : ThemedWindow
             var rightClicked = !ImGui.GetIO().KeyShift && ImGui.IsItemClicked(ImGuiMouseButton.Right);
             if (rightClicked)
             {
-                var currentPlaybackTime = Plugin.CurrentBardPlayback.GetCurrentTimeSpan();
+                var currentPlaybackTime = _session.Current.GetCurrentTimeSpan();
                 var newLine = new LyricEntry { TimeStamp = currentPlaybackTime };
                 LrcLines.Insert(EditingLyrics.FindLrcIdx(currentPlaybackTime) + 1, newLine);
                 unsaved = true;
@@ -517,7 +521,7 @@ public class LyricsEditorWindow : ThemedWindow
     {
         Plugin.FileDialogService.FileDialogManager.SaveFileDialog(
         "Save", "All files (*.*)|*.*",
-        Plugin.CurrentBardPlayback?.DisplayName,
+        _session.Current?.DisplayName,
         ".lrc",
         (result, selectedPath) =>
         {

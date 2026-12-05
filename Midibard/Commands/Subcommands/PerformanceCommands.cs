@@ -17,7 +17,7 @@ internal static class PerformanceCommands
         r.Add("stopensemble", _ => plugin.IpcProvider.UpdateInstrument(false)).Describe("Stop the ensemble on every client");
         r.Add("updateinstrument", ctx =>
         {
-            if (plugin.CurrentBardPlayback?.MidiFileConfig is { } midiFileConfig)
+            if (plugin.PlaybackSession.Current?.MidiFileConfig is { } midiFileConfig)
                 plugin.IpcProvider.UpdateMidiFileConfig(midiFileConfig);
             else
                 ctx.Error("No song is loaded.");

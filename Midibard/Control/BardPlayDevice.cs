@@ -43,9 +43,12 @@ public class BardPlayDevice : IOutputDevice
     private readonly ConcurrentQueue<(MidiEvent, MidiPlaybackMetaData)>[] MidiEventsBuffer;
     const int BufferLength = 500;
 
-    public BardPlayDevice(Plugin plugin)
+    private readonly PlaybackSession _session;
+
+    internal BardPlayDevice(Plugin plugin, PlaybackSession session)
     {
         Plugin = plugin;
+        _session = session;
 
         _lastNoteOn = new LastNoteOnState(new MidiPlaybackMetaData(this, -1, -1, -1), 0);
 
@@ -199,10 +202,10 @@ public class BardPlayDevice : IOutputDevice
                 return PlayMidiEvent(midiEvent, 0, true);
 
             case MidiPlaybackMetaData midiPlaybackMeta:
-                // Capture once to avoid a teardown race: CurrentBardPlayback or its
+                // Capture once to avoid a teardown race: the session's playback or its
                 // TrackInfos can be nulled on the main thread while the playback engine
                 // still fires final events (e.g. InterruptNotesOnStop NoteOffs).
-                var bardPlayback = Plugin.CurrentBardPlayback;
+                var bardPlayback = _session.Current;
                 var trackInfos = bardPlayback?.TrackInfos;
                 if (trackInfos == null) return false;
                 if (trackInfos[midiPlaybackMeta.TrackIndex].IsPlaying(Plugin.Config.SoloedTrack, Plugin.Config.TrackStatus) != true)
@@ -223,7 +226,7 @@ public class BardPlayDevice : IOutputDevice
         if (IsDisposed) return false;
 
         // Snapshot to avoid teardown races between the playback thread and the main thread.
-        var currentPlayback = Plugin.CurrentBardPlayback;
+        var currentPlayback = _session.Current;
         var trackInfos = currentPlayback?.TrackInfos;
 
         switch (midiEvent)

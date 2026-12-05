@@ -40,8 +40,8 @@ internal partial class IpcProvider
     private void HandleUpdateDefaultPerformer(IpcMessage message)
     {
         Plugin.MidiFileConfigManager.defaultPerformer = message.StringData[0].JsonDeserialize<DefaultPerformer>();
-        if (Plugin.CurrentBardPlayback.IsLoaded)
-            Plugin.CurrentBardPlayback.MidiFileConfig = Plugin.CurrentBardPlayback.ReloadMidiFileConfig(Plugin.CurrentBardPlayback.MidiFileConfig);
+        if (_session.IsLoaded)
+            _session.Current.MidiFileConfig = _session.Current.ReloadMidiFileConfig(_session.Current.MidiFileConfig);
     }
 
     public void SetOption(string option, int value, bool includeSelf)

@@ -32,12 +32,12 @@ public partial class MainWindow
     {
         if (!Plugin.Config.ShowTrackSelection) return;
 
-        if (Plugin.CurrentBardPlayback?.TrackInfos?.Any() ?? false)
+        if (_session.Current?.TrackInfos?.Any() ?? false)
         {
             if (ImGui.BeginChild("TrackTrunkSelection",
                     new Vector2(
                         ImUi.GetWindowContentRegionWidth() - 1,
-                        Math.Min(Plugin.CurrentBardPlayback.TrackInfos.Length, (float)Plugin.Config.TrackSelectionMaxVisibleRows + 0.5f) * ImGui.GetFrameHeightWithSpacing() - ImGui.GetStyle().ItemSpacing.Y),
+                        Math.Min(_session.Current.TrackInfos.Length, (float)Plugin.Config.TrackSelectionMaxVisibleRows + 0.5f) * ImGui.GetFrameHeightWithSpacing() - ImGui.GetStyle().ItemSpacing.Y),
                     false, ImGuiWindowFlags.NoDecoration))
             {
                 DrawTrackSelectionList();
@@ -64,7 +64,7 @@ public partial class MainWindow
         bool soloing = Plugin.Config.SoloedTrack is not null;
         int? soloingTrack = Plugin.Config.SoloedTrack;
 
-        for (int i = 0; i < Plugin.CurrentBardPlayback.TrackInfos.Length; i++)
+        for (int i = 0; i < _session.Current.TrackInfos.Length; i++)
         {
             DrawTrackLine(i, soloing, soloingTrack);
         }
@@ -105,7 +105,7 @@ public partial class MainWindow
                 ImGui.SameLine();
                 ImGui.Dummy(Vector2.Zero);
                 ImGui.SameLine();
-                ImGui.Text((isSolo ? "[Solo]" : $"[{i + 1:00}]") + $" {Plugin.CurrentBardPlayback.TrackInfos[i]}");
+                ImGui.Text((isSolo ? "[Solo]" : $"[{i + 1:00}]") + $" {_session.Current.TrackInfos[i]}");
 
                 if (ImGui.IsItemClicked())
                 {
@@ -118,7 +118,7 @@ public partial class MainWindow
                     HandleSoloTrackClick(i, isSolo);
                 }
 
-                ImUi.ToolTip(Plugin.CurrentBardPlayback.TrackInfos[i].ToLongString() + "\n\n" + Language.window_track_selection);
+                ImUi.ToolTip(_session.Current.TrackInfos[i].ToLongString() + "\n\n" + Language.window_track_selection);
 
                 if (PerformanceState.PlayingGuitar && Plugin.Config.GuitarToneMode == GuitarToneMode.OverrideByTrack)
                 {
@@ -147,10 +147,10 @@ public partial class MainWindow
         if (!wasSolo)
             Chat.SendMessage("/echo [MidiBard] Track SOLO mode activated <se.9>");
 
-        if (Plugin.Config.bmpTrackNames && !Plugin.CurrentBardPlayback.IsRunning &&
+        if (Plugin.Config.bmpTrackNames && !_session.IsRunning &&
             Plugin.Config.SoloedTrack is int solo &&
             Plugin.Config.TrackStatus[solo].Enabled &&
-            Plugin.CurrentBardPlayback.TrackInfos[solo].InstrumentIdFromTrackName((ushort)Plugin.Config.DefaultInstrumentId, Plugin.Config.ForceDefaultInstrument) is uint inst)
+            _session.Current.TrackInfos[solo].InstrumentIdFromTrackName((ushort)Plugin.Config.DefaultInstrumentId, Plugin.Config.ForceDefaultInstrument) is uint inst)
         {
             Plugin.InstrumentSwitcher.SwitchToAsync(inst);
         }
@@ -183,9 +183,9 @@ public partial class MainWindow
 
     private void JudgeSwitchInstrument()
     {
-        if (Plugin.Config.bmpTrackNames && !Plugin.CurrentBardPlayback.IsRunning)
+        if (Plugin.Config.bmpTrackNames && !_session.IsRunning)
         {
-            var firstEnabledTrack = Plugin.CurrentBardPlayback.TrackInfos.FirstOrDefault(trackInfo => trackInfo.IsEnabled(Plugin.Config.TrackStatus));
+            var firstEnabledTrack = _session.Current.TrackInfos.FirstOrDefault(trackInfo => trackInfo.IsEnabled(Plugin.Config.TrackStatus));
             var firstInstrumentId = firstEnabledTrack?.InstrumentIdFromTrackName((ushort)Plugin.Config.DefaultInstrumentId, Plugin.Config.ForceDefaultInstrument);
             if (firstInstrumentId != null)
             {

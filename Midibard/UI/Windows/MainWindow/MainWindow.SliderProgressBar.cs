@@ -17,7 +17,7 @@ public partial class MainWindow
 {
     private void SliderProgressBar()
     {
-        var playback = Plugin.CurrentBardPlayback;
+        var playback = _session.Current;
 
         InstrumentPickerSolo();
         ImGui.SameLine();

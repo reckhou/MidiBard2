@@ -132,15 +132,15 @@ public sealed class PerformanceSettingsWidget : Widget
 
             ImGui.Text(Language.setting_perf_play_speed);
             if (ImGui.InputFloat("##PlaySpeed", ref cfg.PlaySpeed, 0.1f, 0.5f,
-                    _plugin.CurrentBardPlayback?.GetBpmLabel(), ImGuiInputTextFlags.AutoSelectAll))
+                    _plugin.PlaybackSession.Current?.GetBpmLabel(), ImGuiInputTextFlags.AutoSelectAll))
             {
                 cfg.PlaySpeed = cfg.PlaySpeed.Clamp(0.1f, 10f);
-                _plugin.CurrentBardPlayback.SetSpeed(cfg.PlaySpeed);
+                _plugin.PlaybackSession.Current.SetSpeed(cfg.PlaySpeed);
             }
             if (ImGui.IsItemHovered() && ImGui.IsItemClicked(ImGuiMouseButton.Right))
             {
                 cfg.PlaySpeed = 1;
-                _plugin.CurrentBardPlayback.SetSpeed(cfg.PlaySpeed);
+                _plugin.PlaybackSession.Current.SetSpeed(cfg.PlaySpeed);
             }
             ImUi.ToolTip(Language.setting_perf_play_speed_tooltip);
 

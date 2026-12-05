@@ -90,7 +90,7 @@ public partial class PianoRollWindow
 
     private void DrawVoiceLimitRegions(PianoRenderContext ctx)
     {
-        if (State.Tracks is not { Length: > 0 } || !Plugin.CurrentBardPlayback.IsLoaded)
+        if (State.Tracks is not { Length: > 0 } || !_session.IsLoaded)
             return;
 
         DrawVoiceLimitRegions(ctx, State.VoiceLimitRegions);

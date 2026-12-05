@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Threading.Tasks;
 
+using MidiBard.Control.MidiControl;
 using MidiBard.Control.SongFlow;
 using MidiBard.Extensions.Dalamud.Party;
 using MidiBard.RemoteControl;
@@ -24,9 +25,12 @@ internal sealed class PlaybackUserActions
     private readonly Plugin _plugin;
     private readonly TransitionWaits _waits;
 
-    public PlaybackUserActions(Plugin plugin, TransitionWaits waits)
+    private readonly PlaybackSession _session;
+
+    internal PlaybackUserActions(Plugin plugin, TransitionWaits waits, PlaybackSession session)
     {
         _plugin = plugin;
+        _session = session;
         _waits = waits;
     }
 
@@ -56,9 +60,9 @@ internal sealed class PlaybackUserActions
             while (DateTime.UtcNow < deadline)
             {
                 if (_plugin.PlaylistManager.CurrentSongIndex == songIndex &&
-                    _plugin.CurrentBardPlayback.IsLoaded &&
+                    _session.IsLoaded &&
                     string.Equals(
-                        Path.GetFileName(_plugin.CurrentBardPlayback.FilePath),
+                        Path.GetFileName(_session.Current.FilePath),
                         expectedFileName,
                         StringComparison.OrdinalIgnoreCase))
                 {

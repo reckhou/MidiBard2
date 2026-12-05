@@ -256,9 +256,9 @@ public class PianoRollState
     {
         try
         {
-            if (plugin.CurrentBardPlayback?.IsLoaded == true)
+            if (plugin.PlaybackSession.Current?.IsLoaded == true)
             {
-                var duration = plugin.CurrentBardPlayback.GetDuration<MetricTimeSpan>();
+                var duration = plugin.PlaybackSession.Current.GetDuration<MetricTimeSpan>();
                 return duration.GetTotalSeconds();
             }
         }

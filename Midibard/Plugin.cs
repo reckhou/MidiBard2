@@ -41,14 +41,8 @@ public sealed class Plugin : IAsyncDalamudPlugin
     internal EnsembleManager EnsembleManager { get; private set; }
     internal InputDeviceManager InputDeviceManager { get; private set; }
     internal PerformanceEvents PerformanceEvents { get; private set; }
-    /// <summary>Transition: the current playback lives in <see cref="PlaybackSession"/>; use it in new code.</summary>
+    /// <summary>Transition: inject <see cref="Control.MidiControl.PlaybackSession"/> instead where the class is built.</summary>
     internal PlaybackSession PlaybackSession => _playbackSession;
-
-    internal BardPlayback CurrentBardPlayback
-    {
-        get => _playbackSession?.Current;
-        set => _playbackSession.Current = value;
-    }
     internal InstrumentSwitcher InstrumentSwitcher { get; private set; }
     internal ChatWatcher ChatWatcher { get; private set; }
     internal FilePlayback FilePlayback { get; private set; }
@@ -156,7 +150,6 @@ public sealed class Plugin : IAsyncDalamudPlugin
         InputDeviceManager = Resolve<InputDeviceManager>();
         PerformanceEvents = Resolve<PerformanceEvents>();
         PlaylistManager = Resolve<PlaylistManager>();
-        CurrentBardPlayback = new BardPlayback(this);
         RemotePlaybackLifecycle = Resolve<RemotePlaybackLifecycle>();
         Resolve<RemoteControlStatusTicker>();
         SongRequests = Resolve<SongRequestService>();
@@ -189,10 +182,10 @@ public sealed class Plugin : IAsyncDalamudPlugin
     private void RegisterWindows()
     {
         Windows.Register(() => new SettingsWindow(this));
-        Windows.Register(() => new PianoRollWindow(this));
-        Windows.Register(() => new EnsembleWindow(this));
-        Windows.Register(() => new LyricsEditorWindow(this, _database));
-        Windows.Register(() => new PlaylistWindow(this, _database));
+        Windows.Register(() => new PianoRollWindow(this, _playbackSession));
+        Windows.Register(() => new EnsembleWindow(this, _playbackSession));
+        Windows.Register(() => new LyricsEditorWindow(this, _database, _playbackSession));
+        Windows.Register(() => new PlaylistWindow(this, _database, _playbackSession));
         Windows.Register(() => new SongsWindow(this, _database));
         Windows.Register(() => new TagsWindow(this, _database));
         Windows.Register(() => new PlaylistSongEditWindow(this, _database));
@@ -204,11 +197,11 @@ public sealed class Plugin : IAsyncDalamudPlugin
         Windows.Register(() => new BackupWindow(this, _database));
         Windows.Register(() => new BulkReplaceWindow(this, _database));
         Windows.Register(() => new DebugWindow(this, _database));
-        Windows.Register(() => new InstrumentCompensationWindow(this));
+        Windows.Register(() => new InstrumentCompensationWindow(this, _playbackSession));
         Windows.Register(() => new MidiEditorWindow(this, _database));
 
         // eager: the main window embeds the ensemble panel and is opened on startup
-        Windows.Register(() => new MainWindow(this, _database, Resolve<TransitionWaits>()), eager: true);
+        Windows.Register(() => new MainWindow(this, _database, Resolve<TransitionWaits>(), _playbackSession), eager: true);
     }
 
     private void DrawUi()
@@ -265,7 +258,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
         try
         {
             server = new RemoteControlServer(
-                new RemoteControlService(this),
+                new RemoteControlService(this, _playbackSession),
                 Config.RemoteControlPort,
                 Config.RemoteControlToken,
                 SongRequests,
@@ -377,8 +370,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
         {
             try
             {
-                CurrentBardPlayback?.Stop();
-                CurrentBardPlayback?.Dispose();
+                _playbackSession?.Shutdown();
             }
             catch (Exception e)
             {

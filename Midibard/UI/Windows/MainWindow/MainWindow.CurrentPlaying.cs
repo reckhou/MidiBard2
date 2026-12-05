@@ -15,11 +15,11 @@ public partial class MainWindow
 
     private void DrawCurrentPlaying()
     {
-        if (Plugin.CurrentBardPlayback.IsLoaded)
+        if (_session.IsLoaded)
         {
             using (ImRaii.PushColor(ImGuiCol.Text, Plugin.Config.themeColor * new Vector4(1, 1, 1, 1.3f)))
             {
-                ImGui.Text(Plugin.CurrentBardPlayback.DisplayName);
+                ImGui.Text(_session.Current.DisplayName);
             }
 
             if (ImGui.IsItemHovered())

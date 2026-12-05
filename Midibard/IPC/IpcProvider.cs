@@ -1,5 +1,7 @@
 using System;
 
+using MidiBard.Control.MidiControl;
+
 namespace MidiBard.Ipc;
 
 /// <summary>
@@ -13,9 +15,12 @@ internal partial class IpcProvider : IDisposable
     private Plugin Plugin { get; }
     private readonly DatabaseAccessor _database;
 
-    public IpcProvider(Plugin plugin, IIpcTransport transport, DatabaseAccessor database)
+    private readonly PlaybackSession _session;
+
+    internal IpcProvider(Plugin plugin, IIpcTransport transport, DatabaseAccessor database, PlaybackSession session)
     {
         Plugin = plugin;
+        _session = session;
         _database = database;
         _bus = new IpcBus<IpcMessage, IpcMessageType>(transport, DalamudApi.PluginLog);
         _bus.RegisterHandlers(this);

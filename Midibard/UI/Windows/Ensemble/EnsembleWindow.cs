@@ -9,6 +9,7 @@ using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 using Dalamud.Interface.Windowing;
 
+using MidiBard.Control.MidiControl;
 using MidiBard.Extensions.Dalamud.Party;
 using MidiBard.Managers;
 using MidiBard.Resources;
@@ -97,9 +98,12 @@ public class EnsembleWindow : ThemedWindow
             .ToArray();
     }
 
-    public EnsembleWindow(Plugin plugin) : base($"{Language.window_ensemble}###EnsembleWindow")
+    private readonly PlaybackSession _session;
+
+    internal EnsembleWindow(Plugin plugin, PlaybackSession session) : base($"{Language.window_ensemble}###EnsembleWindow")
     {
         Plugin = plugin;
+        _session = session;
 
         Size = ImGuiHelpers.ScaledVector2(400, 300);
         SizeCondition = ImGuiCond.FirstUseEver;
@@ -146,7 +150,7 @@ public class EnsembleWindow : ThemedWindow
     private void DrawEnsembleControlMenu()
     {
         var ensembleRunning = AgentPerformanceMetronome.IsEnsembleModeRunning;
-        var isEnsembleButtonsDisabled = !Plugin.CurrentBardPlayback.IsLoaded || ensembleRunning || Plugin.CurrentBardPlayback.IsRunning;
+        var isEnsembleButtonsDisabled = !_session.IsLoaded || ensembleRunning || _session.IsRunning;
         var hasConfigFile = Plugin.MidiFileConfigManager.TrackAssignSource == TrackAssignSource.JsonFile && !(Plugin.Config.playOnMultipleDevices && !Plugin.Config.usingFileSharingServices);
 
         if (!ensembleRunning)
@@ -230,14 +234,14 @@ public class EnsembleWindow : ThemedWindow
                 {
                     if (ImUi.IconButton(FontAwesomeIcon.FolderOpen, "##popOpenConfigFolder", Language.ensemble_action_open_midi_config_dir, size: Style.Dimensions.ButtonLarge))
                     {
-                        var fileInfo = Plugin.MidiFileConfigManager.GetMidiConfigFileInfo(Plugin.CurrentBardPlayback.FilePath);
+                        var fileInfo = Plugin.MidiFileConfigManager.GetMidiConfigFileInfo(_session.Current.FilePath);
                         WindowsApi.OpenFolder(fileInfo.Directory.FullName);
                         ImGui.CloseCurrentPopup();
                     }
 
                     if (ImUi.IconButton(FontAwesomeIcon.Edit, "##popOpenConfigFile", Language.ensemble_action_open_midi_config_file, size: Style.Dimensions.ButtonLarge))
                     {
-                        var fileInfo = Plugin.MidiFileConfigManager.GetMidiConfigFileInfo(Plugin.CurrentBardPlayback.FilePath);
+                        var fileInfo = Plugin.MidiFileConfigManager.GetMidiConfigFileInfo(_session.Current.FilePath);
                         WindowsApi.OpenFile(fileInfo.FullName);
                         ImGui.CloseCurrentPopup();
                     }
@@ -250,11 +254,11 @@ public class EnsembleWindow : ThemedWindow
 
                     if (ImUi.IconButton(FontAwesomeIcon.TrashAlt, "##popDeleteConfig", Language.ensemble_action_delete_config, size: Style.Dimensions.ButtonLarge))
                     {
-                        if (Plugin.CurrentBardPlayback.IsLoaded)
+                        if (_session.IsLoaded)
                         {
-                            Plugin.MidiFileConfigManager.GetMidiConfigFileInfo(Plugin.CurrentBardPlayback.FilePath).Delete();
-                            Plugin.CurrentBardPlayback.MidiFileConfig = Plugin.MidiFileConfigManager.GetMidiConfigFromTrack(Plugin.CurrentBardPlayback.TrackInfos);
-                            Plugin.CurrentBardPlayback.MidiFileConfig = Plugin.CurrentBardPlayback.ReloadMidiFileConfig(Plugin.CurrentBardPlayback.MidiFileConfig);
+                            Plugin.MidiFileConfigManager.GetMidiConfigFileInfo(_session.Current.FilePath).Delete();
+                            _session.Current.MidiFileConfig = Plugin.MidiFileConfigManager.GetMidiConfigFromTrack(_session.Current.TrackInfos);
+                            _session.Current.MidiFileConfig = _session.Current.ReloadMidiFileConfig(_session.Current.MidiFileConfig);
                             Plugin.IpcProvider.UpdateInstrument(false);
                         }
                         ImGui.CloseCurrentPopup();
@@ -368,7 +372,7 @@ public class EnsembleWindow : ThemedWindow
         {
             ImGui.Button($"You are NOT using file sharing services to sync settings.\nTrack assign is disabled.\nPlease choose the tracks on clients individually.", new Vector2(-1, 100));
         }
-        else if (!Plugin.CurrentBardPlayback.IsLoaded)
+        else if (!_session.IsLoaded)
         {
             ImGui.Button(Language.ensemble_label_select_song, new Vector2(-1, ImGui.GetFrameHeight()));
         }
@@ -377,7 +381,7 @@ public class EnsembleWindow : ThemedWindow
             try
             {
                 var changed = false;
-                var fileConfig = Plugin.CurrentBardPlayback.MidiFileConfig;
+                var fileConfig = _session.Current.MidiFileConfig;
 
                 EnsurePartyCacheValid();
                 var orderedPartyList = _orderedPartyList!;
@@ -483,7 +487,7 @@ public class EnsembleWindow : ThemedWindow
 
                 if (changed)
                 {
-                    Plugin.MidiFileConfigManager.Save(fileConfig, Plugin.CurrentBardPlayback.FilePath);
+                    Plugin.MidiFileConfigManager.Save(fileConfig, _session.Current.FilePath);
                     Plugin.IpcProvider.UpdateMidiFileConfig(fileConfig);
                 }
             }

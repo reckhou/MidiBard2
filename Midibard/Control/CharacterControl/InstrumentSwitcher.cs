@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 
 using Lumina.Excel.Sheets;
 
+using MidiBard.Control.MidiControl;
 using MidiBard.Extensions.Dalamud;
 using MidiBard.Util;
 
@@ -17,9 +18,12 @@ internal class InstrumentSwitcher
     public bool SwitchingInstrument { get; private set; }
     private readonly Regex midiTrackRegex = new Regex(@"^#(?<ins>.*?)(?<trans>[-|+][0-9]+)?#(?<name>.*)$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
-    public InstrumentSwitcher(Plugin plugin)
+    private readonly PlaybackSession _session;
+
+    internal InstrumentSwitcher(Plugin plugin, PlaybackSession session)
     {
         Plugin = plugin;
+        _session = session;
     }
 
     public void SwitchToContinue(uint instrumentId)
@@ -30,7 +34,7 @@ internal class InstrumentSwitcher
             {
                 // Capture once to avoid a teardown race: the property may return a different
                 // (already-disposed) instance between the IsLoaded check and the Stop/Start call.
-                var playback = Plugin.CurrentBardPlayback;
+                var playback = _session.Current;
                 try
                 {
                     if (playback?.IsLoaded == true)
@@ -47,7 +51,7 @@ internal class InstrumentSwitcher
                 await SwitchToAsync(instrumentId);
 
                 // Re-read after the async gap - a new playback may have been loaded.
-                playback = Plugin.CurrentBardPlayback;
+                playback = _session.Current;
                 try
                 {
                     if (playback?.IsRunning == true)
@@ -172,11 +176,11 @@ internal class InstrumentSwitcher
         // if (MidiBard.CurrentPlayback == null) return;
         if (Plugin.Config.bmpTrackNames)
         {
-            Plugin.CurrentBardPlayback.ApplyTransposeToTracks();
-            Plugin.CurrentBardPlayback.UpdateGuitarToneByConfig();
-            Plugin.CurrentBardPlayback.SyncTrackStatusWithMidiFileConfig();
+            _session.Current.ApplyTransposeToTracks();
+            _session.Current.UpdateGuitarToneByConfig();
+            _session.Current.SyncTrackStatusWithMidiFileConfig();
 
-            uint instrumentId = Plugin.CurrentBardPlayback.GetInstrumentId();
+            uint instrumentId = _session.Current.GetInstrumentId();
             await SwitchToAsync(instrumentId);
             return;
         }

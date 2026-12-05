@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 
 using Melanchall.DryWetMidi.Interaction;
 
+using MidiBard.Control.MidiControl;
 using MidiBard.Control;
 using MidiBard.Extensions.Dalamud.Party;
 using MidiBard.Playlist;
@@ -37,9 +38,12 @@ internal sealed class SongRequestService : ISongRequestPublicApi
 
     public SongRequestQueue Queue { get; } = new();
 
-    public SongRequestService(Plugin plugin)
+    private readonly PlaybackSession _session;
+
+    internal SongRequestService(Plugin plugin, PlaybackSession session)
     {
         _plugin = plugin;
+        _session = session;
     }
 
     private SongRequestOptions Options => _plugin.Config.SongRequests ??= new SongRequestOptions();
@@ -123,7 +127,7 @@ internal sealed class SongRequestService : ISongRequestPublicApi
             return "not on Bard";
         if (AgentPerformanceMetronome.IsEnsembleModeRunning)
             return "an ensemble is running";
-        if (_plugin.CurrentBardPlayback?.IsRunning == true)
+        if (_session.IsRunning == true)
             return "a song is playing";
         // The automatic flow (gap, ensemble tail, next song) will take the request itself.
         if (_plugin.FilePlayback.IsBetweenSongs)
@@ -573,7 +577,7 @@ internal sealed class SongRequestService : ISongRequestPublicApi
     {
         try
         {
-            var time = _plugin.CurrentBardPlayback?.GetCurrentTime<MetricTimeSpan>();
+            var time = _session.Current?.GetCurrentTime<MetricTimeSpan>();
             return time == null ? 0 : Math.Max(0, time.TotalMicroseconds / 1000);
         }
         catch

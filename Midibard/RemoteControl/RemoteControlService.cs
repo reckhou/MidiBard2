@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 
 using Melanchall.DryWetMidi.Interaction;
 
+using MidiBard.Control.MidiControl;
 using MidiBard.Control;
 using MidiBard.Extensions.Dalamud.Party;
 using MidiBard.Util;
@@ -26,9 +27,12 @@ internal sealed class RemoteControlService : IRemoteControlApi, IRemoteControlWe
     private readonly ConcurrentDictionary<int, Task<RemoteControlWebAsset?>>
         _instrumentIconCache = new();
 
-    public RemoteControlService(Plugin plugin)
+    private readonly PlaybackSession _session;
+
+    internal RemoteControlService(Plugin plugin, PlaybackSession session)
     {
         _plugin = plugin;
+        _session = session;
     }
 
     public Task<StatusResponse> GetStatusAsync()
@@ -464,7 +468,7 @@ internal sealed class RemoteControlService : IRemoteControlApi, IRemoteControlWe
     private EnsembleVisualizationResponse BuildEnsembleVisualization()
     {
         var snapshot = _plugin.RemotePlaybackLifecycle.GetSnapshot();
-        var playback = _plugin.CurrentBardPlayback;
+        var playback = _session.Current;
         var config = playback?.MidiFileConfig;
 
         if (snapshot.PlaybackId is not Guid playbackId ||
@@ -573,7 +577,7 @@ internal sealed class RemoteControlService : IRemoteControlApi, IRemoteControlWe
 
         if (snapshot.PlaybackId is Guid playbackId && snapshot.FileName != null)
         {
-            var currentTime = _plugin.CurrentBardPlayback.GetCurrentTime<MetricTimeSpan>();
+            var currentTime = _session.Current.GetCurrentTime<MetricTimeSpan>();
             var positionMs = currentTime == null ? 0 : currentTime.TotalMicroseconds / 1000;
             var loadedPlaylist = _plugin.PlaylistManager.CurrentPlaylist;
             var currentSong = _plugin.PlaylistManager.CurrentPlayingSong?.Song;

@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 
+using MidiBard.Control.MidiControl;
 using MidiBard.Control;
 using MidiBard.Playlist;
 using MidiBard.Playlist.Helpers;
@@ -77,10 +78,13 @@ internal class PlaylistManager
 
     private readonly DatabaseAccessor _database;
 
-    public PlaylistManager(Plugin plugin, DatabaseAccessor database)
+    private readonly PlaybackSession _session;
+
+    internal PlaylistManager(Plugin plugin, DatabaseAccessor database, PlaybackSession session)
     {
         _database = database;
         Plugin = plugin;
+        _session = session;
 
         // Initialize helpers (composition pattern)
         _currentSongController = new CurrentSongController();
@@ -317,7 +321,7 @@ internal class PlaylistManager
         if (!PlaybackControlAvailability.GetPlayerSnapshot().CanPerform)
             return PlaylistSongLoadResult.PerformanceUnavailable;
 
-        if (AgentPerformanceMetronome.IsEnsembleModeRunning || Plugin.CurrentBardPlayback.IsRunning)
+        if (AgentPerformanceMetronome.IsEnsembleModeRunning || _session.IsRunning)
             return PlaylistSongLoadResult.PlaybackBusy;
 
         var playlist = await GetPlaylistByIdAsync(playlistId);
@@ -571,9 +575,9 @@ internal class PlaylistManager
 
     public void SetCurrentSongAsPlayed()
     {
-        if (Plugin.CurrentBardPlayback.IsLoaded)
+        if (_session.IsLoaded)
         {
-            var progress = Plugin.CurrentBardPlayback.GetPlaybackProgress();
+            var progress = _session.Current.GetPlaybackProgress();
             var playedThresholdPercent = 0.85;
             if (progress >= playedThresholdPercent && _currentSongController.CurrentPlayingSong != null)
             {

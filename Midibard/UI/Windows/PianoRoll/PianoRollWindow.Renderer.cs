@@ -251,7 +251,7 @@ public partial class PianoRollWindow
 
     private void DrawBPM()
     {
-        var bpm = Plugin.CurrentBardPlayback?.GetBpm();
+        var bpm = _session.Current?.GetBpm();
         ImGui.Button($"BPM {bpm:F1}");
     }
 
@@ -365,7 +365,7 @@ public partial class PianoRollWindow
 
     private void DrawVoiceLimitList(float pianoRollWidth)
     {
-        if (State.Tracks is not { Length: > 0 } || !Plugin.CurrentBardPlayback.IsLoaded)
+        if (State.Tracks is not { Length: > 0 } || !_session.IsLoaded)
             return;
 
         var voiceLimitRegions = State.VoiceLimitRegions;

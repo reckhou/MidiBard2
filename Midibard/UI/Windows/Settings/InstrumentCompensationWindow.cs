@@ -5,6 +5,7 @@ using Dalamud.Interface.ImGuiNotification;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
+using MidiBard.Control.MidiControl;
 using MidiBard.Managers;
 using MidiBard.Util;
 
@@ -14,16 +15,19 @@ public class InstrumentCompensationWindow : ThemedWindow
 {
     private Plugin Plugin { get; }
 
-    public InstrumentCompensationWindow(Plugin plugin) : base($"{Plugin.Name} Instrument Delay Compensation###InstrumentCompensationWindow")
+    private readonly PlaybackSession _session;
+
+    internal InstrumentCompensationWindow(Plugin plugin, PlaybackSession session) : base($"{Plugin.Name} Instrument Delay Compensation###InstrumentCompensationWindow")
     {
         Plugin = plugin;
+        _session = session;
         Size = ImGuiHelpers.ScaledVector2(400, 500);
         SizeCondition = ImGuiCond.FirstUseEver;
     }
 
     public override void Draw()
     {
-        var filePath = Plugin.CurrentBardPlayback?.FilePath;
+        var filePath = _session.Current?.FilePath;
         var hasCurrentSong = !string.IsNullOrEmpty(filePath);
         var isPerSongActive = Plugin.EnsembleManager.PerSongCompensation != null;
         var defaults = EnsembleManager.GetCompensationAver();

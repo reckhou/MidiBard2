@@ -339,7 +339,7 @@ public partial class PlaylistWindow
             }
 
             ImGui.SameLine();
-            using (ImRaii.Disabled(AgentPerformanceMetronome.IsEnsembleModeRunning || Plugin.CurrentBardPlayback.IsRunning))
+            using (ImRaii.Disabled(AgentPerformanceMetronome.IsEnsembleModeRunning || _session.IsRunning))
             {
                 if (ImUi.IconButton(FontAwesomeIcon.Play, $"##LoadSongToPlaybackBtn_{song.Id}", Language.playlist_tooltip_load_playback))
                 {

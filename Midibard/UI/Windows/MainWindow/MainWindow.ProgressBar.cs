@@ -10,7 +10,7 @@ public partial class MainWindow
 
     private void ProgressBar()
     {
-        var playback = Plugin.CurrentBardPlayback;
+        var playback = _session.Current;
         var fill = _waits.SongGap.IsWaiting ? Style.Colors.White : Plugin.Config.themeColor;
 
         if (!playback.IsLoaded)

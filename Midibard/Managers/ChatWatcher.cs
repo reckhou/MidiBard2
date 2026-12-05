@@ -2,6 +2,7 @@ using System;
 
 using Dalamud.Game.Text;
 
+using MidiBard.Control.MidiControl;
 using MidiBard.Control.SongFlow;
 using MidiBard.Extensions.Dalamud.Party;
 
@@ -13,9 +14,12 @@ internal class ChatWatcher : IDisposable
     private readonly ChatCommandRouter _router;
     private readonly TransitionWaits _waits;
 
-    public ChatWatcher(Plugin plugin, TransitionWaits waits)
+    private readonly PlaybackSession _session;
+
+    internal ChatWatcher(Plugin plugin, TransitionWaits waits, PlaybackSession session)
     {
         Plugin = plugin;
+        _session = session;
         _waits = waits;
 
         // party chat only; commands are "<command> <args...>", split on whitespace
@@ -317,7 +321,7 @@ internal class ChatWatcher : IDisposable
 
         if (int.TryParse(args[0], out int transpose))
         {
-            Plugin.PlaybackSession.SetTransposeGlobal(transpose);
+            _session.SetTransposeGlobal(transpose);
         }
     }
 
@@ -387,13 +391,13 @@ internal class ChatWatcher : IDisposable
 
     private void HandleUpdateInstrument(string[] args)
     {
-        if (!Plugin.CurrentBardPlayback.IsLoaded)
+        if (!_session.IsLoaded)
         {
             return;
         }
 
-        Plugin.CurrentBardPlayback.SyncTrackStatusWithMidiFileConfig();
-        uint instrumentId = Plugin.CurrentBardPlayback.GetInstrumentId();
+        _session.Current.SyncTrackStatusWithMidiFileConfig();
+        uint instrumentId = _session.Current.GetInstrumentId();
 
         Plugin.InstrumentSwitcher.SwitchToContinue(instrumentId);
     }
