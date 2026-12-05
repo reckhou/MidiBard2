@@ -29,11 +29,14 @@ public partial class MainWindow : ThemedWindow
     private readonly PlaybackSession _session;
     private readonly EnsembleTiming _timing;
 
-    internal MainWindow(Plugin plugin, DatabaseAccessor database, TransitionWaits waits, PlaybackSession session, EnsembleTiming timing) : base($"{Plugin.Name} {Version}###MainWindow")
+    private readonly PlaylistNavigator _navigator;
+
+    internal MainWindow(Plugin plugin, DatabaseAccessor database, TransitionWaits waits, PlaybackSession session, EnsembleTiming timing, PlaylistNavigator navigator) : base($"{Plugin.Name} {Version}###MainWindow")
     {
         _database = database;
         _waits = waits;
         Plugin = plugin;
+        _navigator = navigator;
         _session = session;
         _timing = timing;
         _importHelper = new SongImportHelper(plugin, database);

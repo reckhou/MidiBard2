@@ -52,9 +52,12 @@ public partial class PianoRollWindow : ThemedWindow
 
     private readonly PlaybackSession _session;
 
-    internal PianoRollWindow(Plugin plugin, PlaybackSession session) : base($"Piano Roll###PianoRollWindow")
+    private readonly PlaylistNavigator _navigator;
+
+    internal PianoRollWindow(Plugin plugin, PlaybackSession session, PlaylistNavigator navigator) : base($"Piano Roll###PianoRollWindow")
     {
         Plugin = plugin;
+        _navigator = navigator;
         _session = session;
         Size = ImGuiHelpers.ScaledVector2(1000, 600);
         SizeCondition = ImGuiCond.FirstUseEver;
@@ -98,7 +101,7 @@ public partial class PianoRollWindow : ThemedWindow
         {
             State.TimelinePos = _session.Current.GetCurrentTime<MetricTimeSpan>().GetTotalSeconds();
 
-            State.SongName = Plugin.PlaylistManager.CurrentPlayingSong?.GetFileName() ?? string.Empty;
+            State.SongName = _navigator.CurrentPlayingSong?.GetFileName() ?? string.Empty;
             WindowName = $"{State.SongName}###PianoRollVisualizerWindow";
         }
 

@@ -19,9 +19,12 @@ internal partial class IpcProvider : IDisposable
     private readonly PlaybackSession _session;
     private readonly EnsembleTiming _timing;
 
-    internal IpcProvider(Plugin plugin, IIpcTransport transport, DatabaseAccessor database, PlaybackSession session, EnsembleTiming timing)
+    private readonly PlaylistNavigator _navigator;
+
+    internal IpcProvider(Plugin plugin, IIpcTransport transport, DatabaseAccessor database, PlaybackSession session, EnsembleTiming timing, PlaylistNavigator navigator)
     {
         Plugin = plugin;
+        _navigator = navigator;
         _session = session;
         _timing = timing;
         _database = database;

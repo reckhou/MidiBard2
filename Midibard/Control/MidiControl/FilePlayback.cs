@@ -53,6 +53,7 @@ public class FilePlayback
     private readonly EnsembleTiming _timing;
 
     private readonly EnsembleController _ensemble;
+    private readonly PlaylistNavigator _navigator;
 
     internal FilePlayback(
         Plugin plugin,
@@ -60,8 +61,10 @@ public class FilePlayback
         TransitionWaits waits,
         PlaybackSession session,
         EnsembleTiming timing,
-        EnsembleController ensemble)
+        EnsembleController ensemble,
+        PlaylistNavigator navigator)
     {
+        _navigator = navigator;
         _timing = timing;
         _ensemble = ensemble;
         _database = database;
@@ -84,7 +87,7 @@ public class FilePlayback
     {
         if (!Plugin.Config.EnableNowPlayingFileOutput) return;
 
-        var songName = Plugin.PlaylistManager.GetPostSongName(Plugin.PlaylistManager.CurrentSongIndex);
+        var songName = Plugin.PlaylistManager.GetPostSongName(_navigator.CurrentSongIndex);
         // var totalDuration = playback.GetDuration<MetricTimeSpan>();
         // var totalDurationFormated = $"{totalDuration.Hours}:{totalDuration.Minutes:00}:{totalDuration.Seconds:00}";
         if (!DalamudApi.PartyList.IsInParty() || DalamudApi.PartyList.IsPartyLeader())
@@ -140,7 +143,7 @@ public class FilePlayback
                 if (Plugin.Config.EnableEnsemblePlayMode && DalamudApi.PartyList.IsInParty())
                     return;
 
-                if (!Plugin.PlaylistManager.CurrentPlaylist?.Songs?.Any() ?? false)
+                if (!_navigator.CurrentPlaylist?.Songs?.Any() ?? false)
                     return;
 
                 Interlocked.Increment(ref _autoAdvanceCount);
@@ -193,13 +196,13 @@ public class FilePlayback
     {
         var requestIndex = Plugin.SongRequests.TryTakeNextRequestIndex();
         var navigationIndex = requestIndex is null
-            ? Plugin.SongRequests.NavigationBaseIndex(Plugin.PlaylistManager.CurrentSongIndex)
+            ? Plugin.SongRequests.NavigationBaseIndex(_navigator.CurrentSongIndex)
             : -1;
 
         return NextSongResolver.Resolve(
             (PlayMode)Plugin.Config.PlayMode,
             navigationIndex,
-            Plugin.PlaylistManager.CurrentPlaylist?.Songs?.Count ?? 0,
+            _navigator.CurrentPlaylist?.Songs?.Count ?? 0,
             requestIndex,
             Plugin.SongRequests.IsRequestsOnly);
     }
@@ -355,7 +358,7 @@ public class FilePlayback
         {
             try
             {
-                if (!Plugin.PlaylistManager.CurrentPlaylist?.Songs?.Any() ?? false) return;
+                if (!_navigator.CurrentPlaylist?.Songs?.Any() ?? false) return;
 
                 // Flow: song finished -> ensemble stopped + instruments unequipped (MonitorEnsembleState)
                 // -> wait SecondsBetweenTracks -> load next song (equips instruments) -> ready check.

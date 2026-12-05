@@ -22,7 +22,7 @@ internal static class PlaylistCommands
             return;
         }
 
-        if (!plugin.PlaylistManager.IsValidSongIndex(songNumber))
+        if (!plugin.PlaylistNavigator.IsValidSongIndex(songNumber))
         {
             ctx.Error($"There is no song #{songNumber} in the current playlist.");
             return;

@@ -17,9 +17,12 @@ internal class MidiPlayerControl
     private readonly TransitionWaits _waits;
     private readonly PlaybackSession _session;
 
-    public MidiPlayerControl(Plugin plugin, TransitionWaits waits, PlaybackSession session)
+    private readonly PlaylistNavigator _navigator;
+
+    internal MidiPlayerControl(Plugin plugin, TransitionWaits waits, PlaybackSession session, PlaylistNavigator navigator)
     {
         Plugin = plugin;
+        _navigator = navigator;
         _waits = waits;
         _session = session;
     }
@@ -28,13 +31,13 @@ internal class MidiPlayerControl
     {
         if (!_session.IsLoaded)
         {
-            if (!Plugin.PlaylistManager.CurrentPlaylist?.Songs?.Any() ?? false)
+            if (!_navigator.CurrentPlaylist?.Songs?.Any() ?? false)
             {
                 DalamudApi.PluginLog.Information("empty playlist");
                 return;
             }
 
-            if (Plugin.PlaylistManager.CurrentSongIndex < 0)
+            if (_navigator.CurrentSongIndex < 0)
             {
                 var firstIndex = (PlayMode)Plugin.Config.PlayMode == PlayMode.Random
                     ? GetSongIndex(-1, true)
@@ -69,7 +72,7 @@ internal class MidiPlayerControl
         _postSongCts = new CancellationTokenSource();
         var token = _postSongCts.Token;
 
-        var songIndex = Plugin.PlaylistManager.CurrentSongIndex;
+        var songIndex = _navigator.CurrentSongIndex;
 
         // Single send point for PostSong notifications across all play modes and ensemble paths.
         // SendSongToChat guards against resume-after-pause via the session status != Paused check inside it.
@@ -159,7 +162,7 @@ internal class MidiPlayerControl
         // playlist resumes from where it was before the first request.
         var songIndex = Plugin.SongRequests.TryTakeNextRequestIndex()
             ?? GetSongIndex(
-                Plugin.SongRequests.NavigationBaseIndex(Plugin.PlaylistManager.CurrentSongIndex),
+                Plugin.SongRequests.NavigationBaseIndex(_navigator.CurrentSongIndex),
                 true);
         return Plugin.PlaylistManager.LoadPlayback(songIndex, _session.IsRunning || startPlaying);
     }
@@ -193,7 +196,7 @@ internal class MidiPlayerControl
         Plugin.RemotePlaybackLifecycle.OnPlaybackStopped();
         Plugin.LyricsPlayer.Stop();
         _session.MarkStopped();
-        var songIndex = GetSongIndex(Plugin.PlaylistManager.CurrentSongIndex, false);
+        var songIndex = GetSongIndex(_navigator.CurrentSongIndex, false);
         Plugin.PlaylistManager.LoadPlayback(songIndex, _session.IsRunning);
 
     }
@@ -206,7 +209,7 @@ internal class MidiPlayerControl
     public int GetSongIndex(int songIndex, bool next)
     {
         var playMode = (PlayMode)Plugin.Config.PlayMode;
-        var playlist = Plugin.PlaylistManager.CurrentPlaylist;
+        var playlist = _navigator.CurrentPlaylist;
 
         if (playMode == PlayMode.Random)
         {

@@ -22,7 +22,7 @@ public partial class PlaylistWindow
     {
         if (_selectedPlaylist == null) return;
 
-        if (Plugin.PlaylistManager.CurrentPlaylist?.Id == _selectedPlaylist.Id)
+        if (_navigator.CurrentPlaylist?.Id == _selectedPlaylist.Id)
         {
             await Plugin.PlaylistManager.MoveSongByIdAsync(fromSongId, toSongId);
             // _selectedPlaylist.Songs already mutated (same object as CurrentPlaylist.Songs)
@@ -72,7 +72,7 @@ public partial class PlaylistWindow
             return;
 
         // Preferred path: current-playlist flow handles local update + DB persist + IPC.
-        if (Plugin.PlaylistManager.CurrentPlaylist?.Id == _selectedPlaylist.Id)
+        if (_navigator.CurrentPlaylist?.Id == _selectedPlaylist.Id)
         {
             // Keep the table responsive even if current playlist instance differs from selected instance.
             playlistSong.IsPlayed = isPlayed;
@@ -105,7 +105,7 @@ public partial class PlaylistWindow
         if (_selectedPlaylist == null)
             return;
 
-        if (Plugin.PlaylistManager.CurrentPlaylist?.Id == _selectedPlaylist.Id)
+        if (_navigator.CurrentPlaylist?.Id == _selectedPlaylist.Id)
         {
             foreach (var song in _selectedPlaylist.Songs)
                 song.IsPlayed = false;

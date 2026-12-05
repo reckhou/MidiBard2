@@ -495,7 +495,7 @@ public partial class PlaylistWindow
         using var popup = ImRaii.Popup("##PLSongContextMenu");
         if (!popup) return;
 
-        var isCurrentPlaylist = _selectedPlaylist?.Id == Plugin.PlaylistManager.CurrentPlaylist?.Id;
+        var isCurrentPlaylist = _selectedPlaylist?.Id == _navigator.CurrentPlaylist?.Id;
         var isPlayed = ps.IsPlayed;
 
         using (ImRaii.PushColor(ImGuiCol.Button, Style.Components.ButtonInfoNormal)

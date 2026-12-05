@@ -213,7 +213,7 @@ public partial class PlaylistWindow
             await LoadPlaylistSongsAsync(playlistId);
 
             // Broadcast to other clients when importing into the currently active playlist
-            if (Plugin.PlaylistManager.CurrentPlaylist?.Id == playlistId)
+            if (_navigator.CurrentPlaylist?.Id == playlistId)
                 Plugin.IpcProvider.LoadPlaylist(playlistId);
         };
 

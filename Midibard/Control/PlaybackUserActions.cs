@@ -29,9 +29,12 @@ internal sealed class PlaybackUserActions
     private readonly PlaybackSession _session;
     private readonly EnsembleController _ensemble;
 
-    internal PlaybackUserActions(Plugin plugin, TransitionWaits waits, PlaybackSession session, EnsembleController ensemble)
+    private readonly PlaylistNavigator _navigator;
+
+    internal PlaybackUserActions(Plugin plugin, TransitionWaits waits, PlaybackSession session, EnsembleController ensemble, PlaylistNavigator navigator)
     {
         _plugin = plugin;
+        _navigator = navigator;
         _session = session;
         _ensemble = ensemble;
         _waits = waits;
@@ -42,7 +45,7 @@ internal sealed class PlaybackUserActions
         if (AgentPerformanceMetronome.IsEnsembleModeRunning)
             return false;
 
-        var playlist = _plugin.PlaylistManager.CurrentPlaylist;
+        var playlist = _navigator.CurrentPlaylist;
         if (playlist == null || songIndex < 0 || songIndex >= playlist.Songs.Count)
             return false;
 
@@ -62,7 +65,7 @@ internal sealed class PlaybackUserActions
             var deadline = DateTime.UtcNow.AddMilliseconds(ChatLoadTimeoutMs);
             while (DateTime.UtcNow < deadline)
             {
-                if (_plugin.PlaylistManager.CurrentSongIndex == songIndex &&
+                if (_navigator.CurrentSongIndex == songIndex &&
                     _session.IsLoaded &&
                     string.Equals(
                         Path.GetFileName(_session.Current.FilePath),

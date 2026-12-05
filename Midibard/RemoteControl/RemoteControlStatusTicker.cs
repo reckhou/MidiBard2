@@ -14,16 +14,19 @@ internal sealed class RemoteControlStatusTicker : IFrameworkTickable
     private readonly Plugin _plugin;
     private readonly RemoteControlStatusMonitor _monitor;
 
-    public RemoteControlStatusTicker(Plugin plugin, RemoteControlStatusMonitor monitor)
+    private readonly PlaylistNavigator _navigator;
+
+    internal RemoteControlStatusTicker(Plugin plugin, RemoteControlStatusMonitor monitor, PlaylistNavigator navigator)
     {
         _plugin = plugin;
+        _navigator = navigator;
         _monitor = monitor;
     }
 
     public void Tick(IFramework framework)
     {
         var player = PlaybackControlAvailability.GetPlayerSnapshot();
-        var playlist = _plugin.PlaylistManager.CurrentPlaylist;
+        var playlist = _navigator.CurrentPlaylist;
         var config = _plugin.Config;
 
         _monitor.Observe(new RemoteControlStatusFingerprint(

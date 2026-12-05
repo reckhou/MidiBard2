@@ -187,7 +187,7 @@ public class PlaylistSongService : IPlaylistSongService
             await _playlistRepository.UpdateAsync(playlist);
 
             // Record the play on the Song (increments PlayCount and sets LastPlayedAt).
-            // the double-increment guard already lives in PlaylistManager._currentSongPlayedMarked
+            // the double-increment guard already lives in PlaylistNavigator.TryMarkCurrentSongPlayed
             var songId = playlist.Songs[songIndex].Song?.Id;
             if (incrementPlayCount && isPlayed && songId.HasValue)
                 await _songRepository.IncrementPlayCountAsync(songId.Value);

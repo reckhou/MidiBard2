@@ -29,9 +29,12 @@ internal sealed class RemoteControlService : IRemoteControlApi, IRemoteControlWe
 
     private readonly PlaybackSession _session;
 
-    internal RemoteControlService(Plugin plugin, PlaybackSession session)
+    private readonly PlaylistNavigator _navigator;
+
+    internal RemoteControlService(Plugin plugin, PlaybackSession session, PlaylistNavigator navigator)
     {
         _plugin = plugin;
+        _navigator = navigator;
         _session = session;
     }
 
@@ -44,7 +47,7 @@ internal sealed class RemoteControlService : IRemoteControlApi, IRemoteControlWe
     {
         return DalamudApi.Framework.Run(async () =>
         {
-            var current = _plugin.PlaylistManager.CurrentPlaylist;
+            var current = _navigator.CurrentPlaylist;
             var currentId = current?.IsTemp == false ? current.Id : (int?)null;
             var playlists = await _plugin.PlaylistManager.GetAllPlaylistsWithSongsAsync();
 
@@ -61,7 +64,7 @@ internal sealed class RemoteControlService : IRemoteControlApi, IRemoteControlWe
         {
             if (playlistId is null)
             {
-                var current = _plugin.PlaylistManager.CurrentPlaylist;
+                var current = _navigator.CurrentPlaylist;
                 if (current == null)
                     throw PlaylistNotFound("No current playlist is available.");
 
@@ -75,7 +78,7 @@ internal sealed class RemoteControlService : IRemoteControlApi, IRemoteControlWe
             if (playlist == null)
                 throw PlaylistNotFound($"Playlist {playlistId.Value} was not found.");
 
-            var currentPlaylist = _plugin.PlaylistManager.CurrentPlaylist;
+            var currentPlaylist = _navigator.CurrentPlaylist;
             var isCurrent = currentPlaylist?.IsTemp == false
                 && currentPlaylist.Id == playlist.Id;
             return ToPlaylistResponse(playlist, isCurrent);
@@ -97,7 +100,7 @@ internal sealed class RemoteControlService : IRemoteControlApi, IRemoteControlWe
                 _plugin.RemotePlaybackLifecycle.GetSnapshot());
             RequireCanLoad(availability);
 
-            var matches = FindExactFileNameMatches(_plugin.PlaylistManager.CurrentPlaylist, fileName);
+            var matches = FindExactFileNameMatches(_navigator.CurrentPlaylist, fileName);
             if (matches.Count == 0)
             {
                 throw new RemoteControlException(
@@ -579,8 +582,8 @@ internal sealed class RemoteControlService : IRemoteControlApi, IRemoteControlWe
         {
             var currentTime = _session.Current.GetCurrentTime<MetricTimeSpan>();
             var positionMs = currentTime == null ? 0 : currentTime.TotalMicroseconds / 1000;
-            var loadedPlaylist = _plugin.PlaylistManager.CurrentPlaylist;
-            var currentSong = _plugin.PlaylistManager.CurrentPlayingSong?.Song;
+            var loadedPlaylist = _navigator.CurrentPlaylist;
+            var currentSong = _navigator.CurrentPlayingSong?.Song;
             var currentSongId = currentSong?.Id;
             nowPlaying = new NowPlayingResponse(
                 playbackId,
@@ -597,7 +600,7 @@ internal sealed class RemoteControlService : IRemoteControlApi, IRemoteControlWe
             AgentPerformanceMetronome.IsEnsembleModeRunning &&
             AgentPerformanceMode.IsInPerformanceMode;
 
-        var currentPlaylist = _plugin.PlaylistManager.CurrentPlaylist;
+        var currentPlaylist = _navigator.CurrentPlaylist;
 
         return new StatusResponse(
             _plugin.RemotePlaybackLifecycle.Events.LatestSequence,
@@ -674,7 +677,7 @@ internal sealed class RemoteControlService : IRemoteControlApi, IRemoteControlWe
             && snapshot.PlaybackId.HasValue
             && snapshot.FileName != null
             && !AgentPerformanceMetronome.IsEnsembleModeRunning
-            && (_plugin.PlaylistManager.CurrentPlaylist?.Songs?.Count ?? 0) > 0;
+            && (_navigator.CurrentPlaylist?.Songs?.Count ?? 0) > 0;
     }
 
     private bool CanSeek(RemotePlaybackSnapshot snapshot)

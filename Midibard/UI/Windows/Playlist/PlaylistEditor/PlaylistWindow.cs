@@ -78,10 +78,13 @@ public partial class PlaylistWindow : ThemedWindow
     private readonly PlaybackSession _session;
     private readonly EnsembleController _ensemble;
 
-    internal PlaylistWindow(Plugin plugin, DatabaseAccessor database, PlaybackSession session, EnsembleController ensemble) : base($"{Plugin.Name} {Language.window_playlist_tab} Editor###PlaylistWindow")
+    private readonly PlaylistNavigator _navigator;
+
+    internal PlaylistWindow(Plugin plugin, DatabaseAccessor database, PlaybackSession session, EnsembleController ensemble, PlaylistNavigator navigator) : base($"{Plugin.Name} {Language.window_playlist_tab} Editor###PlaylistWindow")
     {
         _database = database;
         Plugin = plugin;
+        _navigator = navigator;
         _session = session;
         _ensemble = ensemble;
         _importHelper = new SongImportHelper(plugin, database);

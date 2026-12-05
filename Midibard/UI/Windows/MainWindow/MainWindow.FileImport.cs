@@ -75,7 +75,7 @@ public partial class MainWindow
 
     private void StartImportToCurrentPlaylist(IEnumerable<string> files)
     {
-        var currentPlaylist = Plugin.PlaylistManager.CurrentPlaylist;
+        var currentPlaylist = _navigator.CurrentPlaylist;
         if (currentPlaylist == null || !currentPlaylist.IsValid)
         {
             DalamudApi.PluginLog.Warning("[MainWindow] Cannot import - no valid current playlist");

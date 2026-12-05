@@ -36,7 +36,7 @@ public partial class MainWindow
 
     private void DrawStandalonePlaylistWindow()
     {
-        var playlist = Plugin.PlaylistManager.CurrentPlaylist;
+        var playlist = _navigator.CurrentPlaylist;
         var title = Language.window_playlist +
             (playlist?.IsTemp == true ? " [Quick Load]" : "") +
             $" ({playlist?.Songs?.Count ?? 0})" +
@@ -59,7 +59,7 @@ public partial class MainWindow
     {
         DrawPlaylistMenu();
 
-        if (Plugin.PlaylistManager.CurrentPlaylist?.Songs?.Any() ?? false)
+        if (_navigator.CurrentPlaylist?.Songs?.Any() ?? false)
         {
             DrawPlaylistTable();
         }
@@ -78,11 +78,11 @@ public partial class MainWindow
             (!string.IsNullOrEmpty(PlaylistSearchString) ||
             Plugin.Config.SearchFilterPlayedOption != FilterPlayedSongOptions.ShowAll);
 
-        var currentPlaylistId = Plugin.PlaylistManager.CurrentPlaylist?.Id ?? -1;
+        var currentPlaylistId = _navigator.CurrentPlaylist?.Id ?? -1;
         if (isFiltered && currentPlaylistId != _lastRefreshedPlaylistId)
             RefreshPlaylistSearchResult();
 
-        var itemCount = isFiltered ? searchedPlaylistIndexs.Count : Plugin.PlaylistManager.CurrentPlaylist?.Songs?.Count ?? 0;
+        var itemCount = isFiltered ? searchedPlaylistIndexs.Count : _navigator.CurrentPlaylist?.Songs?.Count ?? 0;
 
         var childSize = Plugin.Config.UseStandalonePlaylistWindow
             ? Vector2.Zero
@@ -116,7 +116,7 @@ public partial class MainWindow
 
                     int realIndex = isFiltered ? searchedPlaylistIndexs[i] : i;
 
-                    if (realIndex >= (Plugin.PlaylistManager.CurrentPlaylist?.Songs?.Count ?? 0)) continue;
+                    if (realIndex >= (_navigator.CurrentPlaylist?.Songs?.Count ?? 0)) continue;
 
                     DrawPlayListEntry(realIndex, lockMultipleDevicesOptions);
                 }
@@ -126,8 +126,8 @@ public partial class MainWindow
             {
                 _playlistScrollToCurrentSong = false;
                 int targetIndex = isFiltered
-                    ? searchedPlaylistIndexs.FindIndex(i1 => i1 == Plugin.PlaylistManager.CurrentSongIndex)
-                    : Plugin.PlaylistManager.CurrentSongIndex;
+                    ? searchedPlaylistIndexs.FindIndex(i1 => i1 == _navigator.CurrentSongIndex)
+                    : _navigator.CurrentSongIndex;
 
                 if (targetIndex >= 0 && targetIndex < itemCount)
                 {
@@ -143,10 +143,10 @@ public partial class MainWindow
 
     private void DrawPlayListEntry(int i, bool lockMultipleDevicesOptions)
     {
-        var isInvalidSongIndex = i < 0 || i >= (Plugin.PlaylistManager.CurrentPlaylist?.Songs?.Count ?? 0);
+        var isInvalidSongIndex = i < 0 || i >= (_navigator.CurrentPlaylist?.Songs?.Count ?? 0);
         if (isInvalidSongIndex) return;
 
-        var entry = Plugin.PlaylistManager.CurrentPlaylist?.Songs?[i];
+        var entry = _navigator.CurrentPlaylist?.Songs?[i];
 
         // Use stable identity for ImGui ID: PlaylistSong.Id for DB entries, file path for temp playlist
         if (entry?.Id > 0)
@@ -174,7 +174,7 @@ public partial class MainWindow
 
     private void DrawPlaylistItemSelectable(int songIndex, bool lockMultipleDevicesOptions)
     {
-        if (ImGui.Selectable($"{songIndex + 1:000}##playlistItem", Plugin.PlaylistManager.CurrentSongIndex == songIndex,
+        if (ImGui.Selectable($"{songIndex + 1:000}##playlistItem", _navigator.CurrentSongIndex == songIndex,
                 ImGuiSelectableFlags.SpanAllColumns | ImGuiSelectableFlags.AllowDoubleClick | ImGuiSelectableFlags.AllowItemOverlap))
         {
             if (ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left))
@@ -196,7 +196,7 @@ public partial class MainWindow
             {
                 ImGui.SetDragDropPayload("DND_PLAYLIST_ITEM", new ReadOnlySpan<byte>(&songIndex, sizeof(int)), ImGuiCond.None);
                 ImGui.PushStyleColor(ImGuiCol.Button, Style.Components.ButtonInfoActive);
-                ImGui.Button($"({songIndex + 1}) {Plugin.PlaylistManager.CurrentPlaylist?.Songs?[songIndex].GetFileName()}");
+                ImGui.Button($"({songIndex + 1}) {_navigator.CurrentPlaylist?.Songs?[songIndex].GetFileName()}");
                 ImGui.PopStyleColor();
             }
             ImGui.EndDragDropSource();
@@ -238,7 +238,7 @@ public partial class MainWindow
         {
             if (!popUp) return;
 
-            var song = Plugin.PlaylistManager.CurrentPlaylist?.Songs?[songIndex];
+            var song = _navigator.CurrentPlaylist?.Songs?[songIndex];
             var isFilePlayed = song.IsPlayed;
 
             using (ImRaii.PushColor(ImGuiCol.Button, Style.Components.ButtonInfoNormal)
@@ -246,7 +246,7 @@ public partial class MainWindow
             .Push(ImGuiCol.ButtonActive, Style.Components.ButtonInfoNormal))
             {
                 float fullWidth = ImGui.GetContentRegionAvail().X;
-                ImGui.Button($"({songIndex + 1}) {Plugin.PlaylistManager.CurrentPlaylist?.Songs?[songIndex].GetFileName()}", new Vector2(fullWidth, 0));
+                ImGui.Button($"({songIndex + 1}) {_navigator.CurrentPlaylist?.Songs?[songIndex].GetFileName()}", new Vector2(fullWidth, 0));
             }
 
             ImGui.Separator();
@@ -284,7 +284,7 @@ public partial class MainWindow
 
             if (ImGui.MenuItem(Language.playlist_menu_move_to_bottom))
             {
-                var lastIndex = (Plugin.PlaylistManager.CurrentPlaylist?.Songs?.Count ?? 1) - 1;
+                var lastIndex = (_navigator.CurrentPlaylist?.Songs?.Count ?? 1) - 1;
                 Plugin.PlaylistManager.MoveSongToIndexSync(songIndex, lastIndex);
             }
 
@@ -311,20 +311,20 @@ public partial class MainWindow
 
             if (ImGui.MenuItem("Edit MIDI"))
             {
-                var entry = Plugin.PlaylistManager.CurrentPlaylist?.Songs?[songIndex];
+                var entry = _navigator.CurrentPlaylist?.Songs?[songIndex];
                 Plugin.Windows.Get<MidiEditorWindow>().OpenFromFile(entry.GetFilePath());
             }
 
             if (ImGui.MenuItem("Edit Lyric"))
             {
-                var entry = Plugin.PlaylistManager.CurrentPlaylist?.Songs?[songIndex];
+                var entry = _navigator.CurrentPlaylist?.Songs?[songIndex];
                 Plugin.Windows.Get<LyricsEditorWindow>().LoadLrcToEditor(new Lyrics(entry.GetFilePath()));
                 Plugin.Windows.Open<LyricsEditorWindow>(focus: false);
             }
 
             if (ImGui.MenuItem(Language.common_action_open_in_explorer))
             {
-                var entry = Plugin.PlaylistManager.CurrentPlaylist?.Songs?[songIndex];
+                var entry = _navigator.CurrentPlaylist?.Songs?[songIndex];
                 WindowsApi.OpenFileLocation(entry.GetFilePath());
             }
 

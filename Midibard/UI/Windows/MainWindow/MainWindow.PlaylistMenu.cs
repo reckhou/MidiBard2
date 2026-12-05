@@ -124,7 +124,7 @@ public partial class MainWindow
             DrawPlaylistSearchBar();
 
             var isPlaylistFilteredWithoutMatches = searchedPlaylistIndexs.Count == 0
-                && (Plugin.PlaylistManager.CurrentPlaylist?.Songs?.Count ?? 0) > 0
+                && (_navigator.CurrentPlaylist?.Songs?.Count ?? 0) > 0
                 && Plugin.Config.enableSearching
                 && (!string.IsNullOrEmpty(PlaylistSearchString) || Plugin.Config.SearchFilterPlayedOption != FilterPlayedSongOptions.ShowAll);
 
@@ -151,7 +151,7 @@ public partial class MainWindow
             // (e.g. clients that connected after the playlist was created).
             if (Plugin.Config.TempPlaylistMode)
             {
-                var tempPlaylist = Plugin.PlaylistManager.CurrentPlaylist;
+                var tempPlaylist = _navigator.CurrentPlaylist;
                 if (tempPlaylist?.IsTemp == true)
                 {
                     var filePaths = tempPlaylist.Songs

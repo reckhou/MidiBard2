@@ -22,7 +22,7 @@ internal partial class IpcProvider
     [IpcHandle(IpcMessageType.LoadPlaybackIndex)]
     private void HandleLoadPlayback(IpcMessage message)
     {
-        Plugin.PlaylistManager.CurrentSongIndex = message.DataStruct<int>();
+        _navigator.SelectSong(message.DataStruct<int>());
         Plugin.PlaylistManager.LoadPlayback(null, false, false);
     }
 

@@ -40,9 +40,12 @@ internal sealed class SongRequestService : ISongRequestPublicApi
 
     private readonly PlaybackSession _session;
 
-    internal SongRequestService(Plugin plugin, PlaybackSession session)
+    private readonly PlaylistNavigator _navigator;
+
+    internal SongRequestService(Plugin plugin, PlaybackSession session, PlaylistNavigator navigator)
     {
         _plugin = plugin;
+        _navigator = navigator;
         _session = session;
     }
 
@@ -154,7 +157,7 @@ internal sealed class SongRequestService : ISongRequestPublicApi
         if (!Options.Enabled || Queue.Count == 0)
             return null;
 
-        var playlist = _plugin.PlaylistManager.CurrentPlaylist;
+        var playlist = _navigator.CurrentPlaylist;
         if (playlist == null)
             return null;
 
@@ -168,7 +171,7 @@ internal sealed class SongRequestService : ISongRequestPublicApi
     /// </summary>
     public int? TryTakeRequestIndex(long requestId)
     {
-        var playlist = _plugin.PlaylistManager.CurrentPlaylist;
+        var playlist = _navigator.CurrentPlaylist;
         if (playlist == null)
             return null;
 
@@ -184,7 +187,7 @@ internal sealed class SongRequestService : ISongRequestPublicApi
 
         lock (_navigationSync)
         {
-            var current = _plugin.PlaylistManager.CurrentPlayingSong;
+            var current = _navigator.CurrentPlayingSong;
             // Keep the anchor across consecutive requests; set it only when leaving
             // a regular playlist song.
             if (_requestSong == null || !ReferenceEquals(current, _requestSong))
@@ -207,8 +210,8 @@ internal sealed class SongRequestService : ISongRequestPublicApi
     {
         lock (_navigationSync)
         {
-            var playlist = _plugin.PlaylistManager.CurrentPlaylist;
-            var current = _plugin.PlaylistManager.CurrentPlayingSong;
+            var playlist = _navigator.CurrentPlaylist;
+            var current = _navigator.CurrentPlayingSong;
             if (playlist == null ||
                 _requestSong == null ||
                 !ReferenceEquals(current, _requestSong))
@@ -227,7 +230,7 @@ internal sealed class SongRequestService : ISongRequestPublicApi
     /// <summary>Records that the current song finished, for the song cooldown.</summary>
     public void OnCurrentSongFinished()
     {
-        var songId = _plugin.PlaylistManager.CurrentPlayingSong?.Song?.Id;
+        var songId = _navigator.CurrentPlayingSong?.Song?.Id;
         if (songId is > 0)
             Queue.MarkPlayed(songId.Value, DateTime.UtcNow);
     }
@@ -240,7 +243,7 @@ internal sealed class SongRequestService : ISongRequestPublicApi
         RequireEnabled();
         return DalamudApi.Framework.RunOnFrameworkThread(() =>
         {
-            var playlist = _plugin.PlaylistManager.CurrentPlaylist;
+            var playlist = _navigator.CurrentPlaylist;
             var songs = CatalogSongs(playlist)
                 .Select(song => new SongRequestCatalogSongResponse(
                     song.Id,
@@ -297,7 +300,7 @@ internal sealed class SongRequestService : ISongRequestPublicApi
 
         return DalamudApi.Framework.RunOnFrameworkThread(() =>
         {
-            var playlist = _plugin.PlaylistManager.CurrentPlaylist;
+            var playlist = _navigator.CurrentPlaylist;
             var song = CatalogSongs(playlist).FirstOrDefault(candidate => candidate.Id == request.SongId);
             if (song == null)
             {
@@ -409,7 +412,7 @@ internal sealed class SongRequestService : ISongRequestPublicApi
     private SongRequestPublicStateResponse BuildPublicState(string? requesterId)
     {
         var options = Options;
-        var playlist = _plugin.PlaylistManager.CurrentPlaylist;
+        var playlist = _navigator.CurrentPlaylist;
         DropUnavailable(playlist);
 
         var version = Queue.Version;
@@ -459,7 +462,7 @@ internal sealed class SongRequestService : ISongRequestPublicApi
 
     private SongRequestAdminStateResponse BuildAdminState()
     {
-        var playlist = _plugin.PlaylistManager.CurrentPlaylist;
+        var playlist = _navigator.CurrentPlaylist;
         DropUnavailable(playlist);
 
         var version = Queue.Version;
@@ -500,7 +503,7 @@ internal sealed class SongRequestService : ISongRequestPublicApi
         if (snapshot.PlaybackId == null || snapshot.FileName == null)
             return null;
 
-        var currentSong = _plugin.PlaylistManager.CurrentPlayingSong;
+        var currentSong = _navigator.CurrentPlayingSong;
         var song = currentSong?.Song;
         var position = CurrentPositionMs();
 
@@ -592,7 +595,7 @@ internal sealed class SongRequestService : ISongRequestPublicApi
         if (snapshot.PlaybackId == null || snapshot.State == RemotePlaybackState.Completed)
             return null;
 
-        var id = _plugin.PlaylistManager.CurrentPlayingSong?.Song?.Id;
+        var id = _navigator.CurrentPlayingSong?.Song?.Id;
         return id > 0 ? id : null;
     }
 

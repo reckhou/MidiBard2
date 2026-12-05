@@ -43,6 +43,7 @@ internal static class MidiBardServiceCollectionExtensions
         services.AddSingleton(sp => new BardPlaybackFactory(plugin, sp.GetRequiredService<EnsembleTiming>()));
         services.AddSingleton<PlaybackSession>();
         services.AddSingleton<TransitionWaits>();
+        services.AddSingleton<PlaylistNavigator>();
 
         // UI infrastructure
         services.AddSingleton<OnlineLibraryService>();
@@ -56,7 +57,8 @@ internal static class MidiBardServiceCollectionExtensions
             IpcTransportFactory.CreateForHost("MidiBard.IPC", sp.GetRequiredService<IPluginLog>()),
             sp.GetRequiredService<DatabaseAccessor>(),
             sp.GetRequiredService<PlaybackSession>(),
-            sp.GetRequiredService<EnsembleTiming>()));
+            sp.GetRequiredService<EnsembleTiming>(),
+            sp.GetRequiredService<PlaylistNavigator>()));
         services.AddSingleton<PartyWatcher>();
         services.AddSingleton(sp => new ChatWatcher(
             plugin, sp.GetRequiredService<TransitionWaits>(), sp.GetRequiredService<PlaybackSession>(), sp.GetRequiredService<EnsembleController>()));
@@ -64,29 +66,36 @@ internal static class MidiBardServiceCollectionExtensions
         services.AddSingleton<PerformanceEvents>();
 
         // Playlist, playback and ensemble
-        services.AddSingleton(sp => new PlaylistManager(plugin, sp.GetRequiredService<DatabaseAccessor>(), sp.GetRequiredService<PlaybackSession>()));
+        services.AddSingleton(sp => new PlaylistManager(
+            plugin, sp.GetRequiredService<DatabaseAccessor>(), sp.GetRequiredService<PlaybackSession>(), sp.GetRequiredService<PlaylistNavigator>()));
         services.AddSingleton<RemotePlaybackLifecycle>();
         services.AddSingleton(sp => new RemoteControlStatusMonitor(sp.GetRequiredService<RemotePlaybackLifecycle>().Events));
-        services.AddSingleton(sp => new RemoteControlStatusTicker(plugin, sp.GetRequiredService<RemoteControlStatusMonitor>()));
-        services.AddSingleton(sp => new SongRequestService(plugin, sp.GetRequiredService<PlaybackSession>()));
+        services.AddSingleton(sp => new RemoteControlStatusTicker(
+            plugin, sp.GetRequiredService<RemoteControlStatusMonitor>(), sp.GetRequiredService<PlaylistNavigator>()));
+        services.AddSingleton(sp => new SongRequestService(plugin, sp.GetRequiredService<PlaybackSession>(), sp.GetRequiredService<PlaylistNavigator>()));
         services.AddSingleton(sp => new InstrumentSwitcher(plugin, sp.GetRequiredService<PlaybackSession>()));
         services.AddSingleton(sp => new EnsembleManager(
             plugin, sp.GetRequiredService<PlaybackSession>(), sp.GetRequiredService<EnsembleTiming>(), sp.GetRequiredService<EnsembleController>()));
         services.AddSingleton<EnsembleController>();
         services.AddSingleton(sp => new BardPlayDevice(plugin, sp.GetRequiredService<PlaybackSession>(), sp.GetRequiredService<EnsembleTiming>()));
         services.AddSingleton(sp => new MidiPlayerControl(
-            plugin, sp.GetRequiredService<TransitionWaits>(), sp.GetRequiredService<PlaybackSession>()));
+            plugin, sp.GetRequiredService<TransitionWaits>(), sp.GetRequiredService<PlaybackSession>(), sp.GetRequiredService<PlaylistNavigator>()));
         services.AddSingleton(sp => new FilePlayback(
             plugin,
             sp.GetRequiredService<DatabaseAccessor>(),
             sp.GetRequiredService<TransitionWaits>(),
             sp.GetRequiredService<PlaybackSession>(),
             sp.GetRequiredService<EnsembleTiming>(),
-            sp.GetRequiredService<EnsembleController>()));
+            sp.GetRequiredService<EnsembleController>(),
+            sp.GetRequiredService<PlaylistNavigator>()));
         services.AddSingleton(sp => new LyricsPlayer(plugin, sp.GetRequiredService<PlaybackSession>()));
         services.AddSingleton<MidiFileConfigManager>();
         services.AddSingleton(sp => new PlaybackUserActions(
-            plugin, sp.GetRequiredService<TransitionWaits>(), sp.GetRequiredService<PlaybackSession>(), sp.GetRequiredService<EnsembleController>()));
+            plugin,
+            sp.GetRequiredService<TransitionWaits>(),
+            sp.GetRequiredService<PlaybackSession>(),
+            sp.GetRequiredService<EnsembleController>(),
+            sp.GetRequiredService<PlaylistNavigator>()));
         services.AddSingleton<PerformanceSampleProbe>();
         services.AddSingleton(_ => new ServerBarProvider(plugin));
 

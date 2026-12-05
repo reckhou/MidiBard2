@@ -93,7 +93,7 @@ public partial class MainWindow
     private void RefreshPlaylistSearchResult()
     {
         searchedPlaylistIndexs.Clear();
-        _lastRefreshedPlaylistId = Plugin.PlaylistManager.CurrentPlaylist?.Id ?? -1;
+        _lastRefreshedPlaylistId = _navigator.CurrentPlaylist?.Id ?? -1;
 
         try
         {
@@ -107,7 +107,7 @@ public partial class MainWindow
         }
 
         searchedPlaylistIndexs.AddRange(
-            (Plugin.PlaylistManager.CurrentPlaylist?.Songs ?? [])
+            (_navigator.CurrentPlaylist?.Songs ?? [])
             .Select((item, index) => new { Index = index, FileName = item.GetFileName(), IsFilePlayed = item.IsPlayed })
             .Where((item) =>
             {

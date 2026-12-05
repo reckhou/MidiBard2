@@ -35,12 +35,12 @@ public partial class MainWindow
         }
         else
         {
-            var totalDuration = Plugin.PlaylistManager.CurrentPlaylist?.Duration ?? TimeSpan.Zero;
+            var totalDuration = _navigator.CurrentPlaylist?.Duration ?? TimeSpan.Zero;
             var durationString = totalDuration == TimeSpan.Zero
                 ? ""
                 : $"{Language.common_label_duration}: {totalDuration.GetDurationString()}";
 
-            var totalSongs = Plugin.PlaylistManager.CurrentPlaylist?.Songs?.Count ?? 0;
+            var totalSongs = _navigator.CurrentPlaylist?.Songs?.Count ?? 0;
             var tracksText = string.Format(Language.main_status_tracks_in_playlist, totalSongs);
             ImGui.Text(tracksText);
 

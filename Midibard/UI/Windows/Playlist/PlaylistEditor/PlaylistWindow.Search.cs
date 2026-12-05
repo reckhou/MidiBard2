@@ -145,7 +145,7 @@ public partial class PlaylistWindow
         if (!_selectedPlaylist.IsTemp)
         {
             var playlist = _selectedPlaylist;
-            var isCurrentPlaylist = Plugin.PlaylistManager.CurrentPlaylist?.Id == playlist.Id;
+            var isCurrentPlaylist = _navigator.CurrentPlaylist?.Id == playlist.Id;
             _ = Task.Run(async () =>
             {
                 try
