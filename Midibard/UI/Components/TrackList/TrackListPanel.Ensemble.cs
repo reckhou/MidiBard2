@@ -66,37 +66,9 @@ internal sealed partial class TrackListPanel
         _lastShowConfigured = _config.ShowAllConfiguredMembersInTrackAssign;
         _lastConfigHash = configHash;
 
-        var partyCids = PartyWatcher.PartyMemberCIDs.ToList();
-        var partyList = DalamudApi.PartyList.Select(p => p.GetPartyMemberData()).ToList();
-
-        if (_config.ShowAllConfiguredMembersInTrackAssign)
-        {
-            var configMembers = _config.EnsembleMemberConfigs
-                .SelectMany(cfg =>
-                    new[] { (Cid: cfg.Cid, Name: cfg.Name) }
-                        .Concat(cfg.LinkedEnsembleMembers?.Select(l => (Cid: l.Cid, Name: l.Name)) ?? Enumerable.Empty<(ulong, string)>()))
-                .ToList();
-
-            foreach (var member in configMembers)
-            {
-                if (!partyCids.Contains(member.Cid))
-                {
-                    partyCids.Add(member.Cid);
-                    partyList.Add((member.Cid, member.Name, ""));
-                }
-            }
-        }
-
-        var cidToIndexMap = _config.EnsembleMemberConfigs
-            .SelectMany((cfg, i) =>
-                new[] { cfg.Cid }
-                    .Concat(cfg.LinkedEnsembleMembers?.Select(l => l.Cid) ?? Enumerable.Empty<ulong>())
-                    .Select(cid => new { cid, i }))
-            .ToDictionary(x => x.cid, x => x.i);
-
         _orderedPartyList = new[] { (Cid: 0UL, Name: "", World: "") }
-            .Concat(partyList.OrderBy(p =>
-                cidToIndexMap.TryGetValue(p.Cid, out var idx) ? idx : int.MaxValue))
+            .Concat(PerformerCandidates.Get(_config, _config.ShowAllConfiguredMembersInTrackAssign)
+                .Select(p => (p.Cid, p.Name, p.World)))
             .ToList();
 
         _partyNamesList = _orderedPartyList
@@ -148,7 +120,7 @@ internal sealed partial class TrackListPanel
             bool armed = _ensembleManager.HeartbeatSyncArmed;
             // FontAwesomeIcon.StopCircle
             var icon = armed ? FontAwesomeIcon.Wifi : FontAwesomeIcon.PlayCircle;
-            var label = armed ? "DisarmHeartbeatSync" : "Arm Heartbeat Sync";
+            var label = armed ? Language.heartbeat_disarm : Language.heartbeat_arm;
             using (ImRaii.PushColor(ImGuiCol.Button, Style.Components.ButtonSuccessNormal, armed)
            .Push(ImGuiCol.ButtonHovered, Style.Components.ButtonSuccessHovered, armed)
            .Push(ImGuiCol.ButtonActive, Style.Components.ButtonSuccessActive, armed))
@@ -169,7 +141,7 @@ internal sealed partial class TrackListPanel
         ImGui.SameLine();
         using (ImRaii.Disabled(isEnsembleButtonsDisabled || !hasConfigFile))
         {
-            if (ImUi.IconButton(FontAwesomeIcon.SlidersH, "##EnsembleJsonConfig", "JSON Config", size: Style.Dimensions.ButtonLarge))
+            if (ImUi.IconButton(FontAwesomeIcon.SlidersH, "##EnsembleJsonConfig", Language.tracklist_json_config, size: Style.Dimensions.ButtonLarge))
                 ImGui.OpenPopup("##popupEnsembleJsonConfig");
         }
 
@@ -194,7 +166,7 @@ internal sealed partial class TrackListPanel
                         ImGui.CloseCurrentPopup();
                     }
 
-                    if (ImUi.IconButton(FontAwesomeIcon.Cogs, "##popInstrumentCompensation", "Instrument Delay Compensation", size: Style.Dimensions.ButtonLarge))
+                    if (ImUi.IconButton(FontAwesomeIcon.Cogs, "##popInstrumentCompensation", Language.tracklist_instrument_compensation, size: Style.Dimensions.ButtonLarge))
                     {
                         _windows.Toggle<InstrumentCompensationWindow>();
                         ImGui.CloseCurrentPopup();
@@ -245,8 +217,8 @@ internal sealed partial class TrackListPanel
         }
 
         ImGui.SameLine();
-        var showAllText = _config.ShowAllConfiguredMembersInTrackAssign ? "Displays all ensemble members registered in the track selection list" : "Show Party Members";
-        var showAllIcon = _config.ShowAllConfiguredMembersInTrackAssign ? FontAwesomeIcon.Users : FontAwesomeIcon.UserFriends;
+        var showAllText = _config.ShowAllConfiguredMembersInTrackAssign ? Language.tracklist_showing_all_members : Language.tracklist_show_party_members;
+        var showAllIcon = _config.ShowAllConfiguredMembersInTrackAssign ? FontAwesomeIcon.UsersRays : FontAwesomeIcon.UsersViewfinder;
         if (ImUi.IconButton(showAllIcon, "##btnShowAllConfiguredMembers", showAllText, size: Style.Dimensions.ButtonLarge))
         {
             _config.ShowAllConfiguredMembersInTrackAssign ^= true;
@@ -267,11 +239,11 @@ internal sealed partial class TrackListPanel
         var assignSource = _midiFileConfigManager.TrackAssignSource;
         var (icon, label) = assignSource switch
         {
-            TrackAssignSource.JsonFile => (FontAwesomeIcon.FileCode, "Track Assign: JSON"),
-            TrackAssignSource.DefaultPerformer => (FontAwesomeIcon.UsersLine, "Track Assign: Default Performer\nClick to reset the default performer."),
-            TrackAssignSource.Rules => (FontAwesomeIcon.UserCog, "Track Assign: Rules"),
-            TrackAssignSource.TrackStatus => (FontAwesomeIcon.CheckSquare, "Track Assign: Track Status"),
-            _ => (FontAwesomeIcon.QuestionCircle, "Track Assign: none (no song loaded)"),
+            TrackAssignSource.JsonFile => (FontAwesomeIcon.FileCode, Language.tracklist_assign_json),
+            TrackAssignSource.DefaultPerformer => (FontAwesomeIcon.UsersLine, Language.tracklist_assign_default_performer),
+            TrackAssignSource.Rules => (FontAwesomeIcon.UserCog, Language.tracklist_assign_rules),
+            TrackAssignSource.TrackStatus => (FontAwesomeIcon.CheckSquare, Language.tracklist_assign_track_status),
+            _ => (FontAwesomeIcon.QuestionCircle, Language.tracklist_assign_none),
         };
 
         var canReset = assignSource == TrackAssignSource.DefaultPerformer && !isEnsembleButtonsDisabled;
@@ -289,7 +261,7 @@ internal sealed partial class TrackListPanel
 
         if (_config.playOnMultipleDevices && !_config.usingFileSharingServices)
         {
-            ImGui.Button($"You are NOT using file sharing services to sync settings.\nTrack assign is disabled.\nPlease choose the tracks on clients individually.", new Vector2(-1, 100));
+            ImGui.Button($"{Language.tracklist_no_file_sharing}##noFileSharing", new Vector2(-1, 100));
         }
         else if (!_session.IsLoaded)
         {

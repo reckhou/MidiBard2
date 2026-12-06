@@ -117,12 +117,7 @@ internal class SongPlayer
         _session.Start();
         _lifecycle.OnPlaybackStarted();
 
-        if (isEnsemble)
-        {
-            _lyrics.EnsembleStart();
-        }
-
-        _lyrics.Play();
+        _lyrics.Play(isEnsemble);
     }
 
     public void Pause()

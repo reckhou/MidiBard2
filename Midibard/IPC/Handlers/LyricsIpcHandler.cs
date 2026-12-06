@@ -16,8 +16,9 @@ internal sealed partial class LyricsIpcHandler : IIpcHandler
         var lrcPath = message.StringData[0];
         try
         {
-            _lyricsPlayer.LoadLyrics(lrcPath);
-            DalamudApi.ShowNotification("Lrc Reloaded " + lrcPath, NotificationType.Info, 5000);
+            // only the client playing that song takes it; the others keep their lyrics
+            if (_lyricsPlayer.ReloadLyrics(lrcPath))
+                DalamudApi.ShowNotification("Lrc Reloaded " + lrcPath, NotificationType.Info, 5000);
         }
         catch
         {

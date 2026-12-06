@@ -17,10 +17,44 @@ public class Lyrics
     public string LrcBy => LrcMetadata.GetValueOrDefault("by");
     public Dictionary<string, string> LrcMetadata { get; set; }
     public List<LyricEntry> LrcLines { get; set; }
-    private static readonly Regex ParseTimeLyric = new Regex(@"^\[(?<min>\d+?):(?<sec>\d{1,2})\.(?<ff>\d+?)\](?<text>.*)$", RegexOptions.Compiled);
-    private static readonly Regex ParseMetadata = new Regex(@"^\[(?<idTag>.+?):(?<tagContent>.*)\]\s*$", RegexOptions.Compiled);
-    public static string ToLrcTime(TimeSpan timeSpan) => $"{(int)timeSpan.TotalMinutes:00}:{timeSpan.Seconds:00}.{timeSpan:ff}";
-    public void Sort() => LrcLines.Sort((x, y) => x.TimeStamp.CompareTo(y.TimeStamp));
+
+    // one or more timestamps ([mm:ss], [mm:ss.ff] or [mm:ss:ff]) then the text
+    private static readonly Regex ParseTimeLyric = new(@"^(?<stamps>(?:\[\d+:\d{1,2}(?:[.:]\d+)?\])+)(?<text>.*)$", RegexOptions.Compiled);
+    private static readonly Regex ParseStamp = new(@"\[(?<min>\d+):(?<sec>\d{1,2})(?:[.:](?<ff>\d+))?\]", RegexOptions.Compiled);
+    private static readonly Regex ParseMetadata = new(@"^\[(?<idTag>.+?):(?<tagContent>.*)\]\s*$", RegexOptions.Compiled);
+    private static readonly Regex LrcTimeFormat = new(@"^\s*(?<min>\d+):(?<sec>\d{1,2})(?:[.:](?<ff>\d+))?\s*$", RegexOptions.Compiled);
+
+    public static string ToLrcTime(TimeSpan timeSpan)
+    {
+        if (timeSpan < TimeSpan.Zero) timeSpan = TimeSpan.Zero;
+        return $"{(int)timeSpan.TotalMinutes:00}:{timeSpan.Seconds:00}.{timeSpan:ff}";
+    }
+
+    /// <summary>Parses an LRC time: <c>mm:ss</c>, <c>mm:ss.ff</c> (any number of fraction digits) or <c>mm:ss:ff</c>.</summary>
+    public static bool TryParseLrcTime(string? input, out TimeSpan timeSpan)
+    {
+        timeSpan = TimeSpan.Zero;
+        if (input is null) return false;
+        var match = LrcTimeFormat.Match(input);
+        if (!match.Success) return false;
+        timeSpan = ToTimeSpan(match.Groups["min"].Value, match.Groups["sec"].Value, match.Groups["ff"].Value);
+        return true;
+    }
+
+    private static TimeSpan ToTimeSpan(string minutes, string seconds, string fraction)
+    {
+        var fractionSecond = fraction.Length == 0 ? 0 : double.Parse($"0.{fraction}", CultureInfo.InvariantCulture);
+        return TimeSpan.FromMinutes(int.Parse(minutes, CultureInfo.InvariantCulture))
+               + TimeSpan.FromSeconds(int.Parse(seconds, CultureInfo.InvariantCulture) + fractionSecond);
+    }
+
+    /// <summary>Sorts the lines by time. Stable: lines with the same time keep their order.</summary>
+    public void Sort()
+    {
+        var sorted = LrcLines.OrderBy(l => l.TimeStamp).ToList();
+        LrcLines.Clear();
+        LrcLines.AddRange(sorted);
+    }
 
     // empty lyrics
     public Lyrics()
@@ -44,6 +78,14 @@ public class Lyrics
         LrcLines = new List<LyricEntry>();
         ParseLyricsData(lines.ToArray());
     }
+
+    /// <summary>A deep copy: the editor edits a copy, not the lyrics being played.</summary>
+    public Lyrics Clone() => new()
+    {
+        FilePath = FilePath,
+        LrcMetadata = new Dictionary<string, string>(LrcMetadata),
+        LrcLines = LrcLines.Select(l => l.Clone()).ToList(),
+    };
 
     public void LoadLyrics(string midiFilePath)
     {
@@ -70,15 +112,13 @@ public class Lyrics
             var matchLyric = ParseTimeLyric.Match(line);
             if (matchLyric.Success)
             {
-                var minutes = matchLyric.Groups["min"].Value;
-                var seconds = matchLyric.Groups["sec"].Value;
-                var ff = matchLyric.Groups["ff"].Value;
                 var lyricText = matchLyric.Groups["text"].Value;
-
-                var fractionSecond = double.Parse($"0.{ff}", CultureInfo.InvariantCulture);
-                var time = TimeSpan.FromMinutes(int.Parse(minutes)) + TimeSpan.FromSeconds(int.Parse(seconds) + fractionSecond);
-
-                LrcLines.Add(new LyricEntry() { TimeStamp = time, Text = lyricText });
+                // [00:10.00][00:40.00]chorus: one line per timestamp
+                foreach (Match stamp in ParseStamp.Matches(matchLyric.Groups["stamps"].Value))
+                {
+                    var time = ToTimeSpan(stamp.Groups["min"].Value, stamp.Groups["sec"].Value, stamp.Groups["ff"].Value);
+                    LrcLines.Add(new LyricEntry { TimeStamp = time, Text = lyricText });
+                }
             }
             else
             {
@@ -91,11 +131,14 @@ public class Lyrics
                 }
             }
         }
+
+        Sort();
     }
 
+    /// <summary>The <c>[offset:]</c> tag in milliseconds. LRC standard: positive shows the lyrics earlier.</summary>
     public long GetOffset()
     {
-        return LrcMetadata.TryGetValue("offset", out var offsetString) && long.TryParse(offsetString, out var offset) ? offset : 0L;
+        return LrcMetadata.TryGetValue("offset", out var offsetString) && long.TryParse(offsetString?.Trim(), out var offset) ? offset : 0L;
     }
 
     public bool HasLyric()
@@ -103,6 +146,7 @@ public class Lyrics
         return LrcLines.Count > 0;
     }
 
+    /// <summary>The index of the last line at or before <paramref name="playbackTime"/> (the line on screen), -1 before the first.</summary>
     internal int FindLrcIdx(TimeSpan playbackTime)
     {
         var result = -1;
@@ -119,12 +163,32 @@ public class Lyrics
         return result;
     }
 
-    public string GetLrcExportString()
+    /// <summary>How many lines are due at <paramref name="time"/> (time at or before it). The lines must be sorted.</summary>
+    internal int CountLinesAt(TimeSpan time) => CountLinesAt(time, 0);
+
+    /// <summary>
+    /// <see cref="CountLinesAt(TimeSpan)"/> starting from <paramref name="hint"/>, the last count: while playing it
+    /// moves a line or two at most, so this does not walk the whole list every frame. Goes back after a seek.
+    /// </summary>
+    internal int CountLinesAt(TimeSpan time, int hint)
+    {
+        var count = Math.Clamp(hint, 0, LrcLines.Count);
+        while (count > 0 && LrcLines[count - 1].TimeStamp > time)
+            count--;
+        while (count < LrcLines.Count && LrcLines[count].TimeStamp <= time)
+            count++;
+        return count;
+    }
+
+    public string GetLrcExportString() => ToLrcString(DalamudApi.PluginInterface.Manifest.AssemblyVersion.ToString());
+
+    /// <summary>The .lrc text: the tags, then the lines.</summary>
+    /// <param name="version">Written to the <c>[ve:]</c> tag.</param>
+    public string ToLrcString(string version)
     {
         var sb = new StringBuilder();
-        // if (LrcLines.Any()) LrcMetadata["length"] = ToLrcTime(session.Current.GetDuration<MetricTimeSpan>().GetTimeSpan() ?? LrcLines.Max(i => i.TimeStamp));
         LrcMetadata["re"] = @"midibard";
-        LrcMetadata["ve"] = DalamudApi.PluginInterface.Manifest.AssemblyVersion.ToString();
+        LrcMetadata["ve"] = version;
 
         //write metadatas
         foreach (var metadata in LrcMetadata)
@@ -153,8 +217,8 @@ public class Lyrics
         sb.AppendLine("[00:08.40]BardA,BardB:Shared Lyric Line 2 (comma-separated names)");
         sb.AppendLine("[00:10.40]Bard Name:Lyric Line 3");
         sb.AppendLine("[00:15.40]Bard Name:Lyric Line 4");
-        sb.AppendLine("[00:15.40]Lyric Line 5");
-        sb.AppendLine("[00:15.40]Lyric Line 6");
+        sb.AppendLine("[00:15.40]Lyric Line 5 (no name: posted by the party leader)");
+        sb.AppendLine("[00:15.40]:Note: a line starting with ':' has no name, even with a colon in it");
         var fileContent = sb.ToString();
 
         var filePathInfo = new FileInfo(exportPath);
@@ -169,4 +233,3 @@ public class Lyrics
         }
     }
 }
-

@@ -65,7 +65,7 @@ internal partial class MainWindow
         {
             if (ImGui.BeginCombo(Language.setting_perf_midi_input, InputDeviceManager.CurrentInputDevice.DeviceName()))
             {
-                if (ImGui.Selectable("None##device", InputDeviceManager.CurrentInputDevice is null))
+                if (ImGui.Selectable($"{Language.common_label_none}##device", InputDeviceManager.CurrentInputDevice is null))
                 {
                     InputDeviceManager.SetDevice(null);
                 }
@@ -140,13 +140,7 @@ internal partial class MainWindow
         }
         ImUi.ToolTip(Language.setting_perf_song_delay_tooltip);
 
-        // the instrument for tracks whose name names none (right click: none)
-        if (InstrumentPicker.Draw("##defaultInstrumentPicker", ref Config.DefaultInstrumentId, new System.Numerics.Vector2(ImGui.GetFrameHeight())))
-            IpcProvider.SyncAllSettings();
-        ImGui.SameLine(0, ImGui.GetStyle().ItemInnerSpacing.X);
-        ImGui.AlignTextToFramePadding();
-        ImGui.TextUnformatted(Language.setting_perf_default_instrument);
-        ImUi.ToolTip(Language.setting_perf_default_instrument_tooltip);
+        DefaultInstrumentSelector.Draw(Config, IpcProvider);
 
         using (ImRaii.Group())
         {
@@ -177,18 +171,14 @@ internal partial class MainWindow
     private void LRCDeltaTime()
     {
         if (ImGui.Button("-50ms"))
-        {
-            LyricsPlayer.ChangeLRCDeltaTime(-50);
-        }
+            LyricsPlayer.SyncMs -= 50;
 
         ImGui.SameLine();
         if (ImGui.Button("+50ms"))
-        {
-            LyricsPlayer.ChangeLRCDeltaTime(50);
-        }
+            LyricsPlayer.SyncMs += 50;
 
         ImGui.SameLine();
-        ImGui.Text("LRC Sync: " + $"{LyricsPlayer.LRCDeltaTime} ms");
-        ImUi.ToolTip("Delay time(ms) add on top of lyrics.");
+        ImGui.Text(string.Format(Language.lyrics_sync_label, LyricsPlayer.SyncMs.ToString("+0;-0;0")));
+        ImUi.ToolTip(Language.lyrics_sync_tooltip);
     }
 }

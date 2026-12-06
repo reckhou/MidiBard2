@@ -1,33 +1,52 @@
 using System;
+using System.Diagnostics;
 using System.IO;
-using System.Linq;
 using System.Text;
-using System.Text.RegularExpressions;
 
 using Dalamud.Plugin.Services;
 
 using MidiBard.Control.MidiControl;
 using MidiBard.Extensions.Dalamud.Party;
+using MidiBard.Managers;
 
 namespace MidiBard.Util.Lyrics;
 
+/// <summary>
+/// Posts the lyrics of the playing song to the chat. Times: the lines are in song time; the "lyrics time"
+/// is the playback time minus the ensemble lag (in an ensemble the MIDI runs ahead of what is heard),
+/// plus the .lrc <c>[offset:]</c> and the sync setting (both make the lines come earlier).
+/// </summary>
 internal sealed class LyricsPlayer : IDisposable
 {
+    /// <summary>A jump in lyrics time this far off the expected advance is a seek: the lines in between are skipped.</summary>
+    private static readonly TimeSpan SeekThreshold = TimeSpan.FromSeconds(1);
+
     private readonly Configuration _config;
+    private readonly PlaybackSession _session;
 
-    public Lyrics CurrentLyrics { get; set; }
+    private Lyrics _currentLyrics = new();
+    /// <summary>The [offset:] of <see cref="CurrentLyrics"/>, parsed once when it is set.</summary>
+    private long _lrcOffsetMs;
 
-    /// <summary>Raised when <see cref="LoadLyrics"/> read the .lrc next to a song (the lyrics editor shows it).</summary>
+    public Lyrics CurrentLyrics
+    {
+        get => _currentLyrics;
+        private set
+        {
+            _currentLyrics = value ?? new Lyrics();
+            _lrcOffsetMs = _currentLyrics.GetOffset();
+        }
+    }
+
+    /// <summary>Raised when <see cref="LoadLyrics"/> read the .lrc of a new song (the lyrics editor shows it).</summary>
     public event Action<Lyrics>? LyricsLoadedFromFile;
 
-    public long Offset { get; set; }
-    public int LrcIdx = -1;
-    internal int LRCDeltaTime = 50;
-    private bool SongTitlePosted = false;
-
-    private static readonly Regex ParsePoster = new Regex(@"^(?<poster>.+?):(?<text>.+)$", RegexOptions.Compiled);
-
-    private readonly PlaybackSession _session;
+    /// <summary>The next line to post, in <see cref="CurrentLyrics"/> (sorted by time).</summary>
+    private int _nextLine;
+    private TimeSpan? _lastLyricsTime;
+    private readonly Stopwatch _sinceLastTick = new();
+    private TimeSpan _ensembleLag = TimeSpan.Zero;
+    private bool _songTitlePosted;
 
     public LyricsPlayer(Configuration config, PlaybackSession session)
     {
@@ -42,33 +61,34 @@ internal sealed class LyricsPlayer : IDisposable
         DalamudApi.Framework.Update -= Tick;
     }
 
+    /// <summary>Lyrics sync in ms (positive = earlier). Persisted.</summary>
+    public int SyncMs
+    {
+        get => _config.LyricsSyncMs;
+        set => _config.LyricsSyncMs = Math.Clamp(value, -5000, 5000);
+    }
+
     public void ResetState()
     {
         CurrentLyrics = new Lyrics();
-        Offset = 0;
-        SongTitlePosted = false;
-        LRCDeltaTime = 50;
-        LrcIdx = -1;
+        ResetPosition();
+        _ensembleLag = TimeSpan.Zero;
+        _songTitlePosted = false;
     }
 
-    public void Play()
+    private void ResetPosition()
     {
-        if (!HasLyric()) return;
+        _nextLine = 0;
+        _lastLyricsTime = null;
+        _sinceLastTick.Reset();
+    }
 
-        // if (!DalamudApi.PartyList.IsInParty())
-        // {
-        //     DalamudApi.ChatGui.Print(string.Format("[MidiBard 2] Not in a party, Lyrics will not be posted."));
-        //     return;
-        // }
-
-        // Assume usual delay between sending and other clients receiving the message would be ~100ms
-        LRCDeltaTime = 100;
-        CurrentLyrics.Sort();
-
-        if (_session.Status != PlaybackStatus.Paused)
-        {
-            LrcIdx = -1;
-        }
+    /// <summary>The song starts or resumes. In an ensemble the heard audio lags the MIDI by the ensemble indicator delay.</summary>
+    public void Play(bool isEnsemble)
+    {
+        _ensembleLag = isEnsemble ? TimeSpan.FromSeconds(Math.Max(0, _config.EnsembleIndicatorDelay)) : TimeSpan.Zero;
+        // a resume keeps the position: the lines already posted are not posted again.
+        // Only solo can pause; an ensemble plays from its start to its end.
     }
 
     public void Stop()
@@ -76,144 +96,157 @@ internal sealed class LyricsPlayer : IDisposable
         ResetState();
     }
 
-    public bool LyricsLoaded()
-    {
-        return HasLyric();
-        // return DalamudApi.PartyList.IsInParty() && HasLyric();
-    }
+    public bool LyricsLoaded() => HasLyric();
 
+    public bool HasLyric() => CurrentLyrics?.LrcLines.Count > 0;
+
+    /// <summary>Loads the .lrc next to a new song (none: no lyrics). Loaded even when lyrics are off, so turning them on mid-song works.</summary>
     public void LoadLyrics(string midiFilePath)
     {
-        if (!_config.playLyrics) return;
+        ResetState();
 
-        bool loadSuccessfull = true;
         var lrcFilePath = Path.ChangeExtension(midiFilePath, "lrc");
         if (!File.Exists(lrcFilePath)) return;
-
-        ResetState();
 
         try
         {
             CurrentLyrics = new Lyrics(lrcFilePath);
-            LyricsLoadedFromFile?.Invoke(CurrentLyrics);
         }
-        catch
+        catch (Exception e)
         {
+            DalamudApi.PluginLog.Warning(e, $"Could not load LRC: {lrcFilePath}");
             ResetState();
-            loadSuccessfull = false;
-        }
-
-        if (loadSuccessfull)
-        {
-            DalamudApi.PluginLog.Debug($"Load LRC: {lrcFilePath}");
-            Chat.Print($"Lyrics Loaded: {lrcFilePath}");
-        }
-    }
-
-    public bool HasLyric()
-    {
-        return CurrentLyrics?.LrcLines.Count > 0;
-    }
-
-    /// <summary>
-    /// process lrc line to get poster character name and lyric
-    /// </summary>
-    /// <param name="line">input lrc line without timestamp</param>
-    /// <param name="characterName">parsed character name if exist</param>
-    /// <param name="lyric">parsed lyric text ready to post</param>
-    /// <returns>Input line has a character name</returns>
-    private bool ProcessLine(string line, out string[] characterNames, out string lyric)
-    {
-        var match = ParsePoster.Match(line);
-        if (match.Success)
-        {
-            characterNames = match.Groups["poster"].Value.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-            lyric = match.Groups["text"].Value;
-            return true;
-        }
-
-        characterNames = Array.Empty<string>();
-        lyric = line;
-        return false;
-    }
-
-    internal void ChangeLRCDeltaTime(int delta)
-    {
-        if (!_session.IsRunning)
-        {
-            LRCDeltaTime = 100;
             return;
         }
 
-        LRCDeltaTime += delta;
+        DalamudApi.PluginLog.Debug($"Load LRC: {lrcFilePath}");
+        if (_config.playLyrics && HasLyric())
+            Chat.Print($"Lyrics Loaded: {lrcFilePath}");
+        LyricsLoadedFromFile?.Invoke(CurrentLyrics);
     }
 
-    public void EnsembleStart()
+    /// <summary>
+    /// Reads the .lrc again after it was saved (from this client or another one). Only when it belongs to the
+    /// loaded song; the position, the title already posted and the ensemble lag are kept, so nothing is posted twice.
+    /// </summary>
+    /// <returns>False when the file is not the loaded song's.</returns>
+    public bool ReloadLyrics(string lrcFilePath)
     {
-        // a hack way to get ensemble delay, see MidiFilePlot.cs:90
-        Offset += (long)(4.045 * 1000);
+        if (!IsLyricsOfLoadedSong(lrcFilePath)) return false;
+
+        var lyrics = File.Exists(lrcFilePath) ? new Lyrics(lrcFilePath) : new Lyrics();
+        lyrics.FilePath ??= lrcFilePath;
+        CurrentLyrics = lyrics;
+
+        // continue from the current time without posting what is already behind
+        var time = GetLyricsTime(_lrcOffsetMs);
+        _nextLine = time is { } t ? lyrics.CountLinesAt(t) : 0;
+        _lastLyricsTime = time;
+        _sinceLastTick.Restart();
+        return true;
     }
+
+    /// <summary>True when <paramref name="lrcFilePath"/> is the .lrc of the loaded song.</summary>
+    public bool IsLyricsOfLoadedSong(string? lrcFilePath)
+    {
+        if (string.IsNullOrEmpty(lrcFilePath)) return false;
+        var songPath = _session.IsLoaded ? _session.Current?.FilePath : null;
+        return SamePath(lrcFilePath, CurrentLyrics?.FilePath)
+            || (songPath != null && SamePath(lrcFilePath, Path.ChangeExtension(songPath, "lrc")));
+    }
+
+    private static bool SamePath(string? a, string? b)
+    {
+        if (string.IsNullOrEmpty(a) || string.IsNullOrEmpty(b)) return false;
+        try
+        {
+            return string.Equals(Path.GetFullPath(a), Path.GetFullPath(b), StringComparison.OrdinalIgnoreCase);
+        }
+        catch
+        {
+            return string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    /// <summary>Playback time as the lyrics see it (see the class summary); null when no song is loaded.</summary>
+    /// <param name="lrcOffsetMs">The lyrics' <c>[offset:]</c>.</param>
+    public TimeSpan? GetLyricsTime(long lrcOffsetMs)
+    {
+        if (!_session.IsLoaded) return null;
+        var playback = _session.Current;
+        return playback.GetCurrentTimeSpan() - ScaledEnsembleLag(playback.Speed)
+               + TimeSpan.FromMilliseconds(lrcOffsetMs + SyncMs);
+    }
+
+    /// <summary>The playback time where a line at <paramref name="lyricsTime"/> is posted; the inverse of <see cref="GetLyricsTime"/>.</summary>
+    public TimeSpan ToPlaybackTime(TimeSpan lyricsTime, long lrcOffsetMs)
+    {
+        var speed = _session.IsLoaded ? _session.Current.Speed : 1;
+        var time = lyricsTime + ScaledEnsembleLag(speed) - TimeSpan.FromMilliseconds(lrcOffsetMs + SyncMs);
+        return time < TimeSpan.Zero ? TimeSpan.Zero : time;
+    }
+
+    /// <summary>The index of the line on screen now in <paramref name="lyrics"/>, -1 before the first or without a song.</summary>
+    public int FindLrcIdx(Lyrics lyrics)
+    {
+        if (lyrics is null || lyrics.LrcLines.Count == 0) return -1;
+        return GetLyricsTime(lyrics.GetOffset()) is { } time && time >= TimeSpan.Zero ? lyrics.FindLrcIdx(time) : -1;
+    }
+
+    // the lag is wall-clock time; playback time runs at the play speed
+    private TimeSpan ScaledEnsembleLag(double speed) => _ensembleLag * Math.Max(speed, 0.01);
 
     public void Tick(IFramework framework)
     {
         try
         {
-            if (!_config.playLyrics || _session.Status != PlaybackStatus.Playing || !HasLyric())
+            if (_session.Status != PlaybackStatus.Playing || !HasLyric())
             {
+                _sinceLastTick.Reset();
                 return;
             }
 
-            var chatComand = _config.LyricsChatTarget.ToChatCommand();
+            var lyrics = CurrentLyrics;
+            if (GetLyricsTime(_lrcOffsetMs) is not { } time) return;
+
+            var dueLines = lyrics.CountLinesAt(time, _nextLine);
+            var from = _nextLine;
+            if (IsSeek(time) || dueLines < _nextLine)
+                from = dueLines; // seek: do not post the lines jumped over
+            _nextLine = dueLines;
+            _lastLyricsTime = time;
+            _sinceLastTick.Restart();
+
+            // most frames: no new line and the title already posted
+            if (!_config.playLyrics || (from >= dueLines && _songTitlePosted)) return;
+
+            var chatCommand = _config.LyricsChatTarget.ToChatCommand();
             var isInParty = DalamudApi.PartyList.IsInParty();
-            var isPartyLeader = isInParty && DalamudApi.PartyList.IsPartyLeader();
+            var postsUnnamedLines = !isInParty || DalamudApi.PartyList.IsPartyLeader();
 
-            // post song info at the beginning if not in party or is party leader
-            if (!SongTitlePosted && (!isInParty || isPartyLeader))
+            if (!_songTitlePosted)
             {
-                var sb = new StringBuilder($"♪ {CurrentLyrics.Title} ♪ ");
-                if (!string.IsNullOrWhiteSpace(CurrentLyrics.Artist))
-                    sb.Append($"Artist: {CurrentLyrics.Artist} ♪ ");
-                if (!string.IsNullOrWhiteSpace(CurrentLyrics.Album))
-                    sb.Append($"Album: {CurrentLyrics.Album} ♪ ");
-                if (!string.IsNullOrWhiteSpace(CurrentLyrics.LrcBy))
-                    sb.Append($"Lyric By: {CurrentLyrics.LrcBy} ♪ ");
-
-                var msg = sb.ToString();
-                var chatText = $"{chatComand}{msg}";
-                Chat.SendMessage(chatText);
-                SongTitlePosted = true;
-                DalamudApi.PluginLog.Debug("song title posted");
+                _songTitlePosted = true;
+                if (postsUnnamedLines && BuildTitleMessage(lyrics) is { } title)
+                {
+                    Chat.SendMessage($"{chatCommand}{title}");
+                    DalamudApi.PluginLog.Debug("song title posted");
+                }
             }
 
-            // TODO: when lrc multiple lines has same timestamp, all lines should be posted
-            // post lyrics
-            int idx = FindLrcIdx(_session.Current.GetCurrentTimeSpan());
-            if (idx < 0 || idx == LrcIdx || LrcIdx >= CurrentLyrics.LrcLines.Count) return;
-
-            bool isCharacterPostLyric = ProcessLine(CurrentLyrics.LrcLines[idx].Text, out string[] characterNames, out string lyric);
-            DalamudApi.PluginLog.Debug($"Lyric ({idx}) Posters: [{string.Join(", ", characterNames)}], Lyric: {lyric}");
-
-            // Determine if lyric should be posted:
-            // - If line has character names: only post if current player is in the list
-            // - If line has no character names: post if not in party OR is party leader
-            bool shouldPostLyric;
-            if (isCharacterPostLyric)
-                shouldPostLyric = characterNames.Any(n => DalamudApi.PlayerState.CharacterName.ContainsIgnoreCase(n));
-            else
-                shouldPostLyric = !isInParty || isPartyLeader;
-
-            DalamudApi.PluginLog.Verbose($"Post Lyrics: {shouldPostLyric}");
-
-            if (shouldPostLyric)
+            // every line due since the last tick, in order (lines with the same time included)
+            for (var i = from; i < dueLines; i++)
             {
-                string msg = $"♪ {lyric} ♪";
-                DalamudApi.PluginLog.Verbose(lyric);
+                var (performers, lyric) = LyricLine.Split(lyrics.LrcLines[i].Text);
+                var shouldPost = performers.Length > 0
+                    ? LyricLine.ShouldPost(performers, DalamudApi.PlayerState.CharacterName, DalamudApi.PlayerState.ContentId,
+                        _config.EnsembleMemberConfigs, isInParty ? PartyWatcher.PartyMemberCIDs : Array.Empty<ulong>())
+                    : postsUnnamedLines;
 
-                string chatText = $"{chatComand}{msg}";
-                Chat.SendMessage(chatText);
+                DalamudApi.PluginLog.Debug($"Lyric ({i}) Performers: [{string.Join(", ", performers)}], Lyric: {lyric}, post: {shouldPost}");
+                if (shouldPost && !string.IsNullOrWhiteSpace(lyric))
+                    Chat.SendMessage($"{chatCommand}{FormatLyric(lyric)}");
             }
-
-            LrcIdx = idx;
         }
         catch (Exception ex)
         {
@@ -221,47 +254,36 @@ internal sealed class LyricsPlayer : IDisposable
         }
     }
 
-    internal int FindLrcIdx(TimeSpan? rawTime)
+    private bool IsSeek(TimeSpan time)
     {
-        if (rawTime is null || CurrentLyrics?.LrcLines.Count is null or 0) return -1;
-        var adjusted = rawTime.Value - TimeSpan.FromMilliseconds(Offset) + TimeSpan.FromMilliseconds(LRCDeltaTime);
-        return adjusted < TimeSpan.Zero ? -1 : CurrentLyrics.FindLrcIdx(adjusted);
+        if (_lastLyricsTime is not { } last)
+            return time > SeekThreshold; // started mid-song (playback moved before playing)
+
+        if (!_sinceLastTick.IsRunning) // resumed: any move happened while paused
+            return (time - last).Duration() > SeekThreshold;
+
+        var speed = _session.Current.Speed;
+        var expected = _sinceLastTick.Elapsed * Math.Max(speed, 0.01);
+        return (time - last - expected).Duration() > SeekThreshold;
     }
 
-    public string GetLrcExportString()
+    /// <summary>The chat text of a lyric line.</summary>
+    public static string FormatLyric(string lyric) => $"♪ {lyric.Trim()} ♪";
+
+    /// <summary>The song title line posted at the start, null without a title.</summary>
+    public static string? BuildTitleMessage(Lyrics lyrics)
     {
-        return CurrentLyrics?.GetLrcExportString() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(lyrics.Title)) return null;
+
+        var sb = new StringBuilder($"♪ {lyrics.Title.Trim()} ♪ ");
+        if (!string.IsNullOrWhiteSpace(lyrics.Artist))
+            sb.Append($"Artist: {lyrics.Artist} ♪ ");
+        if (!string.IsNullOrWhiteSpace(lyrics.Album))
+            sb.Append($"Album: {lyrics.Album} ♪ ");
+        if (!string.IsNullOrWhiteSpace(lyrics.LrcBy))
+            sb.Append($"Lyric By: {lyrics.LrcBy} ♪ ");
+        return sb.ToString().TrimEnd();
     }
 
-    public bool ExportLrcTemplate()
-    {
-        var sb = new StringBuilder();
-        sb.AppendLine("[ar:Artist Name]");
-        sb.AppendLine("[ti:Song Title]");
-        sb.AppendLine("[al:Album]");
-        sb.AppendLine("[by:Lyrics by]");
-        sb.AppendLine("[offset:0]");
-        sb.AppendLine("[00:07.40]Bard Name:Lyric Line 1");
-        sb.AppendLine("[00:08.40]BardA,BardB:Shared Lyric Line 2 (comma-separated names)");
-        sb.AppendLine("[00:10.40]Bard Name:Lyric Line 3");
-        sb.AppendLine("[00:15.40]Bard Name:Lyric Line 4");
-        sb.AppendLine("[00:15.40]Lyric Line 5");
-        sb.AppendLine("[00:15.40]Lyric Line 6");
-        var fileContent = sb.ToString();
-
-        var filePathInfo = new FileInfo(_config.defaultPerformerFolder + $@"\LyricsTemplateExample.lrc");
-        try
-        {
-            File.WriteAllText(filePathInfo.FullName, fileContent);
-            DalamudApi.PluginLog.Warning($"{filePathInfo.FullName} Saved");
-        }
-        catch (Exception e)
-        {
-            DalamudApi.PluginLog.Error(e.ToString());
-            return false;
-        }
-
-        return true;
-    }
+    public string GetLrcExportString() => CurrentLyrics?.GetLrcExportString() ?? string.Empty;
 }
-

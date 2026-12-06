@@ -162,6 +162,8 @@ public class Configuration : IPluginConfiguration, IDetachedPageStore, IEditable
     // Lyrics
     public bool playLyrics = true;
     public XivChatType LyricsChatTarget = XivChatType.None;
+    /// <summary>Lyrics are posted this many ms early (covers the chat delay to the other clients).</summary>
+    public int LyricsSyncMs = 100;
 
     // Metadata extraction rules (regex-based)
     public List<ExtractionRule> ExtractionRules = new();

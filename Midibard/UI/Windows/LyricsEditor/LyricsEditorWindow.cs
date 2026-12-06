@@ -1,15 +1,16 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Numerics;
 using System.Text;
-using System.Text.RegularExpressions;
 
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.ImGuiNotification;
 using Dalamud.Interface.Utility;
+using Dalamud.Interface.Utility.Raii;
+using Dalamud.Interface.Windowing;
 
 using Melanchall.DryWetMidi.Interaction;
 
@@ -18,438 +19,560 @@ using MidiBard.Control.MidiControl.PlaybackInstance;
 using MidiBard.Extensions.DryWetMidi;
 using MidiBard.Ipc;
 using MidiBard.Playlist;
-using MidiBard.Resources;
 using MidiBard.Util.Lyrics;
+
+using MidiBard.Resources;
 
 namespace MidiBard;
 
-internal class LyricsEditorWindow : ThemedWindow, IDisposable
+/// <summary>
+/// The .lrc editor. It edits a copy of the lyrics; Save writes the file and makes the clients playing that song
+/// reload it (without posting anything twice). Line editing, tap mode, paste and shift are in the Lines part.
+/// </summary>
+internal partial class LyricsEditorWindow : ThemedWindow, IDisposable
 {
-    private Configuration Config { get; }
-    private IpcProvider IpcProvider { get; }
-    private FileDialogService FileDialogService { get; }
-    private LyricsPlayer LyricsPlayer { get; }
     private const string LrcFileFilter = "Lyric file (*.lrc)|*.lrc";
-    private string newTagName = "";
-    private string newTagValue = "";
-    private (int index, LyricEntry) DragDropSource { get; set; }
-    private Lyrics EditingLyrics { get; set; }
-    private Lyrics LyricsPending { get; set; }
-    private Lyrics GetEmptyLyrics => new();
-    private bool unsaved { get; set; }
-    private Regex LrcTimeFormat { get; } = new(@"(?<min>\d+):(?<sec>\d{1,2})\.(?<ff>\d+)", RegexOptions.Compiled);
-    private List<LyricEntry> LrcLines => EditingLyrics.LrcLines;
+    private const string UnsavedPopupId = "###lyricsUnsaved";
+    private const int MaxUndo = 200;
 
+    /// <summary>The tags shown as fields; the others go under "More tags".</summary>
+    private static (string Tag, string Label, string Hint)[] KnownTags =>
+    [
+        ("ti", Language.lyrics_editor_tag_title, Language.lyrics_editor_tag_title_hint),
+        ("ar", Language.common_label_artist, ""),
+        ("al", Language.lyrics_editor_tag_album, ""),
+        ("by", Language.lyrics_editor_tag_by, Language.lyrics_editor_tag_by_hint),
+    ];
+
+    private static readonly HashSet<string> HiddenTags = ["ti", "ar", "al", "by", "offset"];
+
+    private readonly Configuration _config;
+    private readonly IpcProvider _ipcProvider;
+    private readonly FileDialogService _fileDialogService;
+    private readonly LyricsPlayer _lyricsPlayer;
     private readonly DatabaseAccessor _database;
-
     private readonly PlaybackSession _session;
 
-    public LyricsEditorWindow(Configuration config, IpcProvider ipcProvider, FileDialogService fileDialogService, LyricsPlayer lyricsPlayer, DatabaseAccessor database, PlaybackSession session) : base($"{Plugin.Name} {Language.setting_chat_lyrics_header}###LyricsEditorWindow")
-    {
-        _database = database;
-        Config = config;
-        IpcProvider = ipcProvider;
-        FileDialogService = fileDialogService;
-        LyricsPlayer = lyricsPlayer;
-        _session = session;
-        // Lyrics loaded before the window existed (it is created on first use)
-        EditingLyrics = lyricsPlayer.LyricsLoaded() ? lyricsPlayer.CurrentLyrics : GetEmptyLyrics;
-        lyricsPlayer.LyricsLoadedFromFile += LoadLrcToEditor;
+    private Lyrics _lyrics;
+    private bool _unsaved;
+    private readonly List<Snapshot> _undo = new();
+    private readonly List<Snapshot> _redo = new();
 
-        Size = ImGuiHelpers.ScaledVector2(400, 300);
+    /// <summary>Runs once the user saved or discarded the unsaved changes.</summary>
+    private Action? _pendingAction;
+    private bool _openUnsavedPopup;
+
+    private string _newTagName = "";
+    private string _newTagValue = "";
+
+    private List<LyricEntry> Lines => _lyrics.LrcLines;
+
+    private sealed record Snapshot(Dictionary<string, string> Metadata, List<LyricEntry> Lines, int SelectedIndex);
+
+    public LyricsEditorWindow(Configuration config, IpcProvider ipcProvider, FileDialogService fileDialogService, LyricsPlayer lyricsPlayer, DatabaseAccessor database, PlaybackSession session)
+        : base($"{Plugin.Name} {Language.lyrics_editor_title}###LyricsEditorWindow")
+    {
+        _config = config;
+        _ipcProvider = ipcProvider;
+        _fileDialogService = fileDialogService;
+        _lyricsPlayer = lyricsPlayer;
+        _database = database;
+        _session = session;
+
+        // lyrics loaded before the window existed (it is created on first use)
+        _lyrics = lyricsPlayer.LyricsLoaded() ? lyricsPlayer.CurrentLyrics.Clone() : new Lyrics();
+        lyricsPlayer.LyricsLoadedFromFile += OnSongLyricsLoaded;
+
+        Size = ImGuiHelpers.ScaledVector2(640, 480);
         SizeCondition = ImGuiCond.FirstUseEver;
-        Flags = ImGuiWindowFlags.None;
-        // SizeCondition = ImGuiCond.Always;
-        // Flags = ImGuiWindowFlags.NoResize;
+        SizeConstraints = new WindowSizeConstraints { MinimumSize = ImGuiHelpers.ScaledVector2(420, 260) };
     }
+
+    public void Dispose() => _lyricsPlayer.LyricsLoadedFromFile -= OnSongLyricsLoaded;
+
+    /// <summary>True when the editor shows the .lrc of the loaded song: playback tools (jump, stamp, follow) work.</summary>
+    private bool EditingLoadedSong => _session.IsLoaded && _lyricsPlayer.IsLyricsOfLoadedSong(_lyrics.FilePath);
 
     public override void PreDraw()
     {
-        Flags |= unsaved ? ImGuiWindowFlags.UnsavedDocument : ImGuiWindowFlags.None;
-
+        WindowName = $"{Plugin.Name} {Language.lyrics_editor_title}{(_lyrics.FilePath is { } p ? " - " + Path.GetFileName(p) : "")}###LyricsEditorWindow";
+        if (_unsaved) Flags |= ImGuiWindowFlags.UnsavedDocument;
+        else Flags &= ~ImGuiWindowFlags.UnsavedDocument;
         base.PreDraw();
+    }
+
+    public override void OnClose()
+    {
+        if (!_unsaved) return;
+        // keep the window open until the changes are saved or discarded
+        IsOpen = true;
+        RunAfterConfirm(() => IsOpen = false);
     }
 
     public override void Draw()
     {
-        if (LyricsPending != null)
+        HandleShortcuts();
+        DrawToolbar();
+        DrawSongStatus();
+        DrawSongInfo();
+        ImGui.Separator();
+        DrawLineTools();
+        DrawLines();
+        DrawUnsavedPopup();
+    }
+
+    #region Toolbar
+
+    private void DrawToolbar()
+    {
+        using var spacing = ImRaii.PushStyle(ImGuiStyleVar.ItemSpacing, ImGuiHelpers.ScaledVector2(4, 4));
+
+        if (ImUi.IconButton(FontAwesomeIcon.File, "##lrcNew", Language.lyrics_editor_new_tooltip))
+            RunAfterConfirm(() => SetLyrics(GetLrcFromPlayback(_session.Current)));
+
+        ImGui.SameLine();
+        if (ImUi.IconButton(FontAwesomeIcon.FolderOpen, "##lrcOpen", Language.lyrics_editor_open_tooltip))
+            RunAfterConfirm(OpenFileDialog);
+
+        ImGui.SameLine();
+        Vector4? saveColor = _unsaved ? _config.themeColor : null;
+        if (ImUi.IconButton(FontAwesomeIcon.Save, "##lrcSave", _lyrics.FilePath is null ? Language.lyrics_editor_save_as_tooltip : string.Format(Language.lyrics_editor_save_to_tooltip, _lyrics.FilePath), saveColor))
+            Save();
+
+        ImGui.SameLine();
+        using (ImRaii.Disabled(!_unsaved || _lyrics.FilePath is null || !File.Exists(_lyrics.FilePath)))
         {
-            ImGui.OpenPopup("Save?");
-        }
-
-        var open = true;
-        ImGui.PushStyleVar(ImGuiStyleVar.WindowTitleAlign, new Vector2(0.5f));
-
-        var wdl = ImGui.GetWindowDrawList();
-        var clipRect = wdl.GetClipRectMin() + wdl.GetClipRectMax();
-        clipRect /= 2;
-        ImGui.SetNextWindowPos(clipRect, ImGuiCond.Appearing, Vector2.One / 2);
-
-        if (ImGui.BeginPopupModal("Save?", ref open, ImGuiWindowFlags.AlwaysAutoResize))
-        {
-            ImGuiHelpers.ScaledDummy(20);
-            ImGuiHelpers.CenteredText("Editor has unsaved changes. Save now?");
-            ImGuiHelpers.ScaledDummy(20);
-            ImGuiHelpers.ScaledDummy(60, 30);
-            ImGui.SameLine();
-            if (ImGui.Button("Save", new Vector2(ImGui.GetFrameHeight() * 4, ImGui.GetFrameHeight())))
-            {
-                AskSave();
-                unsaved = false;
-                LoadLrcToEditor(LyricsPending);
-                LyricsPending = null;
-                ImGui.CloseCurrentPopup();
-            }
-
-            ImGui.SameLine();
-            if (ImGui.Button("Discard", new Vector2(ImGui.GetFrameHeight() * 4, ImGui.GetFrameHeight())))
-            {
-                unsaved = false;
-                LoadLrcToEditor(LyricsPending);
-                LyricsPending = null;
-                ImGui.CloseCurrentPopup();
-            }
-            ImGui.SameLine();
-            ImGui.Dummy(ImGuiHelpers.ScaledVector2(60, 30));
-
-            ImGui.EndPopup();
-        }
-        ImGui.PopStyleVar();
-
-        if (!open)
-        {
-            LyricsPending = null;
-        }
-
-        if (ImGui.Button("New"))
-        {
-            var newLrc = GetLrcFromPlayback(_session.Current);
-            LoadLrcToEditor(newLrc);
+            if (ImUi.IconButton(FontAwesomeIcon.History, "##lrcRevert", Language.lyrics_editor_revert_tooltip))
+                RunAfterConfirm(() => SetLyrics(new Lyrics(_lyrics.FilePath)));
         }
 
         ImGui.SameLine();
-        if (ImGui.Button("Open"))
+        ImGui.TextDisabled("|");
+        ImGui.SameLine();
+        using (ImRaii.Disabled(_undo.Count == 0))
         {
-            FileDialogService.FileDialogManager.OpenFileDialog(
-            title: "Open",
+            if (ImUi.IconButton(FontAwesomeIcon.Undo, "##lrcUndo", Language.lyrics_editor_undo_tooltip))
+                Undo();
+        }
+
+        ImGui.SameLine();
+        using (ImRaii.Disabled(_redo.Count == 0))
+        {
+            if (ImUi.IconButton(FontAwesomeIcon.Redo, "##lrcRedo", Language.lyrics_editor_redo_tooltip))
+                Redo();
+        }
+
+        // lyrics sync on the right
+        var syncText = string.Format(Language.lyrics_editor_sync, _lyricsPlayer.SyncMs.ToString("+0;-0;0"));
+        var width = ImGui.CalcTextSize(syncText).X + ImGui.GetFrameHeight() * 2 + ImGui.GetStyle().ItemSpacing.X * 2;
+        ImGui.SameLine(Math.Max(ImGui.GetCursorPosX(), ImGui.GetWindowContentRegionMax().X - width));
+        if (ImUi.IconButton(FontAwesomeIcon.Minus, "##lrcSyncMinus", Language.lyrics_editor_sync_later))
+            _lyricsPlayer.SyncMs -= 50;
+        ImGui.SameLine();
+        ImGui.AlignTextToFramePadding();
+        ImGui.TextUnformatted(syncText);
+        ImUi.ToolTip(Language.lyrics_editor_sync_tooltip);
+        ImGui.SameLine();
+        if (ImUi.IconButton(FontAwesomeIcon.Plus, "##lrcSyncPlus", Language.lyrics_editor_sync_earlier))
+            _lyricsPlayer.SyncMs += 50;
+    }
+
+    /// <summary>Which file is edited and whether it is the loaded song's.</summary>
+    private void DrawSongStatus()
+    {
+        if (EditingLoadedSong)
+        {
+            ImUi.TextIcon(FontAwesomeIcon.Music, _config.themeColor);
+            ImGui.SameLine();
+            ImGui.TextUnformatted(_lyricsPlayer.CurrentLyrics.HasLyric() || _lyrics.HasLyric() ? Language.lyrics_editor_status_loaded : Language.lyrics_editor_status_new);
+            if (!_config.playLyrics)
+            {
+                ImGui.SameLine();
+                ImGui.TextColored(Style.Colors.Red, Language.lyrics_editor_status_lyrics_off);
+            }
+            return;
+        }
+
+        ImUi.TextMuted(_lyrics.FilePath is null
+            ? Language.lyrics_editor_status_not_saved
+            : string.Format(Language.lyrics_editor_status_other_song, Path.GetFileName(_lyrics.FilePath)));
+        if (_session.IsLoaded)
+        {
+            ImGui.SameLine();
+            if (ImGui.SmallButton($"{Language.lyrics_editor_edit_loaded}##editLoadedSong"))
+                RunAfterConfirm(EditLoadedSong);
+        }
+    }
+
+    private void EditLoadedSong()
+    {
+        SetLyrics(_lyricsPlayer.HasLyric() && _lyricsPlayer.IsLyricsOfLoadedSong(_lyricsPlayer.CurrentLyrics.FilePath)
+            ? _lyricsPlayer.CurrentLyrics.Clone()
+            : GetLrcFromPlayback(_session.Current));
+    }
+
+    private void DrawSongInfo()
+    {
+        if (!ImGui.CollapsingHeader($"{Language.lyrics_editor_song_info}###lrcSongInfo"))
+            return;
+
+        // one field per line: label above, input full width
+        foreach (var (tag, label, hint) in KnownTags)
+        {
+            ImGui.TextUnformatted(label);
+            var value = _lyrics.LrcMetadata.GetValueOrDefault(tag) ?? "";
+            ImGui.SetNextItemWidth(-1);
+            TrackTextEdit(ImGui.InputTextWithHint($"##tag_{tag}", hint, ref value, 256), () =>
+            {
+                if (string.IsNullOrEmpty(value)) _lyrics.LrcMetadata.Remove(tag);
+                else _lyrics.LrcMetadata[tag] = value;
+            });
+        }
+
+        ImGui.TextUnformatted(Language.lyrics_editor_offset);
+        ImUi.ToolTip(Language.lyrics_editor_offset_tooltip);
+        var offset = (int)_lyrics.GetOffset();
+        ImGui.SetNextItemWidth(-1);
+        TrackTextEdit(ImGui.InputInt("##tag_offset", ref offset, 10, 100), () =>
+        {
+            if (offset == 0) _lyrics.LrcMetadata.Remove("offset");
+            else _lyrics.LrcMetadata["offset"] = offset.ToString();
+        });
+
+        DrawMoreTags();
+    }
+
+    private void DrawMoreTags()
+    {
+        using var node = ImRaii.TreeNode($"{Language.lyrics_editor_more_tags}###lrcMoreTags");
+        if (!node) return;
+
+        using var table = ImRaii.Table("##lrcMoreTags", 3, ImGuiTableFlags.SizingStretchProp);
+        if (!table) return;
+
+        ImGui.TableSetupColumn("tag", ImGuiTableColumnFlags.WidthStretch, 1);
+        ImGui.TableSetupColumn("value", ImGuiTableColumnFlags.WidthStretch, 3);
+        ImGui.TableSetupColumn("##btn", ImGuiTableColumnFlags.WidthFixed);
+
+        string? remove = null;
+        foreach (var (tag, value) in _lyrics.LrcMetadata.Where(kv => !HiddenTags.Contains(kv.Key)).ToList())
+        {
+            using var id = ImRaii.PushId(tag);
+            ImGui.TableNextColumn();
+            ImGui.AlignTextToFramePadding();
+            ImGui.TextUnformatted(tag);
+            ImGui.TableNextColumn();
+            var editValue = value;
+            ImGui.SetNextItemWidth(-1);
+            TrackTextEdit(ImGui.InputText("##v", ref editValue, 256), () => _lyrics.LrcMetadata[tag] = editValue);
+            ImGui.TableNextColumn();
+            if (ImUi.IconButton(FontAwesomeIcon.TrashAlt, "##del", Language.lyrics_editor_remove_tag))
+                remove = tag;
+        }
+
+        if (remove != null)
+            Mutate(() => _lyrics.LrcMetadata.Remove(remove));
+
+        ImGui.TableNextColumn();
+        ImGui.SetNextItemWidth(-1);
+        var add = ImGui.InputTextWithHint("##newtag", Language.lyrics_editor_new_tag, ref _newTagName, 64, ImGuiInputTextFlags.EnterReturnsTrue);
+        ImGui.TableNextColumn();
+        ImGui.SetNextItemWidth(-1);
+        add |= ImGui.InputTextWithHint("##newtagvalue", Language.lyrics_editor_tag_value, ref _newTagValue, 256, ImGuiInputTextFlags.EnterReturnsTrue);
+        ImGui.TableNextColumn();
+        add |= ImUi.IconButton(FontAwesomeIcon.Plus, "##addtag", Language.lyrics_editor_add_tag);
+
+        var newTag = _newTagName.Trim();
+        if (add && newTag.Length > 0 && !_lyrics.LrcMetadata.ContainsKey(newTag))
+        {
+            var newValue = _newTagValue;
+            Mutate(() => _lyrics.LrcMetadata[newTag] = newValue);
+            _newTagName = "";
+            _newTagValue = "";
+        }
+    }
+
+    #endregion
+
+    #region Undo
+
+    private Snapshot TakeSnapshot() => new(
+        new Dictionary<string, string>(_lyrics.LrcMetadata),
+        Lines.Select(l => l.Clone()).ToList(),
+        _selected is null ? -1 : Lines.IndexOf(_selected));
+
+    private void PushUndo(Snapshot snapshot)
+    {
+        _undo.Add(snapshot);
+        if (_undo.Count > MaxUndo) _undo.RemoveAt(0);
+        _redo.Clear();
+    }
+
+    /// <summary>Applies a change as one undo step; <paramref name="sort"/> when it moved a line in time.</summary>
+    private void Mutate(Action change, bool sort = false)
+    {
+        PushUndo(TakeSnapshot());
+        change();
+        if (sort) _lyrics.Sort();
+        _unsaved = true;
+    }
+
+    private Snapshot? _textEditSnapshot;
+
+    /// <summary>
+    /// For a text field: the state before typing is one undo step, pushed once the field is left.
+    /// Call right after the widget, with its return value and the action that applies its value.
+    /// </summary>
+    private void TrackTextEdit(bool changed, Action apply, bool sort = false)
+    {
+        if (ImGui.IsItemActivated())
+            _textEditSnapshot = TakeSnapshot();
+
+        if (changed)
+        {
+            apply();
+            _unsaved = true;
+        }
+
+        if (ImGui.IsItemDeactivatedAfterEdit() && _textEditSnapshot != null)
+        {
+            PushUndo(_textEditSnapshot);
+            _textEditSnapshot = null;
+            if (sort) _lyrics.Sort();
+        }
+    }
+
+    private void Undo() => Restore(_undo, _redo);
+    private void Redo() => Restore(_redo, _undo);
+
+    private void Restore(List<Snapshot> from, List<Snapshot> to)
+    {
+        if (from.Count == 0) return;
+        to.Add(TakeSnapshot());
+        var snapshot = from[^1];
+        from.RemoveAt(from.Count - 1);
+
+        _lyrics.LrcMetadata = new Dictionary<string, string>(snapshot.Metadata);
+        _lyrics.LrcLines = snapshot.Lines.Select(l => l.Clone()).ToList();
+        _selected = snapshot.SelectedIndex >= 0 && snapshot.SelectedIndex < Lines.Count ? Lines[snapshot.SelectedIndex] : null;
+        _unsaved = true;
+    }
+
+    #endregion
+
+    #region Shortcuts
+
+    private void HandleShortcuts()
+    {
+        if (!ImGui.IsWindowFocused(ImGuiFocusedFlags.RootAndChildWindows) || ImGui.IsPopupOpen("", ImGuiPopupFlags.AnyPopupId))
+            return;
+
+        var io = ImGui.GetIO();
+        if (io.KeyCtrl && ImGui.IsKeyPressed(ImGuiKey.S, false))
+        {
+            Save();
+            return;
+        }
+
+        if (io.WantTextInput) return;
+
+        if (io.KeyCtrl && ImGui.IsKeyPressed(ImGuiKey.Z, false))
+        {
+            if (io.KeyShift) Redo();
+            else Undo();
+        }
+        else if (io.KeyCtrl && ImGui.IsKeyPressed(ImGuiKey.Y, false))
+        {
+            Redo();
+        }
+        else if (_tapMode && ImGui.IsKeyPressed(ImGuiKey.Space, false))
+        {
+            StampSelectedAndAdvance();
+        }
+        else if (ImGui.IsKeyPressed(ImGuiKey.UpArrow))
+        {
+            MoveSelection(-1);
+        }
+        else if (ImGui.IsKeyPressed(ImGuiKey.DownArrow))
+        {
+            MoveSelection(1);
+        }
+    }
+
+    #endregion
+
+    #region Load and save
+
+    /// <summary>Shows <paramref name="lrc"/> (a song list's "edit lyrics"), asking first when there are unsaved changes.</summary>
+    public void LoadLrcToEditor(Lyrics lrc)
+    {
+        if (lrc is null) return;
+        RunAfterConfirm(() => SetLyrics(lrc));
+    }
+
+    /// <summary>
+    /// Shows the .lrc of the song at <paramref name="midiFilePath"/> (a song list's "edit lyrics"); new lyrics
+    /// titled after the song and saved next to it when it has none.
+    /// </summary>
+    public void OpenForSong(string midiFilePath)
+    {
+        if (string.IsNullOrEmpty(midiFilePath)) return;
+        var lrcPath = Path.ChangeExtension(midiFilePath, "lrc");
+        RunAfterConfirm(() =>
+        {
+            var lrc = new Lyrics(midiFilePath);
+            if (lrc.FilePath is null)
+            {
+                lrc.FilePath = lrcPath;
+                lrc.LrcMetadata["ti"] = Path.GetFileNameWithoutExtension(midiFilePath);
+            }
+
+            SetLyrics(lrc);
+        });
+    }
+
+    /// <summary>A new song loaded its .lrc: follow it, unless the editor has unsaved changes.</summary>
+    private void OnSongLyricsLoaded(Lyrics lrc)
+    {
+        if (_unsaved || lrc is null) return;
+        SetLyrics(lrc.Clone());
+    }
+
+    private void SetLyrics(Lyrics lrc)
+    {
+        _lyrics = lrc;
+        _lyrics.Sort();
+        _unsaved = false;
+        _undo.Clear();
+        _redo.Clear();
+        _selected = null;
+        _tapMode = false;
+        _lastHighlight = -1;
+    }
+
+    /// <summary>Runs <paramref name="action"/> now, or after the user saved or discarded the unsaved changes.</summary>
+    private void RunAfterConfirm(Action action)
+    {
+        if (!_unsaved)
+        {
+            action();
+            return;
+        }
+
+        _pendingAction = action;
+        _openUnsavedPopup = true;
+    }
+
+    private void DrawUnsavedPopup()
+    {
+        if (_openUnsavedPopup)
+        {
+            ImGui.OpenPopup(UnsavedPopupId);
+            _openUnsavedPopup = false;
+        }
+
+        var center = ImGui.GetWindowPos() + ImGui.GetWindowSize() / 2;
+        ImGui.SetNextWindowPos(center, ImGuiCond.Appearing, new Vector2(0.5f));
+        using var popup = ImRaii.PopupModal(UnsavedPopupId, ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoSavedSettings);
+        if (!popup) return;
+
+        ImGui.TextUnformatted(_lyrics.FilePath is { } p
+            ? string.Format(Language.lyrics_editor_unsaved_file, Path.GetFileName(p))
+            : Language.lyrics_editor_unsaved);
+        ImGuiHelpers.ScaledDummy(4);
+
+        var buttonSize = new Vector2(ImGui.GetFrameHeight() * 4, 0);
+        if (ImGui.Button($"{Language.common_action_save}##unsavedSave", buttonSize))
+        {
+            var action = _pendingAction;
+            _pendingAction = null;
+            ImGui.CloseCurrentPopup();
+            Save(action);
+        }
+
+        ImGui.SameLine();
+        if (ImGui.Button($"{Language.lyrics_editor_discard}##unsavedDiscard", buttonSize))
+        {
+            var action = _pendingAction;
+            _pendingAction = null;
+            _unsaved = false;
+            ImGui.CloseCurrentPopup();
+            action?.Invoke();
+        }
+
+        ImGui.SameLine();
+        if (ImGui.Button($"{Language.common_action_cancel}##unsavedCancel", buttonSize) || ImGui.IsKeyPressed(ImGuiKey.Escape))
+        {
+            _pendingAction = null;
+            ImGui.CloseCurrentPopup();
+        }
+    }
+
+    private void OpenFileDialog()
+    {
+        _fileDialogService.FileDialogManager.OpenFileDialog(
+            title: Language.lyrics_editor_open_dialog,
             filters: LrcFileFilter,
             selectionCountMax: 1,
             callback: (result, selectedPaths) =>
             {
-                if (!result || selectedPaths.Count == 0) return;
-                if (!File.Exists(selectedPaths[0])) return;
-
+                if (!result || selectedPaths.Count == 0 || !File.Exists(selectedPaths[0])) return;
                 try
                 {
-                    LoadLrcToEditor(new Lyrics(selectedPaths[0]));
-                    unsaved = false;
+                    SetLyrics(new Lyrics(selectedPaths[0]));
                 }
                 catch (Exception e)
                 {
                     DalamudApi.PluginLog.Error(e, "error when opening lrc file");
                 }
-            }
-        );
-        }
-
-        //ImGui.SameLine();
-        //if (ImGui.Button("Load from playing"))
-        //{
-        //    LoadLrcToEditor(LyricsPlayer?.JsonClone());
-        //}
-
-        ImGui.SameLine();
-        if (ImGui.Button("Save"))
-        {
-            AskSave();
-        }
-        ImUi.ToolTip(EditingLyrics.FilePath is null ? "Select save location" : $"Save to: {EditingLyrics.FilePath}");
-
-        ImGui.SameLine();
-        if (ImGui.Button("Sort"))
-        {
-            EditingLyrics.Sort();
-        }
-
-        ImUi.ToolTip("Sort lrc lines by time");
-
-        //SameLine();
-        //if (Checkbox("AutoSort", ref autosort)) EditingLyrics.Sort();
-
-        ImGui.SameLine();
-        if (_session.IsLoaded)
-        {
-            ImGui.Text($"Current line: {LyricsPlayer.FindLrcIdx(_session.Current.GetCurrentTimeSpan())}");
-        }
-        else
-        {
-            ImGui.NewLine();
-        }
-
-        if (ImGui.CollapsingHeader("LRC Metadata", ImGuiTreeNodeFlags.DefaultOpen))
-        {
-            var id = 0;
-            if (ImGui.BeginTable("metadata", 3, ImGuiTableFlags.SizingStretchProp))
-            {
-                ImGui.TableSetupColumn("tag", ImGuiTableColumnFlags.WidthStretch, 1);
-                ImGui.TableSetupColumn("value", ImGuiTableColumnFlags.WidthStretch, 3);
-                ImGui.TableSetupColumn("##btn", ImGuiTableColumnFlags.WidthFixed);
-                var metadatas = EditingLyrics.LrcMetadata;
-                foreach (var (idtag, value) in (IEnumerable<KeyValuePair<string, string>>)metadatas)
-                {
-                    ImGui.PushID(id++);
-                    ImGui.TableNextRow();
-                    ImGui.TableNextColumn();
-                    ImGui.Text(idtag);
-                    ImGui.TableNextColumn();
-                    var editValue = value;
-                    ImGui.SetNextItemWidth(-1);
-                    if (ImGui.InputText("##v", ref editValue, 128))
-                    {
-                        metadatas[idtag] = editValue;
-                        unsaved = true;
-                    }
-
-                    ImGui.TableNextColumn();
-                    if (ImUi.IconButton(FontAwesomeIcon.TrashAlt))
-                    {
-                        metadatas.Remove(idtag);
-                        unsaved = true;
-                    }
-
-                    ImGui.PopID();
-                }
-
-                ImGui.TableNextRow();
-                ImGui.TableNextColumn();
-                ImGui.SetNextItemWidth(-1);
-                if (ImGui.InputTextWithHint("##newtag", "New tag name", ref newTagName, 128, ImGuiInputTextFlags.EnterReturnsTrue))
-                {
-                    AddNewMetadataLine();
-                }
-
-                ImGui.TableNextColumn();
-                ImGui.SetNextItemWidth(-1);
-                if (ImGui.InputTextWithHint("##newtagvalue", "New tag value", ref newTagValue, 128, ImGuiInputTextFlags.EnterReturnsTrue))
-                {
-                    AddNewMetadataLine();
-                }
-
-                ImGui.TableNextColumn();
-                if (ImUi.IconButton(FontAwesomeIcon.Plus, "add"))
-                {
-                    AddNewMetadataLine();
-                }
-
-                ImGui.EndTable();
-
-                void AddNewMetadataLine()
-                {
-                    if (string.IsNullOrWhiteSpace(newTagName)) return;
-                    if (metadatas.TryAdd(newTagName, newTagValue))
-                    {
-                        newTagName = "";
-                        newTagValue = "";
-                    }
-
-                    unsaved = true;
-                }
-            }
-        }
-
-        DrawContentEditor();
+            });
     }
 
-    private void DrawContentEditor()
+    /// <summary>Saves (asking where when the lyrics have no file yet), then runs <paramref name="after"/>.</summary>
+    private void Save(Action? after = null)
     {
-        ImGuiHelpers.ScaledDummy(0, 10);
-
-        if (ImGui.BeginChild("contents", new Vector2(-1)))
+        if (_lyrics.FilePath is { } path)
         {
-            ImGui.BeginGroup();
-            ImGui.PushStyleVar(ImGuiStyleVar.CellPadding, new Vector2(ImGui.GetStyle().CellPadding.Y));
-            if (ImGui.BeginTable("lrctable", 4, ImGuiTableFlags.Sortable))
-            {
-                ImGui.TableSetupColumn("ID", ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.PreferSortAscending);
-                ImGui.TableSetupColumn("Time", ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.NoSort);
-                ImGui.TableSetupColumn("Text", ImGuiTableColumnFlags.WidthStretch | ImGuiTableColumnFlags.NoSort);
-                ImGui.TableSetupColumn("##delete", ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.NoSort);
-                ImGui.TableHeadersRow();
-
-                var findPlayingLine = _session.IsLoaded
-                    ? LyricsPlayer.FindLrcIdx(_session.Current.GetCurrentTimeSpan())
-                    : -1;
-
-                #region SortByTime
-
-                var sortDirection = ImGui.TableGetSortSpecs().Specs.SortDirection;
-
-                if (sortDirection == ImGuiSortDirection.Ascending)
-                {
-                    for (var i = 0; i < LrcLines.Count; i++)
-                    {
-                        Iteration(ref i);
-                    }
-                }
-                else if (sortDirection == ImGuiSortDirection.Descending)
-                {
-                    for (var i = LrcLines.Count - 1; i >= 0; i--)
-                    {
-                        Iteration(ref i);
-                    }
-                }
-
-                #endregion
-
-                //if (shouldSort)
-                //{
-                //    EditingLyrics.Sort();
-                //    DalamudApi.PluginLog.Information("do sort");
-                //}
-
-                void Iteration(ref int i)
-                {
-                    ImGui.PushID(i);
-                    var shiftRightClicked = false;
-                    try
-                    {
-                        var entry = LrcLines[i];
-                        var entryTimeStamp = entry.TimeStamp;
-                        var lrcTime = Lyrics.ToLrcTime(entryTimeStamp);
-                        if (findPlayingLine == i) ImGui.PushStyleColor(ImGuiCol.FrameBg, Vector4.Lerp(Config.themeColor, Style.Components.FrameBg, 0.4f));
-
-                        ImGui.TableNextColumn();
-                        ImGui.PushFont(UiBuilder.MonoFont);
-                        if (ImGui.Button($"{i:000}"))
-                        {
-                            try
-                            {
-                                _session.Current.MoveToTime(new MetricTimeSpan(entryTimeStamp));
-                            }
-                            catch (Exception e)
-                            {
-                                DalamudApi.PluginLog.Error(e, "error moving playback time");
-                            }
-                        }
-
-                        ImGui.PopFont();
-                        ImUi.ToolTip($"Jump to {lrcTime}. Drag to move position");
-
-                        if (ImGui.BeginDragDropSource())
-                        {
-                            DragDropSource = (i, entry.JsonClone());
-                            var dragDropPayload = new ReadOnlySpan<byte>([]);
-                            ImGui.SetDragDropPayload("dragdropTime", dragDropPayload, 0);
-                            ImGui.PushFont(UiBuilder.MonoFont);
-                            ImGui.Text($"{Lyrics.ToLrcTime(DragDropSource.Item2.TimeStamp),10} ");
-                            ImGui.PopFont();
-                            ImGui.SameLine();
-                            ImGui.Text(DragDropSource.Item2.Text);
-                            ImGui.EndDragDropSource();
-                        }
-
-                        if (ImGui.BeginDragDropTarget())
-                        {
-                            ImGui.AcceptDragDropPayload("dragdropTime");
-                            if (ImGui.IsMouseReleased(ImGuiMouseButton.Left))
-                            {
-                                LrcLines[DragDropSource.index] = LrcLines[i];
-                                LrcLines[i] = DragDropSource.Item2;
-                                unsaved = true;
-                            }
-
-                            ImGui.EndDragDropTarget();
-                        }
-
-                        ImGui.TableNextColumn();
-
-
-                        ImGui.PushFont(UiBuilder.MonoFont);
-                        ImGui.SetNextItemWidth(ImGui.CalcTextSize("000:00.000").X + ImGui.GetStyle().FramePadding.X * 2);
-                        var timeString = $"{lrcTime,10}";
-                        ImGui.InputText("##timestamp", ref timeString, 10);
-
-                        if (ImGui.IsItemDeactivatedAfterEdit())
-                        {
-                            if (TryParseLrcTimeSpan(timeString, out var timeSpan))
-                            {
-                                DalamudApi.PluginLog.Information($"{timeString}");
-                                entry.TimeStamp = timeSpan;
-                                unsaved = true;
-                            }
-                        }
-
-                        ImGui.PopFont();
-                        shiftRightClicked |= ImGui.GetIO().KeyShift && ImGui.IsItemClicked(ImGuiMouseButton.Right);
-
-                        ImGui.TableNextColumn();
-                        ImGui.SetNextItemWidth(-1);
-                        if (ImGui.InputText("##lyrictext", ref entry.Text, 400))
-                        {
-                            unsaved = true;
-                        }
-
-                        shiftRightClicked |= ImGui.GetIO().KeyShift && ImGui.IsItemClicked(ImGuiMouseButton.Right);
-
-                        ImGui.TableNextColumn();
-
-                        if (ImUi.IconButton(FontAwesomeIcon.TrashAlt))
-                        {
-                            LrcLines.Remove(entry);
-                            unsaved = true;
-                        }
-
-                        if (shiftRightClicked)
-                        {
-                            try
-                            {
-                                LrcLines.Insert(i + 1, new LyricEntry { TimeStamp = entryTimeStamp });
-                                unsaved = true;
-                            }
-                            catch
-                            {
-                                // ignored
-                            }
-                        }
-
-                        if (findPlayingLine == i) ImGui.PopStyleColor();
-                    }
-                    catch (Exception e)
-                    {
-                        DalamudApi.PluginLog.Warning(e.ToString());
-                    }
-
-                    ImGui.PopID();
-                }
-
-                ImGui.EndTable();
-            }
-
-            ImGuiHelpers.CenteredText("Right click to add a new line");
-            ImGuiHelpers.CenteredText("Shift+Right click to insert a new line");
-
-            ImGuiHelpers.ScaledDummy(-1, ImGui.GetWindowContentRegionMax().Y - ImGui.GetCursorPosY());
-
-            ImGui.PopStyleVar();
-            ImGui.EndGroup();
-
-            var rightClicked = !ImGui.GetIO().KeyShift && ImGui.IsItemClicked(ImGuiMouseButton.Right);
-            if (rightClicked)
-            {
-                var currentPlaybackTime = _session.Current.GetCurrentTimeSpan();
-                var newLine = new LyricEntry { TimeStamp = currentPlaybackTime };
-                LrcLines.Insert(EditingLyrics.FindLrcIdx(currentPlaybackTime) + 1, newLine);
-                unsaved = true;
-            }
-
-            ImGui.EndChild();
+            if (SaveLrc(path)) after?.Invoke();
+            return;
         }
+
+        _fileDialogService.FileDialogManager.SaveFileDialog(
+            Language.lyrics_editor_save_dialog, LrcFileFilter,
+            _session.IsLoaded ? _session.Current.DisplayName : "lyrics",
+            ".lrc",
+            (result, selectedPath) =>
+            {
+                if (!result) return;
+                if (SaveLrc(selectedPath)) after?.Invoke();
+            });
+    }
+
+    private bool SaveLrc(string filePathToSave)
+    {
+        try
+        {
+            File.WriteAllText(filePathToSave, _lyrics.GetLrcExportString(), Encoding.UTF8);
+        }
+        catch (Exception e)
+        {
+            DalamudApi.PluginLog.Error(e, $"Could not save {filePathToSave}");
+            DalamudApi.ShowNotification(string.Format(Language.lyrics_editor_save_failed, filePathToSave), NotificationType.Error, 5000);
+            return false;
+        }
+
+        _lyrics.FilePath = filePathToSave;
+        _unsaved = false;
+        DalamudApi.ShowNotification(string.Format(Language.lyrics_editor_saved, filePathToSave), NotificationType.Success, 5000);
+        // every client playing this song reads it again
+        _ipcProvider.ReloadLyrics(filePathToSave);
+        return true;
     }
 
     internal Lyrics GetLrcFromPlayback(BardPlayback currentPlayback)
     {
-        var newLrc = GetEmptyLyrics;
-        if (currentPlayback.IsLoaded)
+        var newLrc = new Lyrics();
+        if (currentPlayback is { IsLoaded: true })
         {
             newLrc.LrcMetadata["ti"] = currentPlayback.DisplayName;
             newLrc.LrcMetadata["length"] = Lyrics.ToLrcTime(currentPlayback.GetDuration<MetricTimeSpan>());
@@ -461,100 +584,20 @@ internal class LyricsEditorWindow : ThemedWindow, IDisposable
 
     internal Lyrics GetLrcFromPlaylistSong(PlaylistSong playlistSong)
     {
-        var newLrc = GetEmptyLyrics;
+        var newLrc = new Lyrics();
         if (playlistSong?.Song is null) return newLrc;
 
         var lrcPath = playlistSong.GetLrcPath();
         if (File.Exists(lrcPath))
-        {
             return new Lyrics(lrcPath);
-        }
-        DalamudApi.PluginLog.Information("file not exist, create new lrc");
 
+        DalamudApi.PluginLog.Information("file not exist, create new lrc");
         var midiFileService = _database.MidiFileService;
         newLrc.LrcMetadata["ti"] = playlistSong.GetFileName();
         newLrc.LrcMetadata["length"] = Lyrics.ToLrcTime(midiFileService?.LoadMidiFile(playlistSong.GetFilePath())?.GetDurationTimeSpan() ?? TimeSpan.Zero);
         newLrc.FilePath = Path.ChangeExtension(playlistSong.GetFilePath(), "lrc");
-
         return newLrc;
     }
 
-    public void Dispose() => LyricsPlayer.LyricsLoadedFromFile -= LoadLrcToEditor;
-
-    public void LoadLrcToEditor(Lyrics lrc)
-    {
-        if (lrc is null)
-        {
-            return;
-        }
-
-        if (unsaved)
-        {
-            LyricsPending = lrc;
-            return;
-        }
-
-        EditingLyrics = lrc;
-        unsaved = false;
-    }
-
-    private bool TryParseLrcTimeSpan(string input, out TimeSpan timeSpan)
-    {
-        var match = LrcTimeFormat.Match(input);
-        var minutes = match.Groups["min"];
-        var seconds = match.Groups["sec"];
-        var ff = match.Groups["ff"];
-        if (match.Success)
-        {
-            var fractionSecond = double.Parse($"0.{ff.Value}", CultureInfo.InvariantCulture);
-            timeSpan = TimeSpan.FromMinutes(int.Parse(minutes.Value)) + TimeSpan.FromSeconds(int.Parse(seconds.Value) + fractionSecond);
-            return true;
-        }
-
-        timeSpan = TimeSpan.Zero;
-        return false;
-    }
-
-    private void AskSave()
-    {
-        var path = EditingLyrics.FilePath;
-        if (path is null)
-        {
-            OpenExportFileDialog();
-        }
-        else
-        {
-            SaveLrc(path);
-        }
-    }
-
-    private void OpenExportFileDialog(string defalutPath = null)
-    {
-        FileDialogService.FileDialogManager.SaveFileDialog(
-        "Save", "All files (*.*)|*.*",
-        _session.Current?.DisplayName,
-        ".lrc",
-        (result, selectedPath) =>
-        {
-            if (!result) return;
-
-            SaveLrc(selectedPath);
-
-        }, defalutPath);
-    }
-
-    private void SaveLrc(string filePathToSave)
-    {
-        var exportString = EditingLyrics.GetLrcExportString();
-        File.WriteAllText(filePathToSave, exportString, Encoding.UTF8);
-        DalamudApi.ShowNotification("Lrc Saved " + filePathToSave, NotificationType.Success, 5000);
-        unsaved = false;
-
-        ReloadLrc();
-    }
-
-    private void ReloadLrc()
-    {
-        IpcProvider.ReloadLyrics(EditingLyrics.FilePath);
-    }
+    #endregion
 }

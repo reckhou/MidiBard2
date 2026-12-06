@@ -538,7 +538,7 @@ internal partial class PlaylistWindow
 
         if (ImGui.MenuItem(Language.playlist_menu_edit_lyric))
         {
-            Windows.Get<LyricsEditorWindow>().LoadLrcToEditor(new Lyrics(song.FilePath));
+            Windows.Get<LyricsEditorWindow>().OpenForSong(song.FilePath);
             Windows.Open<LyricsEditorWindow>(focus: false);
         }
 

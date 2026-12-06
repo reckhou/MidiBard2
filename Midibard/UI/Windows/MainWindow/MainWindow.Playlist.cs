@@ -318,7 +318,7 @@ internal partial class MainWindow
             if (ImGui.MenuItem("Edit Lyric"))
             {
                 var entry = _navigator.CurrentPlaylist?.Songs?[songIndex];
-                Windows.Get<LyricsEditorWindow>().LoadLrcToEditor(new Lyrics(entry.GetFilePath()));
+                Windows.Get<LyricsEditorWindow>().OpenForSong(entry.GetFilePath());
                 Windows.Open<LyricsEditorWindow>(focus: false);
             }
 
