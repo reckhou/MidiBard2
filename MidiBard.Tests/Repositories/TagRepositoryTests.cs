@@ -35,7 +35,31 @@ public class TagRepositoryTests : IDisposable
         loaded!.Name.ShouldBe("Jazz");
     }
 
-    // GetByIdAsync 
+    [Fact]
+    public async Task CreateAsync_StoresCreationDate()
+    {
+        var before = DateTime.Now.AddSeconds(-1);
+        var created = await _repo.CreateAsync("Pop");
+
+        var loaded = await _repo.GetByIdAsync(created.Id);
+
+        loaded.ShouldNotBeNull().CreatedAt.ShouldNotBeNull().ShouldBeInRange(before, DateTime.Now.AddSeconds(1));
+    }
+
+    [Fact]
+    public async Task GetByIdAsync_TagStoredWithoutDate_HasNoCreationDate()
+    {
+        // a tag saved before CreatedAt existed
+        const int id = 500;
+        _db.Database.GetCollection("tags").Insert(new LiteDB.BsonDocument { ["_id"] = id, ["Name"] = "Old" });
+
+        var loaded = await _repo.GetByIdAsync(id);
+
+        loaded.ShouldNotBeNull().Name.ShouldBe("Old");
+        loaded.CreatedAt.ShouldBeNull();
+    }
+
+    // GetByIdAsync
 
     [Fact]
     public async Task GetByIdAsync_NotFound_ReturnsNull()

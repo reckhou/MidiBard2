@@ -37,7 +37,7 @@ public class LiteDbTagRepository : ITagRepository
     public Task<Tag> CreateAsync(string name) => Task.Run(() =>
     {
         var collection = _database.GetCollection<Tag>("tags");
-        var tag = new Tag { Name = name };
+        var tag = new Tag { Name = name, CreatedAt = DateTime.UtcNow };
         collection.Insert(tag);
         return tag;
     });
@@ -52,7 +52,7 @@ public class LiteDbTagRepository : ITagRepository
         if (existing != null)
             return existing;
 
-        var tag = new Tag { Name = name };
+        var tag = new Tag { Name = name, CreatedAt = DateTime.UtcNow };
         collection.Insert(tag);
         return tag;
     });

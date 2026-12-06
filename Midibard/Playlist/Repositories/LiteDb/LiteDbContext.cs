@@ -240,7 +240,7 @@ public class LiteDbContext : IDisposable
                 {
                     try
                     {
-                        tagCollection.Insert(new Tag { Name = tagName });
+                        tagCollection.Insert(new Tag { Name = tagName, CreatedAt = DateTime.UtcNow });
                     }
                     catch (LiteException)
                     {

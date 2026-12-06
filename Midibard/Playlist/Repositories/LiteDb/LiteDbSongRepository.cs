@@ -541,7 +541,7 @@ public class LiteDbSongRepository : ISongRepository
         if (existing != null)
             return existing;
 
-        var tag = new Tag { Name = tagName };
+        var tag = new Tag { Name = tagName, CreatedAt = DateTime.UtcNow };
         collection.Insert(tag);
         return tag;
     }

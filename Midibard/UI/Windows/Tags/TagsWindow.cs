@@ -18,7 +18,7 @@ namespace MidiBard;
 
 internal class TagsWindow : ThemedWindow
 {
-    private enum SortColumn : uint { Name = 1, Songs = 2 }
+    private enum SortColumn : uint { Name = 1, Songs = 2, Created = 3 }
 
     private const string NewTagPopup = "##NewTagPopup";
     private const string EditTagPopup = "##EditTagPopup";
@@ -111,9 +111,13 @@ internal class TagsWindow : ThemedWindow
         if (!string.IsNullOrWhiteSpace(_search))
             indexes = indexes.Where(i => _tags[i].Name?.Contains(_search, StringComparison.OrdinalIgnoreCase) ?? false);
 
-        indexes = _sortColumn == SortColumn.Songs
-            ? indexes.OrderBy(i => SongCount(_tags[i])).ThenBy(i => _tags[i].Name, StringComparer.OrdinalIgnoreCase)
-            : indexes.OrderBy(i => _tags[i].Name, StringComparer.OrdinalIgnoreCase);
+        indexes = _sortColumn switch
+        {
+            SortColumn.Songs => indexes.OrderBy(i => SongCount(_tags[i])).ThenBy(i => _tags[i].Name, StringComparer.OrdinalIgnoreCase),
+            // tags without a date (created before it was recorded) count as the oldest
+            SortColumn.Created => indexes.OrderBy(i => _tags[i].CreatedAt ?? DateTime.MinValue).ThenBy(i => _tags[i].Name, StringComparer.OrdinalIgnoreCase),
+            _ => indexes.OrderBy(i => _tags[i].Name, StringComparer.OrdinalIgnoreCase),
+        };
 
         _view.AddRange(indexes);
         if (_sortDescending)
@@ -194,7 +198,7 @@ internal class TagsWindow : ThemedWindow
 
     private void DrawTagsTable()
     {
-        using var table = ImRaii.Table("##TagsTable", 4,
+        using var table = ImRaii.Table("##TagsTable", 5,
             ImGuiTableFlags.RowBg | ImGuiTableFlags.PadOuterX | ImGuiTableFlags.Sortable |
             ImGuiTableFlags.NoSavedSettings | ImGuiTableFlags.BordersInnerV |
             ImGuiTableFlags.ScrollY, new Vector2(-1, 0));
@@ -203,6 +207,7 @@ internal class TagsWindow : ThemedWindow
         ImGui.TableSetupColumn("##chk", ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.NoSort);
         ImGui.TableSetupColumn(Language.tags_col_name, ImGuiTableColumnFlags.WidthStretch | ImGuiTableColumnFlags.DefaultSort, 0, (uint)SortColumn.Name);
         ImGui.TableSetupColumn(Language.tags_col_songs, ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.PreferSortDescending, 0, (uint)SortColumn.Songs);
+        ImGui.TableSetupColumn("Created", ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.PreferSortDescending, 0, (uint)SortColumn.Created);
         ImGui.TableSetupColumn("##actions", ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.NoSort);
         ImGui.TableSetupScrollFreeze(0, 1);
         DrawHeaderRow();
@@ -245,7 +250,7 @@ internal class TagsWindow : ThemedWindow
             else _selectedIds.ExceptWith(visibleIds);
         }
 
-        for (int column = 1; column < 4; column++)
+        for (int column = 1; column < 5; column++)
         {
             ImGui.TableSetColumnIndex(column);
             ImGui.TableHeader(ImGui.TableGetColumnName(column));
@@ -280,6 +285,20 @@ internal class TagsWindow : ThemedWindow
             if (ImGui.Selectable($"{count}##songs"))
                 ShowSongs(tag);
             ImUi.ToolTip(Language.tags_songs_tooltip);
+        }
+
+        ImGui.TableNextColumn();
+        ImGui.AlignTextToFramePadding();
+        if (tag.CreatedAt is { } created)
+        {
+            // stored as UTC, read back as local time (LiteDbContext)
+            ImGui.TextUnformatted(created.ToString("yyyy-MM-dd"));
+            ImUi.ToolTip(created.ToString("yyyy-MM-dd HH:mm"));
+        }
+        else
+        {
+            ImUi.TextMuted("-");
+            ImUi.ToolTip("Created before tag dates were recorded");
         }
 
         ImGui.TableNextColumn();
