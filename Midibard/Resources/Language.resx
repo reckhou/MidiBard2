@@ -2436,4 +2436,30 @@ Example: the rule extracts "techno" from "Song _ techno 2001", and the mapping t
         <value>On: open and save files with the Windows file dialog (shortcuts, network drives, recent folders). It opens as a separate window outside the game, which can go behind the game in fullscreen.
 Off: use the in-game file dialog, drawn inside the game window.</value>
     </data>
+    <data name="name_ref_window_title" xml:space="preserve">
+        <value>Instrument Name Reference</value>
+    </data>
+    <data name="name_ref_help" xml:space="preserve">
+        <value>Track names that switch the instrument automatically.
+A track whose name contains one of the accepted names plays that instrument; case, spaces and colons are ignored ("Electric Guitar: Clean", "electricguitarclean" and "ElectricGuitarClean" all work).
+The default name is the one MidiBard writes when it names tracks.</value>
+    </data>
+    <data name="name_ref_col_name" xml:space="preserve">
+        <value>Default name</value>
+    </data>
+    <data name="name_ref_col_accepted" xml:space="preserve">
+        <value>Accepted names</value>
+    </data>
+    <data name="name_ref_copy" xml:space="preserve">
+        <value>Copy the default name</value>
+    </data>
+    <data name="name_ref_copy_all" xml:space="preserve">
+        <value>Copy all (number - default name)</value>
+    </data>
+    <data name="name_ref_copied" xml:space="preserve">
+        <value>Copied to clipboard</value>
+    </data>
+    <data name="name_ref_open" xml:space="preserve">
+        <value>Show the instrument name reference</value>
+    </data>
 </root>

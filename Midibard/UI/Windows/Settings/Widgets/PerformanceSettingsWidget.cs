@@ -79,7 +79,7 @@ internal sealed class PerformanceSettingsWidget : Widget
             ImUi.ToolTip(Language.setting_perf_auto_switch_instrument_trackname_tooltip);
 
             ImGui.SameLine();
-            if (ImUi.IconButtonStyled(FontAwesomeIcon.InfoCircle, ImUiTone.Info, "BtnInstrumentsNameReference", "Click to show instruments name reference"))
+            if (ImUi.IconButtonStyled(FontAwesomeIcon.InfoCircle, ImUiTone.Info, "BtnInstrumentsNameReference", Language.name_ref_open))
                 _showInstrumentNameReferenceWindow ^= true;
 
             ImGui.Checkbox(Language.setting_perf_auto_switch_instrument_filename, ref cfg.autoSwitchInstrumentBySongName);
@@ -218,52 +218,83 @@ internal sealed class PerformanceSettingsWidget : Widget
     {
         if (!_showInstrumentNameReferenceWindow) return;
 
+        ImGui.SetNextWindowSize(ImGuiHelpers.ScaledVector2(560, 520), ImGuiCond.FirstUseEver);
         ImGui.SetNextWindowSizeConstraints(
-            new Vector2(250, 100) * ImGuiHelpers.GlobalScale,
+            new Vector2(300, 150) * ImGuiHelpers.GlobalScale,
             ImGuiHelpers.MainViewport.Size);
 
-        if (ImGui.Begin("Track Name References For Auto-Switch Instruments", ref _showInstrumentNameReferenceWindow))
+        if (ImGui.Begin($"{Language.name_ref_window_title}###InstrumentNameReference", ref _showInstrumentNameReferenceWindow))
         {
-            if (ImGui.Button("Copy All##CopyAllReferenceNamesBtn"))
-            {
-                var result = string.Join(Environment.NewLine,
-                    InstrumentHelper.Instruments
-                    .Where(instrument => instrument.Row.RowId > 0)
-                    .Select(instrument =>
-                        $"{instrument.Row.RowId} - {instrument.TrackName}"
-                    )
-                );
-                ImGui.SetClipboardText(result);
-                DalamudApi.ShowNotification("Copied to clipboard", NotificationType.Info, 5000);
-            }
-
+            ImUi.TextMuted(Language.name_ref_help.Split('\n')[0]);
+            ImUi.HelpMarker(Language.name_ref_help);
             ImGui.Spacing();
-
-            if (ImGui.BeginTable("###InstrumentReferenceTable", 3,
-                    ImGuiTableFlags.BordersInnerH | ImGuiTableFlags.RowBg))
-            {
-                ImGui.TableSetupColumn("ID", ImGuiTableColumnFlags.WidthFixed);
-                ImGui.TableSetupColumn("##InstrumentImage", ImGuiTableColumnFlags.WidthFixed);
-                ImGui.TableSetupColumn("Track Name", ImGuiTableColumnFlags.WidthStretch);
-                ImGui.TableHeadersRow();
-
-                foreach (var instrument in InstrumentHelper.Instruments)
-                {
-                    if (instrument.Row.RowId == 0) continue;
-                    ImGui.TableNextColumn();
-                    ImGui.Text($"{instrument.Row.RowId}");
-
-                    ImGui.TableNextColumn();
-                    DalamudApi.TextureProvider.DrawIcon(instrument.IconId, ImGuiHelpers.ScaledVector2(40, 40));
-
-                    ImGui.TableNextColumn();
-                    ImGui.AlignTextToFramePadding();
-                    ImUi.TextCopyable(instrument.TrackName);
-                    ImUi.ToolTip("Click to copy");
-                }
-                ImGui.EndTable();
-            }
+            DrawInstrumentNameReferenceTable();
         }
         ImGui.End();
+    }
+
+    private static void DrawInstrumentNameReferenceTable()
+    {
+        using var table = ImRaii.Table("##InstrumentReferenceTable", 5,
+            ImGuiTableFlags.RowBg | ImGuiTableFlags.BordersInnerV | ImGuiTableFlags.PadOuterX |
+            ImGuiTableFlags.ScrollY | ImGuiTableFlags.NoSavedSettings);
+        if (!table) return;
+
+        var iconSize = ImGuiHelpers.ScaledVector2(32, 32);
+        ImGui.TableSetupColumn("#", ImGuiTableColumnFlags.WidthFixed);
+        ImGui.TableSetupColumn("##icon", ImGuiTableColumnFlags.WidthFixed, iconSize.X);
+        ImGui.TableSetupColumn(Language.name_ref_col_name, ImGuiTableColumnFlags.WidthStretch, 1f);
+        ImGui.TableSetupColumn(Language.name_ref_col_accepted, ImGuiTableColumnFlags.WidthStretch, 1.2f);
+        ImGui.TableSetupColumn("##actions", ImGuiTableColumnFlags.WidthFixed);
+        ImGui.TableSetupScrollFreeze(0, 1);
+
+        // header row: column names, and "copy all" in the actions column
+        ImGui.TableNextRow(ImGuiTableRowFlags.Headers);
+        for (int column = 0; column < 4; column++)
+        {
+            ImGui.TableSetColumnIndex(column);
+            ImGui.TableHeader(ImGui.TableGetColumnName(column));
+        }
+        ImGui.TableSetColumnIndex(4);
+        if (ImUi.IconButton(FontAwesomeIcon.Copy, "##CopyAllReferenceNamesBtn", Language.name_ref_copy_all))
+        {
+            var result = string.Join(Environment.NewLine,
+                InstrumentHelper.Instruments
+                    .Where(instrument => instrument.Row.RowId > 0)
+                    .Select(instrument => $"{instrument.Row.RowId} - {instrument.TrackName}"));
+            ImGui.SetClipboardText(result);
+            DalamudApi.ShowNotification(Language.name_ref_copied, NotificationType.Info, 3000);
+        }
+
+        foreach (var instrument in InstrumentHelper.Instruments)
+        {
+            var rowId = instrument.Row.RowId;
+            if (rowId == 0) continue;
+
+            using var id = ImRaii.PushId((int)rowId);
+            ImGui.TableNextRow();
+
+            ImGui.TableNextColumn();
+            ImGui.AlignTextToFramePadding();
+            ImGui.TextUnformatted($"{rowId}");
+
+            ImGui.TableNextColumn();
+            DalamudApi.TextureProvider.DrawIcon(instrument.IconId, iconSize);
+
+            ImGui.TableNextColumn();
+            ImGui.AlignTextToFramePadding();
+            ImGui.TextUnformatted(instrument.TrackName);
+
+            ImGui.TableNextColumn();
+            ImGui.AlignTextToFramePadding();
+            ImUi.TextMuted(string.Join(", ", TrackInfo.GetAcceptedNames(rowId)));
+
+            ImGui.TableNextColumn();
+            if (ImUi.IconButton(FontAwesomeIcon.Copy, "##CopyName", Language.name_ref_copy))
+            {
+                ImGui.SetClipboardText(instrument.TrackName);
+                DalamudApi.ShowNotification(Language.name_ref_copied, NotificationType.Info, 3000);
+            }
+        }
     }
 }

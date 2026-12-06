@@ -4503,4 +4503,60 @@ internal class Language
             return ResourceManager.GetString("setting_general_w32_file_dialog_tooltip", resourceCulture);
         }
     }
+    internal static string name_ref_window_title
+    {
+        get
+        {
+            return ResourceManager.GetString("name_ref_window_title", resourceCulture);
+        }
+    }
+    internal static string name_ref_help
+    {
+        get
+        {
+            return ResourceManager.GetString("name_ref_help", resourceCulture);
+        }
+    }
+    internal static string name_ref_col_name
+    {
+        get
+        {
+            return ResourceManager.GetString("name_ref_col_name", resourceCulture);
+        }
+    }
+    internal static string name_ref_col_accepted
+    {
+        get
+        {
+            return ResourceManager.GetString("name_ref_col_accepted", resourceCulture);
+        }
+    }
+    internal static string name_ref_copy
+    {
+        get
+        {
+            return ResourceManager.GetString("name_ref_copy", resourceCulture);
+        }
+    }
+    internal static string name_ref_copy_all
+    {
+        get
+        {
+            return ResourceManager.GetString("name_ref_copy_all", resourceCulture);
+        }
+    }
+    internal static string name_ref_copied
+    {
+        get
+        {
+            return ResourceManager.GetString("name_ref_copied", resourceCulture);
+        }
+    }
+    internal static string name_ref_open
+    {
+        get
+        {
+            return ResourceManager.GetString("name_ref_open", resourceCulture);
+        }
+    }
 }

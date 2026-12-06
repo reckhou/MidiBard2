@@ -153,6 +153,10 @@ public record TrackInfo
         return trackInfo;
     }
 
+    /// <summary>The words a track name can contain to switch to this instrument (spaces and colons are ignored).</summary>
+    public static IReadOnlyList<string> GetAcceptedNames(uint instrumentId) =>
+        instrumentIdMap.Where(pair => pair.Value == instrumentId).Select(pair => pair.Key).ToList();
+
     public static uint? GetInstrumentIdByName(string trackName, ushort? defaultInstrumentId = null)
     {
         RegexOptions regexOptions = RegexOptions.IgnoreCase | RegexOptions.Multiline;
