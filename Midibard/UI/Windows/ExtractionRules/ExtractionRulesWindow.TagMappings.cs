@@ -33,7 +33,7 @@ internal partial class ExtractionRulesWindow
 
         ImGui.SameLine();
         if (ImUi.IconButton(FontAwesomeIcon.Tags, "##OpenTagsWindowBtn", Language.tag_mapping_manage_tags, size: Style.Dimensions.ButtonLarge))
-            Windows.Open<TagsWindow>();
+            Windows.Toggle<TagsWindow>();
 
         ImGui.SameLine();
         ImUi.HelpMarker(Language.tag_mapping_help, sameline: false);

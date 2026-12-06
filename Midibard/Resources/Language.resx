@@ -2391,7 +2391,7 @@ Example: the rule extracts "techno" from "Song _ techno 2001", and the mapping t
         <value>Add mapping</value>
     </data>
     <data name="tag_mapping_manage_tags" xml:space="preserve">
-        <value>Open the tags window</value>
+        <value>Show or hide the tags window</value>
     </data>
     <data name="tag_mapping_empty" xml:space="preserve">
         <value>No mappings yet. Click + to add one.</value>
