@@ -58,8 +58,26 @@ internal sealed class EnsembleSettingsWidget : Widget
     public override void Draw()
     {
         EnsureLabelsValid();
-        var cfg = Config;
 
+        DrawSyncCard();
+        ImGui.Spacing();
+        DrawTimingsCard();
+        ImGui.Spacing();
+        DrawInstrumentsCard();
+        ImGui.Spacing();
+        DrawGameSettingsCard();
+        ImGui.Spacing();
+        DrawTrackAssignmentCard();
+        ImGui.Spacing();
+        DrawEnsembleMembersSettings();
+        ImGui.Spacing();
+        DrawDefaultPlaylistOptions();
+    }
+
+    /// <summary>Keeping the clients together: settings sync, multiple devices, heartbeat sync.</summary>
+    private void DrawSyncCard()
+    {
+        var cfg = Config;
         using (ImUi.Card("Sync", FontAwesomeIcon.Sync))
         {
             if (ImGui.Checkbox(Language.setting_ensemble_sync_clients, ref cfg.SyncClients))
@@ -77,19 +95,58 @@ internal sealed class EnsembleSettingsWidget : Widget
                 IpcProvider.SyncAllSettings();
             ImUi.ToolTip(Language.setting_ensemble_monitor_tooltip);
 
-            ImGui.Text(Language.setting_ensemble_indicator_delay);
-            ImGui.SetNextItemWidth(ImGui.GetContentRegionAvail().X * 0.4f);
-            if (ImGui.DragFloat("##EnsembleIndicatorDelay", ref cfg.EnsembleIndicatorDelay, 0.1f, 0, 10, "%.1fs"))
+
+            bool pmdWasOn = cfg.playOnMultipleDevices;
+            if (ImGui.Checkbox(Language.setting_ensemble_play_on_multiple_devices, ref cfg.playOnMultipleDevices))
             {
-                cfg.EnsembleIndicatorDelay = Math.Clamp(cfg.EnsembleIndicatorDelay, 0.0f, 10.0f);
-                IpcProvider.SyncAllSettings();
+                if (pmdWasOn || cfg.playOnMultipleDevices)
+                    ChatWatcher.SendPlayOnMultipleDevices(cfg.playOnMultipleDevices);
             }
-            if (ImGui.IsItemClicked(ImGuiMouseButton.Right))
+            ImUi.HelpMarker("""
+            Choose this if your bards are spread between different devices.
+            Enables Party Chat Commands:
+                pmd => Toggle play on multiple devices
+                switchto [song index] => switch to song number
+                startensemble => start ensemble
+                stopensemble => stop ensemble
+
+                play => start solo play
+                stop => stop solo play
+                close => stop playing
+
+                speed [speed amount] => set playback speed
+                transpose [transpose amount] => transpose global by octaves
+                updateinstrument => update instrument
+                updatedefaultperformer => updatedefaultperformer
+
+                usechatplaylistsync =>use chat playlist sync, allow control playlist via chat
+                playlistmove [song index] [to position] => move
+                playlistremove [song index] => remove song from playlist
+                reloadplaylist => reload playlist
+
+                downloadsong [song url] => download song from xivmidi.com
+            """);
+
+            if (cfg.playOnMultipleDevices)
             {
-                cfg.EnsembleIndicatorDelay = 4.0f;
-                IpcProvider.SyncAllSettings();
+                using (ImRaii.PushIndent())
+                {
+                    bool chatWasOn = cfg.useChatPlaylistSync;
+                    if (ImGui.Checkbox("Use party chat for playlist sync", ref cfg.useChatPlaylistSync))
+                    {
+                        if (chatWasOn || cfg.useChatPlaylistSync)
+                            ChatWatcher.SendUseChatPlaylistSync(cfg.useChatPlaylistSync);
+                    }
+                    ImUi.HelpMarker("When this option is active, only the party leader can remove and reorder songs from the playlist, these options are blocked for other members.");
+
+                    ImGuiHelpers.ScaledDummy(0, 8);
+
+                    if (ImGui.Checkbox("Using File Sharing Services", ref cfg.usingFileSharingServices))
+                        IpcProvider.SyncAllSettings();
+                    ImUi.ToolTip("Using File Sharing Services like Google Drive to sync songs and performer settings.");
+                }
             }
-            ImUi.ToolTip("Metronometer delay start time. Right-click to reset");
+
 
             if (ImGui.Checkbox("Use Heartbeat Sync##UseHeartbeatSync", ref cfg.UseHeartbeatSync))
                 IpcProvider.SyncAllSettings();
@@ -182,84 +239,42 @@ internal sealed class EnsembleSettingsWidget : Widget
                 }
             }
         }
+    }
 
-        ImGui.Spacing();
-
-        using (ImUi.Card(Language.setting_ensembe_title, FontAwesomeIcon.Users))
+    /// <summary>When the notes sound: the metronome delay, the end of the ensemble, the instrument compensation.</summary>
+    private void DrawTimingsCard()
+    {
+        var cfg = Config;
+        using (ImUi.Card("Timings", FontAwesomeIcon.Stopwatch))
         {
-            bool pmdWasOn = cfg.playOnMultipleDevices;
-            if (ImGui.Checkbox(Language.setting_ensemble_play_on_multiple_devices, ref cfg.playOnMultipleDevices))
+            ImGui.Text(Language.setting_ensemble_indicator_delay);
+            ImGui.SetNextItemWidth(ImGui.GetContentRegionAvail().X * 0.4f);
+            if (ImGui.DragFloat("##EnsembleIndicatorDelay", ref cfg.EnsembleIndicatorDelay, 0.1f, 0, 10, "%.1fs"))
             {
-                if (pmdWasOn || cfg.playOnMultipleDevices)
-                    ChatWatcher.SendPlayOnMultipleDevices(cfg.playOnMultipleDevices);
-            }
-            ImUi.HelpMarker("""
-            Choose this if your bards are spread between different devices.
-            Enables Party Chat Commands:
-                pmd => Toggle play on multiple devices
-                switchto [song index] => switch to song number
-                startensemble => start ensemble
-                stopensemble => stop ensemble
-
-                play => start solo play
-                stop => stop solo play
-                close => stop playing
-
-                speed [speed amount] => set playback speed
-                transpose [transpose amount] => transpose global by octaves
-                updateinstrument => update instrument
-                updatedefaultperformer => updatedefaultperformer
-
-                usechatplaylistsync =>use chat playlist sync, allow control playlist via chat
-                playlistmove [song index] [to position] => move
-                playlistremove [song index] => remove song from playlist
-                reloadplaylist => reload playlist
-
-                downloadsong [song url] => download song from xivmidi.com
-            """);
-
-            if (cfg.playOnMultipleDevices)
-            {
-                using (ImRaii.PushIndent())
-                {
-                    bool chatWasOn = cfg.useChatPlaylistSync;
-                    if (ImGui.Checkbox("Use party chat for playlist sync", ref cfg.useChatPlaylistSync))
-                    {
-                        if (chatWasOn || cfg.useChatPlaylistSync)
-                            ChatWatcher.SendUseChatPlaylistSync(cfg.useChatPlaylistSync);
-                    }
-                    ImUi.HelpMarker("When this option is active, only the party leader can remove and reorder songs from the playlist, these options are blocked for other members.");
-
-                    ImGuiHelpers.ScaledDummy(0, 8);
-
-                    if (ImGui.Checkbox("Using File Sharing Services", ref cfg.usingFileSharingServices))
-                        IpcProvider.SyncAllSettings();
-                    ImUi.ToolTip("Using File Sharing Services like Google Drive to sync songs and performer settings.");
-                }
-            }
-
-            if (ImGui.Checkbox(Language.setting_ensemble_ignore_default_performer, ref cfg.IgnoreDefaultPerformer))
-                IpcProvider.SyncAllSettings();
-            ImUi.ToolTip("Ignores the default performer settings");
-
-            if (ImGui.Checkbox("Ignore JSON files", ref cfg.IgnoreJsonConfigFile))
-                IpcProvider.SyncAllSettings();
-            ImUi.ToolTip("Allows testing track assignment rules without using the JSON files");
-
-            if (ImGui.Checkbox("Ignore JSON check", ref cfg.IgnoreJsonConfigFileCheck))
-                IpcProvider.SyncAllSettings();
-            ImUi.ToolTip("Allows using JSON files that differ from the MIDI file (track order/name).");
-
-            if (ImGui.Checkbox("Unequip Instruments On Ensemble End", ref cfg.UnequipInstrumentsOnEnsembleEnd))
-                IpcProvider.SyncAllSettings();
-
-            if (ImGui.Checkbox(Language.setting_ensemble_update_instrument_on_begin, ref cfg.UpdateInstrumentBeforeReadyCheck))
-            {
+                cfg.EnsembleIndicatorDelay = Math.Clamp(cfg.EnsembleIndicatorDelay, 0.0f, 10.0f);
                 IpcProvider.SyncAllSettings();
             }
-            ImUi.ToolTip("Update instruments before start ensemble (Local bards only)");
+            if (ImGui.IsItemClicked(ImGuiMouseButton.Right))
+            {
+                cfg.EnsembleIndicatorDelay = 4.0f;
+                IpcProvider.SyncAllSettings();
+            }
+            ImUi.ToolTip("Metronometer delay start time. Right-click to reset");
 
-            if (cfg.UpdateInstrumentBeforeReadyCheck)
+            ImGui.SetNextItemWidth(ImGui.GetContentRegionAvail().X * 0.4f);
+            if (ImGui.DragFloat("Ensemble Stop Delay##EnsembleStopDelay", ref cfg.EnsembleStopDelay, 1, 0, 10, "%.1fs"))
+            {
+                cfg.EnsembleStopDelay = Math.Clamp(cfg.EnsembleStopDelay, 0, 10);
+                IpcProvider.SyncAllSettings();
+            }
+            if (ImGui.IsItemClicked(ImGuiMouseButton.Right))
+            {
+                cfg.EnsembleStopDelay = 3;
+                IpcProvider.SyncAllSettings();
+            }
+            ImUi.ToolTip("Automatically stops the ensemble while the metronome is running.");
+
+            using (ImRaii.Disabled(!cfg.UpdateInstrumentBeforeReadyCheck))
             {
                 ImGui.SetNextItemWidth(ImGui.GetContentRegionAvail().X * 0.4f);
                 if (ImGui.DragInt("Pre-ready check delay (ms)##PreReadyCheckDelay", ref cfg.PreReadyCheckDelayMs, 1, 0, 3000))
@@ -275,48 +290,6 @@ internal sealed class EnsembleSettingsWidget : Widget
                 ImUi.ToolTip("Delay between sending instrument update and triggering the ready check.");
             }
 
-            ImGui.SetNextItemWidth(ImGui.GetContentRegionAvail().X * 0.4f);
-            if (ImGui.DragFloat("Ensemble Stop Delay##EnsembleStopDelay", ref cfg.EnsembleStopDelay, 1, 0, 10, "%.1fs"))
-            {
-                cfg.EnsembleStopDelay = Math.Clamp(cfg.EnsembleStopDelay, 0, 10);
-                IpcProvider.SyncAllSettings();
-            }
-            if (ImGui.IsItemClicked(ImGuiMouseButton.Right))
-            {
-                cfg.EnsembleStopDelay = 3;
-                IpcProvider.SyncAllSettings();
-            }
-            ImUi.ToolTip("Automatically stops the ensemble while the metronome is running.");
-
-            ImGui.Spacing();
-            ImGui.Spacing();
-
-            using (ImUi.Card("Auto Set Game Settings", FontAwesomeIcon.Cogs, style: ImUiCardStyle.Outlined))
-            {
-                if (ImGui.Checkbox("Auto set off AFK switching time", ref cfg.AutoSetOffAFKSwitchingTime))
-                {
-                    IpcProvider.SyncAllSettings();
-                }
-                ImUi.ToolTip("Disable afk switching time while in performance mode");
-
-                if (ImGui.Checkbox("Auto set FPS to 60", ref cfg.AutoSetFps))
-                {
-                    IpcProvider.SyncAllSettings();
-                }
-                ImUi.ToolTip("Set FPS to 60 during perfomance mode, restoring the original setting afterward");
-
-                if (ImGui.Checkbox("Auto set limit FPS when inactive", ref cfg.AutoSetLimitFpsWhenInactive))
-                {
-                    IpcProvider.SyncAllSettings();
-                }
-                ImUi.ToolTip("Enable/disable inactive FPS limiting during performance mode, restoring the original setting afterward");
-
-                if (ImGui.Checkbox("Auto set display object limit", ref cfg.AutoSetDisplayObjectLimit))
-                {
-                    IpcProvider.SyncAllSettings();
-                }
-                ImUi.ToolTip("Set display object limit to minimun during performance mode, restoring the original setting afterward");
-            }
 
             ImGui.AlignTextToFramePadding();
             ImGui.SetNextItemWidth(200 * ImGuiHelpers.GlobalScale);
@@ -343,86 +316,262 @@ internal sealed class EnsembleSettingsWidget : Widget
                     Windows.Toggle<InstrumentCompensationWindow>();
             }
         }
-        ImGui.Spacing();
-        DrawDefaultPerformerOptions();
-        ImGui.Spacing();
-        DrawDefaultPlaylistOptions();
-        ImGui.Spacing();
-        DrawTrackAssignmentGlobalSettings();
-        ImGui.Spacing();
-        DrawEnsembleMembersSettings();
     }
+
+    /// <summary>Equipping and unequipping the instruments around an ensemble.</summary>
+    private void DrawInstrumentsCard()
+    {
+        var cfg = Config;
+        using (ImUi.Card("Instruments", FontAwesomeIcon.Guitar))
+        {
+            if (ImGui.Checkbox(Language.setting_ensemble_update_instrument_on_begin, ref cfg.UpdateInstrumentBeforeReadyCheck))
+            {
+                IpcProvider.SyncAllSettings();
+            }
+            ImUi.ToolTip("Update instruments before start ensemble (Local bards only)");
+
+            if (ImGui.Checkbox("Unequip Instruments On Ensemble End", ref cfg.UnequipInstrumentsOnEnsembleEnd))
+                IpcProvider.SyncAllSettings();
+        }
+    }
+
+    /// <summary>Game settings changed during performance mode and restored afterward.</summary>
+    private void DrawGameSettingsCard()
+    {
+        var cfg = Config;
+        using (ImUi.Card("Game Settings Optimization", FontAwesomeIcon.Cogs))
+        {
+            if (ImGui.Checkbox("Auto set off AFK switching time", ref cfg.AutoSetOffAFKSwitchingTime))
+            {
+                IpcProvider.SyncAllSettings();
+            }
+            ImUi.ToolTip("Disable afk switching time while in performance mode");
+
+            if (ImGui.Checkbox("Auto set FPS to 60", ref cfg.AutoSetFps))
+            {
+                IpcProvider.SyncAllSettings();
+            }
+            ImUi.ToolTip("Set FPS to 60 during perfomance mode, restoring the original setting afterward");
+
+            if (ImGui.Checkbox("Auto set limit FPS when inactive", ref cfg.AutoSetLimitFpsWhenInactive))
+            {
+                IpcProvider.SyncAllSettings();
+            }
+            ImUi.ToolTip("Enable/disable inactive FPS limiting during performance mode, restoring the original setting afterward");
+
+            if (ImGui.Checkbox("Auto set display object limit", ref cfg.AutoSetDisplayObjectLimit))
+            {
+                IpcProvider.SyncAllSettings();
+            }
+            ImUi.ToolTip("Set display object limit to minimun during performance mode, restoring the original setting afterward");
+        }
+    }
+
+    /// <summary>
+    /// Where the ensemble track assignment comes from, in this order: the song's JSON file, the track assignment
+    /// rules, the default performer, then each client's own track selection.
+    /// </summary>
+    private void DrawTrackAssignmentCard()
+    {
+        using var card = ImUi.CollapsibleCard("Track Assignment", FontAwesomeIcon.UserCog, defaultOpen: false);
+        if (!card.Open) return;
+
+        var cfg = Config;
+        ImUi.TextMuted("Order: song JSON file, then rules, then default performer, then each client's track selection.");
+        ImGui.Spacing();
+
+        using (ImUi.Card("JSON Files", FontAwesomeIcon.FileCode, style: ImUiCardStyle.Outlined))
+        {
+            if (ImGui.Checkbox("Ignore JSON files", ref cfg.IgnoreJsonConfigFile))
+                IpcProvider.SyncAllSettings();
+            ImUi.ToolTip("Allows testing track assignment rules without using the JSON files");
+
+            if (ImGui.Checkbox("Ignore JSON check", ref cfg.IgnoreJsonConfigFileCheck))
+                IpcProvider.SyncAllSettings();
+            ImUi.ToolTip("Allows using JSON files that differ from the MIDI file (track order/name).");
+        }
+
+        ImGui.Spacing();
+        using (ImUi.Card("Rules", FontAwesomeIcon.Random, style: ImUiCardStyle.Outlined))
+            DrawTrackAssignmentRules();
+
+        ImGui.Spacing();
+        using (ImUi.Card(Language.setting_ensemble_default_performer, FontAwesomeIcon.UsersLine, style: ImUiCardStyle.Outlined))
+        {
+            if (ImGui.Checkbox(Language.setting_ensemble_ignore_default_performer, ref cfg.IgnoreDefaultPerformer))
+                IpcProvider.SyncAllSettings();
+            ImUi.ToolTip("Ignores the default performer settings");
+
+            DrawDefaultPerformerOptions();
+        }
+    }
+
+    // Default performer editor: the tracks text of the row being edited, and the performer to add
+    private ulong _editingPerformerCid;
+    private string _editingPerformerTracks = string.Empty;
 
     private void DrawDefaultPerformerOptions()
     {
-        using var card = ImUi.CollapsibleCard(Language.setting_ensemble_default_performer, FontAwesomeIcon.UserCog, defaultOpen: false);
-        if (!card.Open) return;
-
-        ImGui.Spacing();
-        using (ImRaii.PushIndent())
-        {
-            ImGui.Text(Language.setting_ensemble_default_performer_folder);
-            ImUi.HelpMarker("""
+        ImGui.Text(Language.setting_ensemble_default_performer_folder);
+        ImUi.HelpMarker("""
             The default performer is a configuration file used by the ensemble to assign default tracks to bards.
-            You can set it up in the ensemble panel by assigning tracks to each bard and then using the Export to Default Performer option.
+            Edit it below, or assign tracks in the ensemble panel and use Export to Default Performer.
             This way, every time you load a song, the bards will always have the same tracks assigned. If a specific JSON configuration file exists for the song, it will override this configuration.
             """);
 
-            ImGui.Text(Path.ChangeExtension(Config.defaultPerformerFolder, null).EllipsisPath(40));
+        ImGui.Text(Path.ChangeExtension(Config.defaultPerformerFolder, null).EllipsisPath(40));
 
-            ImGui.SameLine();
-            ImGuiHelpers.ScaledDummy(20);
-            ImGui.SameLine();
+        ImGui.SameLine();
+        ImGuiHelpers.ScaledDummy(20);
+        ImGui.SameLine();
 
-            if (ImUi.IconButton(FontAwesomeIcon.FolderOpen, "##BtnOpenDefaultPerformerFolder", Language.common_action_open_folder))
-                WindowsApi.OpenFolder(Config.defaultPerformerFolder);
+        if (ImUi.IconButton(FontAwesomeIcon.FolderOpen, "##BtnOpenDefaultPerformerFolder", Language.common_action_open_folder))
+            WindowsApi.OpenFolder(Config.defaultPerformerFolder);
 
-            ImGui.SameLine();
-            if (ImUi.IconButton(FontAwesomeIcon.FolderPlus, "##BtnChangeDefaultPerformerFolder", Language.common_action_change_folder))
+        ImGui.SameLine();
+        if (ImUi.IconButton(FontAwesomeIcon.FolderPlus, "##BtnChangeDefaultPerformerFolder", Language.common_action_change_folder))
+        {
+            FileDialogService.FileDialogManager.OpenFolderDialog("Set Default Performer Folder", (result, filePath) =>
             {
-                FileDialogService.FileDialogManager.OpenFolderDialog("Set Default Performer Folder", (result, filePath) =>
-                {
-                    if (!result) return;
-                    MidiFileConfigManager.SetDefaultPerformerFolder(filePath);
-                    IpcProvider.SyncAllSettings();
-                    IpcProvider.UpdateDefaultPerformer(MidiFileConfigManager.defaultPerformer);
-                }, Config.defaultPerformerFolder);
-            }
+                if (!result) return;
+                MidiFileConfigManager.SetDefaultPerformerFolder(filePath);
+                IpcProvider.SyncAllSettings();
+                IpcProvider.UpdateDefaultPerformer(MidiFileConfigManager.defaultPerformer);
+            }, Config.defaultPerformerFolder);
+        }
 
-            ImGui.SameLine();
-            if (ImUi.IconButton(FontAwesomeIcon.RedoAlt, "##BtnResetDefaultPerformerFolder", "Reset default performer"))
+        ImGui.SameLine();
+        if (ImUi.IconButtonStyled(FontAwesomeIcon.RedoAlt, ImUiTone.Danger, "##BtnResetDefaultPerformerFolder", "Reset default performer (clears every performer)\n" + Language.common_tooltip_confirm))
+        {
+            if (ImGui.GetIO().KeyCtrl)
                 MidiFileConfigManager.ResetDefaultPerformer();
+        }
 
-            ImGui.Separator();
-            ImGui.Spacing();
-            ImGui.Text(Language.setting_ensemble_default_performer_tracks);
+        ImGui.Spacing();
+        ImGui.Text(Language.setting_ensemble_default_performer_tracks);
+        ImUi.HelpMarker("Tracks are 1-based, separated by commas, with ranges: 1, 3-5.\nThe arrows swap a performer's tracks with the one above or below.");
+        DrawDefaultPerformerEditor();
+    }
 
-            var partyMembers = DalamudApi.PartyList
-                .Select(p => p.GetPartyMemberData())
-                .Where(p => MidiFileConfigManager.defaultPerformer?.TrackMappingDict?.ContainsKey(p.Cid) == true)
-                .ToList();
+    /// <summary>The default performer's performers and tracks: edit the tracks, swap, remove, add.</summary>
+    private void DrawDefaultPerformerEditor()
+    {
+        MidiFileConfigManager.defaultPerformer ??= new DefaultPerformer();
+        var mapping = MidiFileConfigManager.defaultPerformer.TrackMappingDict;
+        var names = GetKnownPerformerNames();
+        var memberOrder = Config.EnsembleMemberConfigs
+            .SelectMany(m => new[] { m.Cid }.Concat(m.LinkedEnsembleMembers?.Select(l => l.Cid) ?? []));
+        var performers = DefaultPerformerEditing.OrderPerformers(mapping, memberOrder);
 
-            if (partyMembers.Count == 0)
+        var changed = false;
+        ulong? toRemove = null;
+        (ulong, ulong)? toSwap = null;
+
+        if (performers.Count == 0)
+        {
+            ImUi.TextMuted(Language.common_label_empty);
+        }
+        else if (ImGui.BeginTable("##DefaultPerformerTable", 3, ImGuiTableFlags.RowBg | ImGuiTableFlags.PadOuterX | ImGuiTableFlags.NoSavedSettings))
+        {
+            ImGui.TableSetupColumn("Name", ImGuiTableColumnFlags.WidthStretch, 1);
+            ImGui.TableSetupColumn("Tracks", ImGuiTableColumnFlags.WidthStretch, 1);
+            ImGui.TableSetupColumn("Actions", ImGuiTableColumnFlags.WidthFixed);
+
+            for (var i = 0; i < performers.Count; i++)
             {
-                using (ImRaii.PushIndent())
+                var cid = performers[i];
+                using var id = ImRaii.PushId(i);
+                ImGui.TableNextRow();
+
+                ImGui.TableNextColumn();
+                ImGui.AlignTextToFramePadding();
+                ImGui.TextUnformatted(names.GetValueOrDefault(cid, $"Unknown ({cid})"));
+
+                ImGui.TableNextColumn();
+                var text = _editingPerformerCid == cid ? _editingPerformerTracks : DefaultPerformerEditing.FormatTracks(mapping[cid]);
+                ImGui.SetNextItemWidth(-1);
+                if (ImGui.InputText("##tracks", ref text, 128))
                 {
-                    ImGui.Text(Language.common_label_empty);
+                    _editingPerformerCid = cid;
+                    _editingPerformerTracks = text;
                 }
+                if (ImGui.IsItemDeactivatedAfterEdit())
+                {
+                    mapping[cid] = DefaultPerformerEditing.ParseTracks(_editingPerformerTracks);
+                    _editingPerformerCid = 0;
+                    changed = true;
+                }
+
+                ImGui.TableNextColumn();
+                using (ImRaii.Disabled(i == 0))
+                {
+                    if (ImUi.IconButton(FontAwesomeIcon.ArrowUp, "##swapUp", "Swap tracks with the performer above"))
+                        toSwap = (cid, performers[i - 1]);
+                }
+                ImGui.SameLine();
+                using (ImRaii.Disabled(i == performers.Count - 1))
+                {
+                    if (ImUi.IconButton(FontAwesomeIcon.ArrowDown, "##swapDown", "Swap tracks with the performer below"))
+                        toSwap = (cid, performers[i + 1]);
+                }
+                ImGui.SameLine();
+                if (ImUi.IconButtonStyled(FontAwesomeIcon.TrashAlt, ImUiTone.Danger, "##remove", Language.common_tooltip_confirm) && ImGui.GetIO().KeyCtrl)
+                    toRemove = cid;
             }
 
-            foreach (var partyMember in partyMembers)
+            ImGui.EndTable();
+        }
+
+        if (toSwap is var (first, second))
+        {
+            DefaultPerformerEditing.SwapTracks(mapping, first, second);
+            changed = true;
+        }
+
+        if (toRemove is ulong removed)
+        {
+            mapping.Remove(removed);
+            changed = true;
+        }
+
+        var candidates = names.Where(pair => !mapping.ContainsKey(pair.Key)).ToList();
+        using (ImRaii.Disabled(candidates.Count == 0))
+        {
+            ImGui.SetNextItemWidth(ImGui.GetContentRegionAvail().X * 0.5f);
+            using var combo = ImRaii.Combo("##AddDefaultPerformer", "Add performer...");
+            if (combo)
             {
-                var playerInfo = $"{partyMember.Name}@{partyMember.World}";
-                var playerTracks = string.Join(", ", MidiFileConfigManager.defaultPerformer.TrackMappingDict
-                    .GetValueOrDefault(partyMember.Cid).Select(n => n + 1));
-                ImGui.Text(playerInfo);
-                using (ImRaii.PushIndent())
+                foreach (var (cid, name) in candidates)
                 {
-                    ImGui.Text($"Tracks: {playerTracks}");
+                    if (ImGui.Selectable($"{name}##{cid}") && DefaultPerformerEditing.AddPerformer(mapping, cid))
+                        changed = true;
                 }
             }
         }
-        ImGui.Spacing();
+        ImUi.ToolTip("Party members and configured ensemble members not in the default performer yet.");
+
+        if (changed)
+            MidiFileConfigManager.SaveEditedDefaultPerformer();
+    }
+
+    /// <summary>Names of the performers we know: the configured ensemble members, then the party.</summary>
+    private Dictionary<ulong, string> GetKnownPerformerNames()
+    {
+        var names = new Dictionary<ulong, string>();
+        foreach (var member in Config.EnsembleMemberConfigs)
+        {
+            names.TryAdd(member.Cid, member.Name);
+            foreach (var linked in member.LinkedEnsembleMembers ?? [])
+                names.TryAdd(linked.Cid, linked.Name);
+        }
+
+        foreach (var partyMember in DalamudApi.PartyList.Select(p => p.GetPartyMemberData()))
+        {
+            if (partyMember.Cid != 0)
+                names.TryAdd(partyMember.Cid, $"{partyMember.Name}@{partyMember.World}");
+        }
+
+        return names;
     }
 
     private void DrawDefaultPlaylistOptions()
@@ -513,11 +662,8 @@ internal sealed class EnsembleSettingsWidget : Widget
         });
     }
 
-    private void DrawTrackAssignmentGlobalSettings()
+    private void DrawTrackAssignmentRules()
     {
-        using var card = ImUi.CollapsibleCard("Global Track Assignment Rules", FontAwesomeIcon.Random, defaultOpen: false);
-        if (!card.Open) return;
-        using (ImRaii.PushIndent())
         {
             var cfg = Config;
 

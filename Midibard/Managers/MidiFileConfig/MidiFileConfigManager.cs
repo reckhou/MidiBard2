@@ -596,6 +596,19 @@ internal partial class MidiFileConfigManager
         return new FileInfo(Path.Combine(_config.defaultPerformerFolder, DefaultPerformerFileName));
     }
 
+    /// <summary>Saves the default performer after an edit in the settings and sends it to the other clients.</summary>
+    public void SaveEditedDefaultPerformer()
+    {
+        if (!SaveDefaultPerformer())
+        {
+            DalamudApi.ShowNotification("Fail to save the Default Performer!", NotificationType.Error, 5000);
+            return;
+        }
+
+        if (!_config.playOnMultipleDevices)
+            _ipcProvider.UpdateDefaultPerformer(defaultPerformer);
+    }
+
     public void ExportToDefaultPerformer()
     {
         if (_playbackSession.Current?.MidiFileConfig == null)
