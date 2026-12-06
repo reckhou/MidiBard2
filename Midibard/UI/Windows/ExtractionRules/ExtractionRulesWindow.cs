@@ -49,6 +49,9 @@ internal partial class ExtractionRulesWindow : ThemedWindow
 
     private readonly MessageBanner _messageDisplay = new();
 
+    // rules read from the clipboard, waiting for add/replace in the import popup
+    private List<ExtractionRule>? _pendingImport;
+
     private static readonly ExtractionField[] FieldValues = Enum.GetValues<ExtractionField>();
     private static readonly string[] FieldNames = Enum.GetNames<ExtractionField>();
 
@@ -185,6 +188,88 @@ internal partial class ExtractionRulesWindow : ThemedWindow
             BeginAddRule();
             ImGui.OpenPopup("##EditRulePopup");
         }
+
+        ImGui.SameLine();
+        using (ImRaii.Disabled(Config.ExtractionRules.Count == 0))
+        {
+            if (ImUi.IconButtonStyled(FontAwesomeIcon.FileExport, ImUiTone.Default, "##ExportRulesBtn",
+                    "Export rules: copy every rule to the clipboard as JSON", size: Style.Dimensions.ButtonLarge))
+            {
+                ImGui.SetClipboardText(ExtractionRulesTransfer.Export(Config.ExtractionRules));
+                _messageDisplay.ShowSuccess($"{Config.ExtractionRules.Count} rule(s) copied to the clipboard.");
+            }
+        }
+
+        ImGui.SameLine();
+        if (ImUi.IconButtonStyled(FontAwesomeIcon.FileImport, ImUiTone.Default, "##ImportRulesBtn",
+                "Import rules from JSON in the clipboard (an export, or the ExtractionRules of a plugin config file)",
+                size: Style.Dimensions.ButtonLarge))
+        {
+            if (ExtractionRulesTransfer.TryImport(ImGui.GetClipboardText(), out var imported, out var error))
+            {
+                _pendingImport = imported;
+                ImGui.OpenPopup("##ImportRulesPopup");
+            }
+            else
+            {
+                _messageDisplay.ShowError(error);
+            }
+        }
+
+        DrawImportRulesPopup();
+    }
+
+    private void DrawImportRulesPopup()
+    {
+        using var popup = ImRaii.Popup("##ImportRulesPopup");
+        if (!popup)
+            return;
+
+        if (_pendingImport == null)
+        {
+            ImGui.CloseCurrentPopup();
+            return;
+        }
+
+        ImGui.Text($"Import {_pendingImport.Count} rule(s) from the clipboard?");
+        ImGuiHelpers.ScaledDummy(0, 2);
+
+        if (ImGui.Button("Add to current rules"))
+        {
+            ApplyImport(replace: false);
+            ImGui.CloseCurrentPopup();
+        }
+
+        ImGui.SameLine();
+        if (ImGui.Button($"Replace all {Config.ExtractionRules.Count} rule(s)"))
+        {
+            ApplyImport(replace: true);
+            ImGui.CloseCurrentPopup();
+        }
+
+        ImGui.SameLine();
+        if (ImGui.Button(Language.common_action_cancel))
+        {
+            _pendingImport = null;
+            ImGui.CloseCurrentPopup();
+        }
+    }
+
+    private void ApplyImport(bool replace)
+    {
+        if (_pendingImport == null)
+            return;
+
+        if (replace)
+            Config.ExtractionRules.Clear();
+        Config.ExtractionRules.AddRange(_pendingImport);
+
+        _messageDisplay.ShowSuccess(replace
+            ? $"Rules replaced: {_pendingImport.Count} rule(s) imported."
+            : $"{_pendingImport.Count} rule(s) added.");
+        _pendingImport = null;
+        _testResults = null;
+        IpcProvider.SyncAllSettings();
     }
 
     private void DrawRulesTable()
