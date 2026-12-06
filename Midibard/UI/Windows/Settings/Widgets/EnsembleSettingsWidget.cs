@@ -61,9 +61,9 @@ internal sealed partial class EnsembleSettingsWidget : Widget
 
         DrawSyncCard();
         ImGui.Spacing();
-        DrawMultipleDevicesCard();
-        ImGui.Spacing();
         DrawTimingsCard();
+        ImGui.Spacing();
+        DrawMultipleDevicesCard();
         ImGui.Spacing();
         DrawInstrumentsCard();
         ImGui.Spacing();
