@@ -19,9 +19,8 @@ using MidiBard.Control.MidiControl.PlaybackInstance;
 using MidiBard.Extensions.DryWetMidi;
 using MidiBard.Ipc;
 using MidiBard.Playlist;
-using MidiBard.Util.Lyrics;
-
 using MidiBard.Resources;
+using MidiBard.Util.Lyrics;
 
 namespace MidiBard;
 

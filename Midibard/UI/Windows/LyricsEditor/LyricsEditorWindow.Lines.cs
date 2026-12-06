@@ -11,9 +11,8 @@ using Dalamud.Interface.Utility.Raii;
 using Melanchall.DryWetMidi.Interaction;
 
 using MidiBard.Managers;
-using MidiBard.Util.Lyrics;
-
 using MidiBard.Resources;
+using MidiBard.Util.Lyrics;
 
 namespace MidiBard;
 

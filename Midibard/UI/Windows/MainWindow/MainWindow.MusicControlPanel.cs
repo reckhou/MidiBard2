@@ -8,7 +8,6 @@ using MidiBard.Control;
 using MidiBard.Extensions.DryWetMidi;
 using MidiBard.Resources;
 using MidiBard.Structs;
-using MidiBard.Util;
 
 namespace MidiBard;
 

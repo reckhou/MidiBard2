@@ -9,7 +9,6 @@ using Dalamud.Interface.Windowing;
 using MidiBard.Control.CharacterControl;
 using MidiBard.Control.MidiControl;
 using MidiBard.Control.SongFlow;
-using MidiBard.Extensions.Dalamud.Party;
 using MidiBard.Extensions.DryWetMidi;
 using MidiBard.Ipc;
 using MidiBard.Managers;

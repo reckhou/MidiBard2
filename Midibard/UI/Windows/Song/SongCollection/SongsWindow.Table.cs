@@ -7,7 +7,6 @@ using Dalamud.Interface.Utility.Raii;
 
 using MidiBard.Playlist;
 using MidiBard.Resources;
-using MidiBard.Util.Lyrics;
 
 namespace MidiBard;
 
