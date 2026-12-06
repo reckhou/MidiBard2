@@ -15,7 +15,7 @@ using MidiBard.Resources;
 
 namespace MidiBard;
 
-internal partial class PlaylistWindow : ThemedWindow
+internal partial class PlaylistWindow : ThemedWindow, IDisposable
 {
     private Configuration Config { get; }
     private IpcProvider IpcProvider { get; }
@@ -87,6 +87,7 @@ internal partial class PlaylistWindow : ThemedWindow
     public PlaylistWindow(Configuration config, IpcProvider ipcProvider, WindowManager windows, PlaylistManager playlistManager, DatabaseAccessor database, SongImportHelper importHelper, PlaybackSession session, EnsembleController ensemble, PlaylistNavigator navigator) : base($"{Plugin.Name} {Language.window_playlist_tab} Editor###PlaylistWindow")
     {
         _database = database;
+        _database.Reopened += OnDatabaseReopened;
         Config = config;
         IpcProvider = ipcProvider;
         Windows = windows;
@@ -175,5 +176,13 @@ internal partial class PlaylistWindow : ThemedWindow
         {
             _isLoading = false;
         }
+    }
+
+    public void Dispose() => _database.Reopened -= OnDatabaseReopened;
+
+    /// <summary>The database was reopened (e.g. restored from a backup): reload what the window shows.</summary>
+    private void OnDatabaseReopened()
+    {
+        if (IsOpen) _ = LoadPlaylistsAsync();
     }
 }

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -12,7 +13,7 @@ using MidiBard.Resources;
 
 namespace MidiBard;
 
-internal partial class SongsWindow : ThemedWindow
+internal partial class SongsWindow : ThemedWindow, IDisposable
 {
     private Configuration Config { get; }
     private IpcProvider IpcProvider { get; }
@@ -82,6 +83,7 @@ internal partial class SongsWindow : ThemedWindow
     public SongsWindow(Configuration config, IpcProvider ipcProvider, WindowManager windows, PlaylistManager playlistManager, DatabaseAccessor database, SongImportHelper importHelper) : base($"{Plugin.Name} {Language.window_songs} Collection###SongsWindow")
     {
         _database = database;
+        _database.Reopened += OnDatabaseReopened;
         Config = config;
         IpcProvider = ipcProvider;
         Windows = windows;
@@ -148,5 +150,13 @@ internal partial class SongsWindow : ThemedWindow
         {
             _isLoading = false;
         }
+    }
+
+    public void Dispose() => _database.Reopened -= OnDatabaseReopened;
+
+    /// <summary>The database was reopened (e.g. restored from a backup): reload what the window shows.</summary>
+    private void OnDatabaseReopened()
+    {
+        if (IsOpen) _ = LoadSongsAsync();
     }
 }

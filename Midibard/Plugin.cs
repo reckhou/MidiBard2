@@ -39,10 +39,6 @@ public sealed class Plugin : IAsyncDalamudPlugin
     private readonly PluginHost _host;
     private DatabaseAccessor? _database;
     private PlaybackSession? _playbackSession;
-    private SongFlowCoordinator? _songFlow;
-    private RemotePlaybackLifecycle? _lifecycle;
-    private EnsembleManager? _ensembleManager;
-    private SongRequestService? _songRequests;
     private IpcProvider? _ipcProvider;
     private FileDialogService? _fileDialogService;
     private WindowManager? _windows;
@@ -140,7 +136,6 @@ public sealed class Plugin : IAsyncDalamudPlugin
         ThemeManager.Initialize(_config, [MidiBardTheme.Theme], MidiBardTheme.Id);
         _fileDialogService = Resolve<FileDialogService>();
         _windows = Resolve<WindowManager>();
-        _database!.Reopened += RefreshSongWindows;
 
         _ipcProvider = Resolve<IpcProvider>();
         // Listeners
@@ -149,18 +144,15 @@ public sealed class Plugin : IAsyncDalamudPlugin
         Resolve<PerformanceEvents>();
         Resolve<PlaylistNavigator>();
         Resolve<PlaylistManager>();
-        _lifecycle = Resolve<RemotePlaybackLifecycle>();
+        Resolve<RemotePlaybackLifecycle>();
         Resolve<RemoteControlStatusTicker>();
-        _songRequests = Resolve<SongRequestService>();
-        _lifecycle.Events.Published += _songRequests.OnPlaybackEvent;
+        Resolve<SongRequestService>();
         Resolve<InstrumentSwitcher>();
-        _ensembleManager = Resolve<EnsembleManager>();
-        _ensembleManager.EnsembleStarted += _lifecycle.OnEnsembleStarted;
+        Resolve<EnsembleManager>();
         Resolve<EnsembleController>();
         Resolve<BardPlayDevice>();
         Resolve<SongPlayer>();
-        _songFlow = Resolve<SongFlowCoordinator>();
-        _ensembleManager.EnsembleEnded += OnEnsembleEnded;
+        Resolve<SongFlowCoordinator>();
         Resolve<SongLoader>();
         Resolve<LyricsPlayer>();
         Resolve<MidiFileConfigManager>();
@@ -180,8 +172,6 @@ public sealed class Plugin : IAsyncDalamudPlugin
     }
 
     private T Resolve<T>() where T : notnull => _services.GetRequiredService<T>();
-
-    private void OnEnsembleEnded() => _ = _songFlow?.OnEnsembleEnded();
 
     /// <summary>
     /// Windows are created on first use, with their services from the container; the window manager owns them.
@@ -225,8 +215,6 @@ public sealed class Plugin : IAsyncDalamudPlugin
 
     private void ToggleConfigUi() => _windows?.Toggle<SettingsWindow>();
 
-    private void RefreshSongWindows() => _windows?.RefreshSongWindows();
-
     public static void OnLanguageChange(string langCode)
     {
         Language.Culture = new CultureInfo(langCode);
@@ -258,15 +246,6 @@ public sealed class Plugin : IAsyncDalamudPlugin
         ChatLinks.RemoveAll();
 
         _ipcProvider?.Dispose();
-        if (_ensembleManager != null && _lifecycle != null)
-        {
-            _ensembleManager.EnsembleStarted -= _lifecycle.OnEnsembleStarted;
-            _ensembleManager.EnsembleEnded -= OnEnsembleEnded;
-        }
-        if (_lifecycle != null && _songRequests != null)
-        {
-            _lifecycle.Events.Published -= _songRequests.OnPlaybackEvent;
-        }
 
         // Disposes every service it created, in reverse order of creation
         try
@@ -285,7 +264,6 @@ public sealed class Plugin : IAsyncDalamudPlugin
         FreeUnmanagedResources();
         if (_database != null)
         {
-            _database.Reopened -= RefreshSongWindows;
             _database.Close();
         }
         GC.SuppressFinalize(this);

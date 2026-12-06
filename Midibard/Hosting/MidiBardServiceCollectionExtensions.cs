@@ -93,6 +93,9 @@ internal static class MidiBardServiceCollectionExtensions
         services.AddSingleton<ServerBarProvider>();
 
         // Framework tick, in the order the old Plugin.OnFrameworkUpdate ran them
+        // Event subscriptions between services, while the host runs
+        services.AddSingleton<IHostedService, PluginEventWiring>();
+
         services.AddSingleton<IFrameworkTickable>(sp => sp.GetRequiredService<PerformanceEvents>());
         services.AddSingleton<IFrameworkTickable>(sp => sp.GetRequiredService<RemoteControlStatusTicker>());
         services.AddSingleton<IFrameworkTickable>(sp => sp.GetRequiredService<EnsembleManager>());
