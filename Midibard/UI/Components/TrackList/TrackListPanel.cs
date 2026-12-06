@@ -1,3 +1,5 @@
+using System.Numerics;
+
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
@@ -99,7 +101,8 @@ internal sealed partial class TrackListPanel
 
         if (!HasContent)
         {
-            ImUi.TextMuted(Language.ensemble_label_select_song);
+            // same placeholder as the ensemble rows
+            ImGui.Button(Language.ensemble_label_select_song, new Vector2(-1, ImGui.GetFrameHeight()));
             return;
         }
 
