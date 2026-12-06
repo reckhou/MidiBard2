@@ -189,25 +189,13 @@ internal sealed partial class ChatWatcher : IDisposable
         Chat.SendMessage($"/p stopensemble");
     }
 
+    // Every client closes on its own (unequipping ends the ensemble), so no "/p close" follows.
     private void HandleStopEnsemble(string[] args)
     {
-        if (!_config.playOnMultipleDevices || !DalamudApi.PartyList.IsPartyLeader())
+        if (!_config.playOnMultipleDevices)
             return;
 
-        // StopEnsemble();
-        if (_config.playOnMultipleDevices && DalamudApi.PartyList.Length > 1)
-        {
-            SendClose(_config);
-        }
-        else if (DalamudApi.PartyList.Length <= 1)
-        {
-            _songFlow.Close();
-            return;
-        }
-        else
-        {
-            _ipc.UpdateInstrument(false);
-        }
+        _songFlow.Close();
     }
 
     // -------------------------
@@ -247,7 +235,8 @@ internal sealed partial class ChatWatcher : IDisposable
         if (!_config.playOnMultipleDevices)
             return;
 
-        _songFlow.Stop(unequipInstrument: true);
+        // every client applies the stop it received: re-broadcasting would make each one send "/p close"
+        _songFlow.Stop(unequipInstrument: true, broadcast: false);
     }
 
     // -------------------------
@@ -344,14 +333,16 @@ internal sealed partial class ChatWatcher : IDisposable
 
     // -------------------------
 
-    internal static void SendClose(Configuration config)
+    /// <summary>Sends "/p close" to the party; returns false when nothing was sent (PMD off or no party).</summary>
+    internal static bool SendClose(Configuration config)
     {
         if (!config.playOnMultipleDevices || DalamudApi.PartyList.Length < 2)
         {
-            return;
+            return false;
         }
 
         Chat.SendMessage("/p close");
+        return true;
     }
 
     private void HandleClose(string[] args)

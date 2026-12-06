@@ -134,9 +134,10 @@ internal sealed class SongFlowCoordinator
     /// <summary>
     /// During the gap between solo songs, cancels the next song (the finished one stays); otherwise stops and
     /// unloads the song, cancels a pending ensemble advance and, with <paramref name="unequipInstrument"/>,
-    /// unequips this client's instrument. Every synced client unequips.
+    /// unequips this client's instrument. Unless <paramref name="broadcast"/> is false (a stop received from the
+    /// party, which every client applies on its own), every synced client unequips.
     /// </summary>
-    public void Stop(bool unequipInstrument = false)
+    public void Stop(bool unequipInstrument = false, bool broadcast = true)
     {
         if (_waits.SongGap.IsWaiting)
         {
@@ -150,7 +151,8 @@ internal sealed class SongFlowCoordinator
                 _host.UnequipInstrument();
         }
 
-        _host.BroadcastUnequipInstruments();
+        if (broadcast)
+            _host.BroadcastUnequipInstruments();
     }
 
     /// <summary>

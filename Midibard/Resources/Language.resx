@@ -2219,7 +2219,7 @@ Commands marked (leader) only run on the party leader.</value>
         <value>Start the ensemble ready check (leader).</value>
     </data>
     <data name="pmd_cmd_stopensemble" xml:space="preserve">
-        <value>Stop the ensemble (leader).</value>
+        <value>Stop the ensemble: every client stops and puts the instrument away.</value>
     </data>
     <data name="pmd_cmd_updateinstrument" xml:space="preserve">
         <value>Equip the instrument of the loaded song.</value>
