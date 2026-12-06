@@ -2260,4 +2260,32 @@ Commands marked (leader) only run on the party leader.</value>
     <data name="pmd_send" xml:space="preserve">
         <value>Send</value>
     </data>
+    <data name="import_rules_window_title" xml:space="preserve">
+        <value>Import Rules</value>
+    </data>
+    <data name="import_rules_help" xml:space="preserve">
+        <value>Import rules read the .mid file name and fill in the song details: name, artist, release year, rating, comments and tags.
+
+When they run:
+- when songs are imported into the collection or a playlist;
+- with the extract button in the song editor;
+- with Sync in the song collection, to apply them again to songs already imported.
+
+How a rule works:
+- The regex pattern runs on the file name, without the extension and the [song id].
+- Output Format builds the value from the match: $1 = first group, $2 = second group, $0 = whole match. Plain text is allowed too.
+- Sanitize Find / Replace cleans the value afterwards.
+- Name, artist, year, rating and comments: the first enabled rule that matches wins, in list order (drag to reorder).
+- Tags: every matching rule adds its tags; Separator splits one match into several tags.
+
+Example: "Beethoven - Moonlight Sonata _ classical piano 1801"
+  Artist     ^(.+?)\s*-       gives Beethoven
+  SongName   -\s*(.+?)\s*_    gives Moonlight Sonata
+  Tags       _\s*([^\d]+)     with Separator " " gives classical, piano
+
+Use Preview to test a file name against the enabled rules.</value>
+    </data>
+    <data name="import_rules_intro" xml:space="preserve">
+        <value>Fill in song details from the .mid file name when songs are imported.</value>
+    </data>
 </root>

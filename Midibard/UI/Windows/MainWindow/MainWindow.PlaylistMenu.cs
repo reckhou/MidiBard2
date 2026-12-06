@@ -184,10 +184,11 @@ internal partial class MainWindow
             Windows.Toggle<TagsWindow>();
         }
 
-        if (ImGui.MenuItem("Import Rules"))
+        if (ImGui.MenuItem(Language.playlist_menu_import_rules))
         {
             Windows.Toggle<ExtractionRulesWindow>();
         }
+        ImUi.ToolTip(Language.playlist_menu_import_rules_tooltip);
 
         if (ImGui.MenuItem("Midi Editor"))
         {

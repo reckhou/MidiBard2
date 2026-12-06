@@ -43,7 +43,7 @@ internal class ExtractionRulesWindow : ThemedWindow
     private static readonly ExtractionField[] FieldValues = Enum.GetValues<ExtractionField>();
     private static readonly string[] FieldNames = Enum.GetNames<ExtractionField>();
 
-    public ExtractionRulesWindow(Configuration config, IpcProvider ipcProvider) : base($"{Plugin.Name} Extraction Rules###ExtractionRulesWindow")
+    public ExtractionRulesWindow(Configuration config, IpcProvider ipcProvider) : base($"{Plugin.Name} {Language.import_rules_window_title}###ExtractionRulesWindow")
     {
         Config = config;
         IpcProvider = ipcProvider;
@@ -66,6 +66,10 @@ internal class ExtractionRulesWindow : ThemedWindow
     public override void Draw()
     {
         _messageDisplay.Draw();
+
+        ImUi.TextMuted(Language.import_rules_intro);
+        ImUi.HelpMarker(Language.import_rules_help);
+        ImGuiHelpers.ScaledDummy(0, 4);
 
         DrawPreviewSection();
         ImGuiHelpers.ScaledDummy(0, 4);
@@ -270,7 +274,7 @@ internal class ExtractionRulesWindow : ThemedWindow
         if (!popup) return;
 
         var isNew = _editingIndex < 0;
-        ImGui.Text(isNew ? "Add Extraction Rule" : "Edit Extraction Rule");
+        ImGui.Text(isNew ? "Add Import Rule" : "Edit Import Rule");
         ImGui.Separator();
         ImGuiHelpers.ScaledDummy(0, 2);
 

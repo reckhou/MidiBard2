@@ -4174,4 +4174,25 @@ internal class Language
             return ResourceManager.GetString("pmd_send", resourceCulture);
         }
     }
+    internal static string import_rules_window_title
+    {
+        get
+        {
+            return ResourceManager.GetString("import_rules_window_title", resourceCulture);
+        }
+    }
+    internal static string import_rules_help
+    {
+        get
+        {
+            return ResourceManager.GetString("import_rules_help", resourceCulture);
+        }
+    }
+    internal static string import_rules_intro
+    {
+        get
+        {
+            return ResourceManager.GetString("import_rules_intro", resourceCulture);
+        }
+    }
 }
