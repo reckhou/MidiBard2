@@ -223,6 +223,11 @@ public class Configuration : IPluginConfiguration, IDetachedPageStore, IEditable
     public string UiLanguage = DalamudApi.PluginInterface.UiLanguage ?? "en";
     // show / hide items
     public int PlaylistMaxVisibleRows = 15;
+    /// <summary>
+    /// Template for the song names in the main window playlist, with the database fields of
+    /// SongExtensions.FormatFromTemplate ({SongName}, {Artist}...). Empty shows the file name.
+    /// </summary>
+    public string PlaylistDisplayTemplate = string.Empty;
     public bool showNowPlayingInfo = true;
     public bool ShowServerBarIcon = false;
 

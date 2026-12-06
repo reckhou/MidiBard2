@@ -292,7 +292,7 @@ public class SongImportHelper
         }
 
         // Apply extraction rules to derive metadata from the clean filename
-        var metadata = SongMetadataExtractor.Extract(filename, _config.ExtractionRules, _tagContext);
+        var metadata = SongMetadataExtractor.Extract(filename, _config.ExtractionRules, _tagContext, filePath);
         var duration = await midiFileService.CalculateDurationFromFileAsync(filePath);
 
         var song = await songService.GetOrCreateFromFileAsync(
@@ -341,7 +341,7 @@ public class SongImportHelper
         owner.Duration = await midiFileService.CalculateDurationFromFileAsync(filePath);
 
         // Re-extract optional metadata from the new (clean) filename
-        var meta = SongMetadataExtractor.Extract(cleanFilename, _config.ExtractionRules, _tagContext);
+        var meta = SongMetadataExtractor.Extract(cleanFilename, _config.ExtractionRules, _tagContext, filePath);
         if (meta.SongName != null) owner.Name = meta.SongName;
         if (meta.Artist != null) owner.Artist = meta.Artist;
         if (meta.ReleaseYear.HasValue) owner.ReleaseYear = meta.ReleaseYear.Value;

@@ -333,7 +333,7 @@ internal class PlaylistSongEditWindow : ThemedWindow
         if (_editState.UpdateSongName)
         {
             var midiName = _database.MidiFileService.ExtractSongNameFromMidi(newFilePath);
-            var metadata = SongMetadataExtractor.Extract(midiName, Config.ExtractionRules);
+            var metadata = SongMetadataExtractor.Extract(midiName, Config.ExtractionRules, filePath: newFilePath);
             _editState.EditName = metadata.SongName ?? midiName ?? Path.GetFileNameWithoutExtension(newFilePath);
         }
 

@@ -348,7 +348,7 @@ internal class SongFileOperationHelper
         {
             var baseName = Path.GetFileNameWithoutExtension(song.FilePath);
             var cleanName = useSyncByFileId ? CleanNameFromSyncId(baseName) : baseName;
-            var metadata = SongMetadataExtractor.Extract(cleanName, extractionRules);
+            var metadata = SongMetadataExtractor.Extract(cleanName, extractionRules, filePath: song.FilePath);
 
             if (syncFields.Contains(ExtractionField.SongName) && metadata.SongName != null
                 && !string.Equals(song.Name, metadata.SongName, StringComparison.Ordinal))

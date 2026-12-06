@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 
@@ -83,8 +84,10 @@ public static class SongMetadataExtractor
     /// <summary>
     /// Extracts the song fields from a file name with the import rules.
     /// Without <paramref name="tagContext"/>, tag values are used as they are (no mapping, every value creates a tag).
+    /// <paramref name="filePath"/> is the song's full path, for rules whose <see cref="ExtractionRule.Target"/> is
+    /// the folder or the full path; without it, folder rules match nothing and full-path rules see the file name.
     /// </summary>
-    public static SongMetadata Extract(string filename, IEnumerable<ExtractionRule> rules, TagMappingContext? tagContext = null)
+    public static SongMetadata Extract(string filename, IEnumerable<ExtractionRule> rules, TagMappingContext? tagContext = null, string? filePath = null)
     {
         string? songName = null;
         string? artist = null;
@@ -102,7 +105,7 @@ public static class SongMetadataExtractor
             // First match wins for scalar fields
             foreach (var rule in activeRules.Where(r => r.Field == field))
             {
-                var m = Match(filename, rule);
+                var m = Match(filename, filePath, rule);
                 if (!m.Success) continue;
 
                 var value = Sanitize(m.Result(rule.OutputFormat ?? "$1"), rule);
@@ -130,7 +133,7 @@ public static class SongMetadataExtractor
             }
         }
 
-        var tags = ExtractTagValues(filename, activeRules, tagContext)
+        var tags = ExtractTagValues(filename, activeRules, tagContext, filePath)
             .Where(r => r.Tag != null)
             .Select(r => r.Tag!)
             .Distinct(StringComparer.OrdinalIgnoreCase)
@@ -150,13 +153,14 @@ public static class SongMetadataExtractor
     /// <summary>
     /// Every value the enabled Tags rules extract from <paramref name="filename"/>, in rule order,
     /// with the tag it becomes after the mappings and the rule's <see cref="ExtractionRule.UnmappedTags"/> mode.
+    /// See <see cref="Extract"/> for <paramref name="filePath"/>.
     /// </summary>
-    public static List<TagValueResult> ExtractTagValues(string filename, IEnumerable<ExtractionRule> rules, TagMappingContext? tagContext = null)
+    public static List<TagValueResult> ExtractTagValues(string filename, IEnumerable<ExtractionRule> rules, TagMappingContext? tagContext = null, string? filePath = null)
     {
         var results = new List<TagValueResult>();
         foreach (var rule in ActiveRules(rules).Where(r => r.Field == ExtractionField.Tags))
         {
-            var m = Match(filename, rule);
+            var m = Match(filename, filePath, rule);
             if (!m.Success) continue;
 
             var raw = Sanitize(m.Result(rule.OutputFormat ?? "$1"), rule);
@@ -194,8 +198,21 @@ public static class SongMetadataExtractor
     private static List<ExtractionRule> ActiveRules(IEnumerable<ExtractionRule> rules) =>
         rules.Where(r => r.Enabled && !string.IsNullOrWhiteSpace(r.RegexPattern)).ToList();
 
-    private static Match Match(string filename, ExtractionRule rule) =>
-        Regex.Match(filename, rule.RegexPattern, rule.IgnoreCase ? RegexOptions.IgnoreCase : RegexOptions.None);
+    /// <summary>Runs the rule on its target text: the file name, the folder or the full path.</summary>
+    public static Match Match(string filename, string? filePath, ExtractionRule rule) =>
+        Regex.Match(TargetText(filename, filePath, rule.Target), rule.RegexPattern,
+            rule.IgnoreCase ? RegexOptions.IgnoreCase : RegexOptions.None);
+
+    /// <summary>
+    /// The text a rule with <paramref name="target"/> runs on. Without a path, the folder is empty
+    /// and the full path falls back to the file name.
+    /// </summary>
+    public static string TargetText(string filename, string? filePath, ExtractionTarget target) => target switch
+    {
+        ExtractionTarget.Folder => string.IsNullOrEmpty(filePath) ? string.Empty : Path.GetDirectoryName(filePath) ?? string.Empty,
+        ExtractionTarget.FullPath => string.IsNullOrEmpty(filePath) ? filename : filePath,
+        _ => filename,
+    };
 
     internal static string Sanitize(string value, ExtractionRule rule)
     {

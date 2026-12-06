@@ -96,6 +96,19 @@ public class ExtractionRule
     public string? SanitizeReplacement = null;
     /// <summary>For Field == Tags: what happens to a value that no <see cref="TagMapping"/> maps.</summary>
     public UnmappedTagMode UnmappedTags = UnmappedTagMode.Create;
+    /// <summary>The text the pattern runs on: the file name (default), the file's folder, or the full path.</summary>
+    public ExtractionTarget Target = ExtractionTarget.FileName;
+}
+
+/// <summary>The text an <see cref="ExtractionRule"/> runs on.</summary>
+public enum ExtractionTarget
+{
+    /// <summary>The file name without extension and without the trailing [ID].</summary>
+    FileName = 0,
+    /// <summary>The folder that holds the file (full directory path).</summary>
+    Folder = 1,
+    /// <summary>The full file path, folder and file name with extension.</summary>
+    FullPath = 2,
 }
 
 /// <summary>What a Tags import rule does with a value that no tag mapping maps.</summary>

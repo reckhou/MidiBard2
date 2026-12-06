@@ -98,7 +98,7 @@ internal partial class SongsWindow
             {
                 var baseName = System.IO.Path.GetFileNameWithoutExtension(song.FilePath);
                 var cleanName = SongFileOperationHelper.CleanNameFromSyncId(baseName);
-                var metadata = SongMetadataExtractor.Extract(cleanName, extractionRules, tagContext);
+                var metadata = SongMetadataExtractor.Extract(cleanName, extractionRules, tagContext, song.FilePath);
 
                 foreach (var tagName in metadata.Tags)
                     pendingTagOps.Add((song.Id, tagName));

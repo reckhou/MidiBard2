@@ -41,6 +41,10 @@ internal partial class ExtractionRulesWindow : ThemedWindow
     private string _editPatternError = string.Empty;
     private string _editSanitizePatternError = string.Empty;
     private UnmappedTagMode _editUnmapped = UnmappedTagMode.Create;
+    private ExtractionTarget _editTarget = ExtractionTarget.FileName;
+
+    // Rules list filter
+    private string _rulesSearch = string.Empty;
 
     // Preview state
     private string _testInput = string.Empty;
@@ -54,6 +58,8 @@ internal partial class ExtractionRulesWindow : ThemedWindow
 
     private static readonly ExtractionField[] FieldValues = Enum.GetValues<ExtractionField>();
     private static readonly string[] FieldNames = Enum.GetNames<ExtractionField>();
+    private static readonly ExtractionTarget[] TargetValues = Enum.GetValues<ExtractionTarget>();
+    private static readonly string[] TargetNames = ["File name", "Folder", "Full path"];
 
     public ExtractionRulesWindow(Configuration config, IpcProvider ipcProvider, WindowManager windows, DatabaseAccessor database) : base($"{Plugin.Name} {Language.import_rules_window_title}###ExtractionRulesWindow")
     {
@@ -131,7 +137,7 @@ internal partial class ExtractionRulesWindow : ThemedWindow
         ImGui.SetNextItemWidth(inputWidth);
         ImGui.InputTextWithHint(
             "##PreviewInput",
-            "e.g. Beethoven - Moonlight Sonata _ classical 1801",
+            @"e.g. Beethoven - Moonlight Sonata _ classical 1801  (or a full path, for folder rules)",
             ref _testInput, 300);
 
         ImGui.SameLine();
@@ -217,6 +223,25 @@ internal partial class ExtractionRulesWindow : ThemedWindow
         }
 
         DrawImportRulesPopup();
+
+        ImGuiHelpers.ScaledDummy(0, 2);
+        ImGui.SetNextItemWidth(-1);
+        ImGui.InputTextWithHint("##RulesSearch", "Search rules (label, pattern, output, field, target)", ref _rulesSearch, 200);
+    }
+
+    private static string TargetName(ExtractionTarget target) =>
+        (int)target >= 0 && (int)target < TargetNames.Length ? TargetNames[(int)target] : target.ToString();
+
+    private bool RuleMatchesSearch(ExtractionRule rule)
+    {
+        var search = _rulesSearch.Trim();
+        if (search.Length == 0)
+            return true;
+
+        return Contains(rule.Label) || Contains(rule.RegexPattern) || Contains(rule.OutputFormat)
+               || Contains(rule.Field.ToString()) || Contains(TargetName(rule.Target));
+
+        bool Contains(string? text) => text?.Contains(search, StringComparison.OrdinalIgnoreCase) == true;
     }
 
     private void DrawImportRulesPopup()
@@ -300,6 +325,9 @@ internal partial class ExtractionRulesWindow : ThemedWindow
         for (int i = 0; i < rules.Count; i++)
         {
             var rule = rules[i];
+            if (!RuleMatchesSearch(rule))
+                continue;
+
             ImGui.PushID(i);
             ImGui.TableNextRow();
 
@@ -352,6 +380,11 @@ internal partial class ExtractionRulesWindow : ThemedWindow
             // Pattern
             ImGui.TableNextColumn();
             var patternText = string.IsNullOrWhiteSpace(rule.RegexPattern) ? "(no pattern)" : $"/{rule.RegexPattern}/";
+            if (rule.Target != ExtractionTarget.FileName)
+            {
+                ImGui.TextColored(Style.Colors.Orange, $"[{TargetName(rule.Target)}]");
+                ImGui.SameLine();
+            }
             ImGui.Text(patternText);
 
             // Enabled toggle
@@ -410,6 +443,21 @@ internal partial class ExtractionRulesWindow : ThemedWindow
         ImGui.SetNextItemWidth(-1);
         if (ImGui.Combo("##EF", ref currentIdx, FieldNames, FieldNames.Length))
             _editField = FieldValues[currentIdx];
+
+        ImGuiHelpers.ScaledDummy(0, 4);
+
+        // Target combo
+        ImGui.Text("Match against");
+        ImUi.HelpMarker("""
+            The text the pattern runs on.
+            File name: the file name without extension and [ID] (default).
+            Folder: the folder that holds the file, full directory path.
+            Full path: folder and file name with extension.
+            """);
+        var targetIdx = Array.IndexOf(TargetValues, _editTarget);
+        ImGui.SetNextItemWidth(-1);
+        if (ImGui.Combo("##ET", ref targetIdx, TargetNames, TargetNames.Length))
+            _editTarget = TargetValues[targetIdx];
 
         ImGuiHelpers.ScaledDummy(0, 4);
 
@@ -523,6 +571,7 @@ internal partial class ExtractionRulesWindow : ThemedWindow
         _editPatternError = string.Empty;
         _editSanitizePatternError = string.Empty;
         _editUnmapped = UnmappedTagMode.Create;
+        _editTarget = ExtractionTarget.FileName;
     }
 
     private void BeginEditRule(int index, ExtractionRule rule)
@@ -539,6 +588,7 @@ internal partial class ExtractionRulesWindow : ThemedWindow
         _editPatternError = string.Empty;
         _editSanitizePatternError = string.Empty;
         _editUnmapped = rule.UnmappedTags;
+        _editTarget = rule.Target;
     }
 
     private void CommitEditRule()
@@ -562,6 +612,7 @@ internal partial class ExtractionRulesWindow : ThemedWindow
                 SanitizePattern = sanitize,
                 SanitizeReplacement = sanitizeReplacement,
                 UnmappedTags = _editUnmapped,
+                Target = _editTarget,
             });
         }
         else
@@ -576,6 +627,7 @@ internal partial class ExtractionRulesWindow : ThemedWindow
             rule.SanitizePattern = sanitize;
             rule.SanitizeReplacement = sanitizeReplacement;
             rule.UnmappedTags = _editUnmapped;
+            rule.Target = _editTarget;
         }
 
         IpcProvider.SyncAllSettings();
@@ -637,6 +689,8 @@ internal partial class ExtractionRulesWindow : ThemedWindow
             return;
         }
 
+        // a path (with a folder) feeds the folder and full-path rules too
+        var filePath = rawInput.IndexOfAny(['\\', '/']) >= 0 ? rawInput : null;
         var withoutExt = System.IO.Path.GetFileNameWithoutExtension(rawInput);
         var input = SongFileOperationHelper.CleanNameFromSyncId(
             string.IsNullOrEmpty(withoutExt) ? rawInput : withoutExt
@@ -654,7 +708,7 @@ internal partial class ExtractionRulesWindow : ThemedWindow
                 if (field == ExtractionField.Tags)
                 {
                     var context = TagMappingContext.Create(_tags, Config.TagMappings);
-                    foreach (var tag in SongMetadataExtractor.ExtractTagValues(input, Config.ExtractionRules, context))
+                    foreach (var tag in SongMetadataExtractor.ExtractTagValues(input, Config.ExtractionRules, context, filePath))
                     {
                         var label = string.IsNullOrWhiteSpace(tag.Rule.Label) ? tag.Rule.RegexPattern : tag.Rule.Label;
                         var (text, color) = tag.Outcome switch
@@ -672,8 +726,7 @@ internal partial class ExtractionRulesWindow : ThemedWindow
                     // first enabled rule that matches wins
                     foreach (var rule in fieldRules)
                     {
-                        var opts = rule.IgnoreCase ? RegexOptions.IgnoreCase : RegexOptions.None;
-                        var m = Regex.Match(input, rule.RegexPattern, opts);
+                        var m = SongMetadataExtractor.Match(input, filePath, rule);
                         if (!m.Success) continue;
 
                         var value = SongMetadataExtractor.Sanitize(m.Result(rule.OutputFormat ?? "$1"), rule);
