@@ -288,8 +288,8 @@ Right click to quit performance mode</value>
     <value>Follow Playback</value>
   </data>
     <data name="setting_general_w32_file_dialog" xml:space="preserve">
-    <value>Use Win32 file dialog</value>
-  </data>
+        <value>Use native file dialog</value>
+    </data>
     <data name="setting_general_save_config_after_sync" xml:space="preserve">
     <value>Save Config After Sync</value>
   </data>
@@ -2431,5 +2431,9 @@ Example: the rule extracts "techno" from "Song _ techno 2001", and the mapping t
     </data>
     <data name="tags_merge_add_mapping_help" xml:space="preserve">
         <value>Adds a tag mapping from each merged tag name to the chosen tag, so the import rules stop creating the old tags again. Mappings that pointed to a merged tag always move to the chosen tag.</value>
+    </data>
+    <data name="setting_general_w32_file_dialog_tooltip" xml:space="preserve">
+        <value>On: open and save files with the Windows file dialog (shortcuts, network drives, recent folders). It opens as a separate window outside the game, which can go behind the game in fullscreen.
+Off: use the in-game file dialog, drawn inside the game window.</value>
     </data>
 </root>

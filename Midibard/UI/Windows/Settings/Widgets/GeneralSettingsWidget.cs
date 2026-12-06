@@ -46,6 +46,7 @@ internal sealed class GeneralSettingsWidget : Widget
         {
             if (ImGui.Checkbox(Language.setting_general_w32_file_dialog, ref cfg.useLegacyFileDialog))
                 IpcProvider.SyncAllSettings();
+            ImUi.ToolTip(Language.setting_general_w32_file_dialog_tooltip);
 
             if (ImGui.Checkbox(Language.setting_general_save_config_after_sync, ref cfg.SaveConfigAfterSync))
                 IpcProvider.SyncAllSettings();

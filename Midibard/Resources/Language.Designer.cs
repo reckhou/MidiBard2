@@ -4496,4 +4496,11 @@ internal class Language
             return ResourceManager.GetString("tags_merge_add_mapping_help", resourceCulture);
         }
     }
+    internal static string setting_general_w32_file_dialog_tooltip
+    {
+        get
+        {
+            return ResourceManager.GetString("setting_general_w32_file_dialog_tooltip", resourceCulture);
+        }
+    }
 }
