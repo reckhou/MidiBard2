@@ -1,10 +1,6 @@
 using System;
 using System.Collections.Generic;
 
-using Dalamud.Bindings.ImGui;
-using Dalamud.Interface;
-using Dalamud.Interface.Utility.Raii;
-
 using MidiBard.RemoteControl;
 using MidiBard.Resources;
 
@@ -12,67 +8,11 @@ namespace MidiBard;
 
 internal sealed partial class RemoteControlSettingsWidget
 {
-    /// <summary>One page served by the remote control server, reached locally or through the tunnel.</summary>
-    /// <param name="Url">Shown and copied; null while the tunnel has no public URL yet.</param>
-    /// <param name="OpenUrl">Opened in the browser (carries the token when the page needs it).</param>
-    /// <param name="AccessUrl">Copy-with-token link; null hides the button.</param>
-    /// <param name="Dimmed">Feature behind the page is off - row is shown greyed out.</param>
-    private readonly record struct Endpoint(
-        string Name,
-        bool IsPublic,
-        string? Url,
-        string? OpenUrl,
-        string? AccessUrl,
-        string StatusTooltip,
-        ServiceState State,
-        bool Dimmed = false);
-
     // Every page of the server in one table: controller, API docs and song request pages.
-    private void DrawEndpointsTable(Configuration cfg)
-    {
-        var endpoints = BuildEndpoints(cfg);
+    private void DrawEndpointsTable(Configuration cfg) =>
+        RemoteControlUi.EndpointsTable("##RemoteEndpointsTable", BuildEndpoints(cfg), UiText);
 
-        using var table = ImRaii.Table("##RemoteEndpointsTable", 5,
-            ImGuiTableFlags.Borders | ImGuiTableFlags.RowBg | ImGuiTableFlags.SizingFixedFit);
-        if (!table) return;
-
-        ImGui.TableSetupColumn("Status", ImGuiTableColumnFlags.WidthFixed, 40);
-        ImGui.TableSetupColumn("Page", ImGuiTableColumnFlags.WidthFixed, 110);
-        ImGui.TableSetupColumn("##via", ImGuiTableColumnFlags.WidthFixed, 20);
-        ImGui.TableSetupColumn("URL", ImGuiTableColumnFlags.WidthStretch);
-        ImGui.TableSetupColumn("Actions", ImGuiTableColumnFlags.WidthFixed, 110);
-        ImGui.TableHeadersRow();
-
-        for (var i = 0; i < endpoints.Count; i++)
-        {
-            var e = endpoints[i];
-            ImGui.TableNextRow();
-
-            ImGui.TableNextColumn();
-            DrawStatusIcon(e.StatusTooltip, e.State);
-
-            using (ImRaii.PushColor(ImGuiCol.Text, ImGui.GetColorU32(ImGuiCol.TextDisabled), e.Dimmed))
-            {
-                ImGui.TableNextColumn();
-                ImGui.TextUnformatted(e.Name);
-
-                ImGui.TableNextColumn();
-                using (ImRaii.PushFont(UiBuilder.IconFont))
-                    ImGui.TextUnformatted((e.IsPublic ? FontAwesomeIcon.Globe : FontAwesomeIcon.Home).ToIconString());
-                if (ImGui.IsItemHovered())
-                    ImUi.ToolTip(e.IsPublic ? "Public, through the tunnel" : "Local, this computer only");
-
-                ImGui.TableNextColumn();
-                if (e.Url != null) ImGui.TextUnformatted(e.Url);
-                else ImGui.TextDisabled("-");
-            }
-
-            ImGui.TableNextColumn();
-            DrawUrlActions($"##Endpoint{i}", e.Url, e.OpenUrl, e.AccessUrl);
-        }
-    }
-
-    private List<Endpoint> BuildEndpoints(Configuration cfg)
+    private List<WebEndpoint> BuildEndpoints(Configuration cfg)
     {
         var options = cfg.SongRequests ?? new SongRequestOptions();
         var hasToken = !string.IsNullOrWhiteSpace(cfg.RemoteControlToken);
@@ -99,7 +39,7 @@ internal sealed partial class RemoteControlSettingsWidget
         var requestTunnelUrl = tunnelBase == null ? null : tunnelBase + SongRequestRoutes.PublicPage;
         var (manageUrl, manageAccessUrl) = GetManageUrls(cfg);
 
-        var endpoints = new List<Endpoint>
+        var endpoints = new List<WebEndpoint>
         {
             new("Controller", false, controllerUrl, controllerAccessUrl ?? controllerUrl, controllerAccessUrl,
                 serverStatus, serverState),
@@ -158,25 +98,5 @@ internal sealed partial class RemoteControlSettingsWidget
             ? null
             : localBase + "/#token=" + Uri.EscapeDataString(cfg.RemoteControlToken) + "&" + SongRequestRoutes.ManageTabFragment;
         return (url, accessUrl);
-    }
-
-    /// <summary>Copy URL, open (with token when given), copy access link.</summary>
-    private static void DrawUrlActions(string id, string? url, string? openUrl, string? accessUrl)
-    {
-        using (ImRaii.Disabled(url == null))
-        {
-            if (ImUi.IconButton(FontAwesomeIcon.Copy, id + "Copy", Language.setting_remote_copy_url))
-                ImGui.SetClipboardText(url!);
-            ImGui.SameLine();
-            if (ImUi.IconButton(FontAwesomeIcon.ExternalLinkAlt, id + "Open", Language.setting_remote_open))
-                WindowsApi.OpenUrl(openUrl ?? url!);
-        }
-
-        if (accessUrl == null)
-            return;
-
-        ImGui.SameLine();
-        if (ImUi.IconButton(FontAwesomeIcon.Link, id + "Access", Language.setting_remote_copy_access_url))
-            ImGui.SetClipboardText(accessUrl);
     }
 }

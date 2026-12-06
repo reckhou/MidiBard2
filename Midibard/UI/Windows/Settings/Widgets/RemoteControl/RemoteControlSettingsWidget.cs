@@ -97,23 +97,7 @@ internal sealed partial class RemoteControlSettingsWidget : Widget
             RemoteControl.RefreshTunnel();
         }
 
-        ImGui.AlignTextToFramePadding();
-        ImGui.Text(Language.setting_remote_token_label);
-        ImGui.SameLine();
-        var token = cfg.RemoteControlToken;
-        ImGui.SetNextItemWidth(ImGui.GetContentRegionAvail().X - 170);
-        using (ImRaii.Disabled())
-            ImGui.InputText("##RemoteControlToken", ref token, 256, ImGuiInputTextFlags.Password | ImGuiInputTextFlags.ReadOnly);
-
-        ImGui.SameLine();
-        using (ImRaii.Disabled(string.IsNullOrWhiteSpace(cfg.RemoteControlToken)))
-        {
-            if (ImGui.Button(Language.setting_remote_copy_token + "##RCTokenCopy"))
-                ImGui.SetClipboardText(cfg.RemoteControlToken);
-        }
-
-        ImGui.SameLine();
-        if (ImGui.Button(Language.setting_remote_regenerate_token + "##RCTokenRegen"))
+        if (RemoteControlUi.TokenField(Language.setting_remote_token_label, cfg.RemoteControlToken, text: UiText))
         {
             RemoteControl.RegenerateToken();
             IpcProvider.SyncAllSettings();
@@ -172,10 +156,7 @@ internal sealed partial class RemoteControlSettingsWidget : Widget
             ImGui.TextUnformatted(session.UserAgent);
 
             ImGui.TableNextColumn();
-            var idleTime = DateTime.Now - session.LastActive;
-            ImGui.TextUnformatted(idleTime.TotalSeconds < 60
-                ? $"{(int)idleTime.TotalSeconds}s ago"
-                : $"{(int)idleTime.TotalMinutes}m ago");
+            ImGui.TextUnformatted(RemoteControlUi.FormatIdle(session.LastActive));
         }
     }
 
@@ -208,44 +189,24 @@ internal sealed partial class RemoteControlSettingsWidget : Widget
         _cachedSessions = _subscribedServer?.SnapshotActiveSessions() ?? [];
     }
 
-    /// <summary>Status icon of a service or page.</summary>
-    private enum ServiceState
+    /// <summary>Labels of the shared remote control components, in the plugin language.</summary>
+    private static RemoteControlUiText UiText => new()
     {
-        /// <summary>Running / open - green check.</summary>
-        Ok,
-        /// <summary>Running but deliberately paused - yellow pause.</summary>
-        Paused,
-        /// <summary>Starting / connecting - yellow sync.</summary>
-        Busy,
-        /// <summary>Off, stopped or failed - red cross.</summary>
-        Off,
-    }
+        CopyUrl = Language.setting_remote_copy_url,
+        Open = Language.setting_remote_open,
+        CopyAccessUrl = Language.setting_remote_copy_access_url,
+        CopyToken = Language.setting_remote_copy_token,
+        RegenerateToken = Language.setting_remote_regenerate_token,
+        TunnelCommand = Language.setting_tunnel_command_label,
+        TunnelCommandTooltip = Language.setting_tunnel_command_tooltip,
+        CloudflarePreset = Language.setting_tunnel_preset_cloudflare,
+        NgrokPreset = Language.setting_tunnel_preset_ngrok,
+    };
 
     private ServiceState ServerState =>
         RemoteControl.Server?.IsListening == true ? ServiceState.Ok : ServiceState.Off;
 
-    private ServiceState TunnelState => RemoteControl.Tunnel?.Status switch
-    {
-        TunnelStatus.Running => ServiceState.Ok,
-        TunnelStatus.Starting => ServiceState.Busy,
-        _ => ServiceState.Off,
-    };
+    private ServiceState TunnelState => RemoteControlUi.StateOf(RemoteControl.Tunnel);
 
-    private static void DrawStatusIcon(string tooltip, ServiceState state)
-    {
-        var (icon, color) = state switch
-        {
-            ServiceState.Ok => (FontAwesomeIcon.Check, Style.Colors.Green),
-            ServiceState.Paused => (FontAwesomeIcon.Pause, Style.Colors.Yellow),
-            ServiceState.Busy => (FontAwesomeIcon.Sync, Style.Colors.Yellow),
-            _ => (FontAwesomeIcon.Times, Style.Colors.Red),
-        };
-
-        using (ImRaii.PushColor(ImGuiCol.Text, color))
-        using (ImRaii.PushFont(UiBuilder.IconFont))
-            ImGui.Text(icon.ToIconString());
-
-        if (ImGui.IsItemHovered())
-            ImUi.ToolTip(tooltip);
-    }
+    private static void DrawStatusIcon(string tooltip, ServiceState state) => RemoteControlUi.StatusIcon(state, tooltip);
 }

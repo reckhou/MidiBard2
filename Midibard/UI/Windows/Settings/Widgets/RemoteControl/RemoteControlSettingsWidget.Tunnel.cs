@@ -43,28 +43,11 @@ internal sealed partial class RemoteControlSettingsWidget
         using var card = ImUi.CollapsibleCard(Language.setting_tunnel_title + " settings##RemoteTunnelHeader", FontAwesomeIcon.NetworkWired, defaultOpen: false);
         if (!card.Open) return;
 
-        ImGui.Text(Language.setting_tunnel_command_label);
-        ImUi.HelpMarker(Language.setting_tunnel_command_tooltip);
-
         var tunnelCmd = cfg.TunnelCommand ?? string.Empty;
-        ImGui.SetNextItemWidth(ImGui.GetContentRegionAvail().X);
-        if (ImGui.InputText("##TunnelCommand", ref tunnelCmd, 512))
-            cfg.TunnelCommand = tunnelCmd;
-        if (ImGui.IsItemDeactivatedAfterEdit())
+        var committed = RemoteControlUi.TunnelCommandEditor(ref tunnelCmd, UiText);
+        cfg.TunnelCommand = tunnelCmd;
+        if (committed)
             ApplyTunnelCommand(cfg);
-
-        if (ImGui.Button(Language.setting_tunnel_preset_cloudflare + "##TunnelPresetCF"))
-        {
-            // 127.0.0.1, not localhost: the server listens on IPv4 loopback only.
-            cfg.TunnelCommand = "cloudflared tunnel --url http://127.0.0.1:{port}";
-            ApplyTunnelCommand(cfg);
-        }
-        ImGui.SameLine();
-        if (ImGui.Button(Language.setting_tunnel_preset_ngrok + "##TunnelPresetNgrok"))
-        {
-            cfg.TunnelCommand = "ngrok http 127.0.0.1:{port}";
-            ApplyTunnelCommand(cfg);
-        }
 
         ImGui.Spacing();
     }
