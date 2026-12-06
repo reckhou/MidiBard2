@@ -83,6 +83,7 @@ public class Configuration : IPluginConfiguration, IDetachedPageStore, IEditable
     // Allows syncing groups that span multiple parties or have players outside any party.
     public bool UseHeartbeatSync = false;
     public string HeartbeatSyncListenToCharacterName = string.Empty;
+    // Unused: the party leader always advances the ensemble by the play mode; kept so saved configurations still load.
     public bool EnableEnsemblePlayMode = false;
     public bool UnequipInstrumentsOnEnsembleEnd = true;
     public int PreReadyCheckDelayMs = 500;

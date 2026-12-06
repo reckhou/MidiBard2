@@ -30,7 +30,6 @@ public class SongFlowCoordinatorTests
             EnsembleIndicatorDelay = 4,
             EnsembleStopDelay = 1,
             PlayMode = (int)PlayMode.ListRepeat,
-            EnableEnsemblePlayMode = true,
             StopPlayingWhenEnsembleEnds = true,
             UnequipInstrumentsOnEnsembleEnd = true,
         };
@@ -113,7 +112,6 @@ public class SongFlowCoordinatorTests
 
         // A request arriving now sees the plugin between songs and leaves it to this flow.
         _flow.IsBetweenSongs.ShouldBeTrue();
-        _host.SongRequestsEnabled = true;
         _host.NextRequest = 2;
 
         _time.Advance(TimeSpan.FromSeconds(3));
@@ -147,9 +145,23 @@ public class SongFlowCoordinatorTests
     }
 
     [Fact]
-    public async Task Solo_InAPartyWithEnsemblePlayMode_LeavesItToTheLeader()
+    public async Task Solo_InAParty_StillAdvances()
     {
         _host.IsInParty = true;
+
+        var finished = _flow.OnPlaybackFinished(PlaybackId);
+        await WaitUntil(() => _waits.SongGap.IsWaiting);
+        _time.Advance(TimeSpan.FromSeconds(3));
+        await finished;
+
+        _host.SongChanges.ShouldBe([(1, true)]);
+    }
+
+    [Fact]
+    public async Task Solo_SyncedToThePartyLeader_LeavesItToTheLeader()
+    {
+        _host.IsInParty = true;
+        _host.UsesChatPlaylistSync = true;
 
         await _flow.OnPlaybackFinished(PlaybackId);
 
@@ -296,7 +308,6 @@ public class SongFlowCoordinatorTests
     {
         await FinishEnsembleSongAsNonLeaderAsync();
         _host.IsPartyLeader = true;
-        _host.SongRequestsEnabled = true;
         _host.NextRequest = 2;
 
         var advance = _flow.OnEnsembleEnded();
@@ -325,16 +336,16 @@ public class SongFlowCoordinatorTests
     }
 
     [Fact]
-    public async Task EnsembleAdvance_WhenAutoAdvanceIsOff_StaysIdle()
+    public async Task SongOutlivingTheEnsemble_DoesNotStartTheSoloAdvance()
     {
-        _config.EnableEnsemblePlayMode = false;
-        await FinishEnsembleSongAsNonLeaderAsync();
-        _host.IsPartyLeader = true;
-
+        _host.IsInParty = true;
+        _host.IsPlaybackRunning = true;
         await _flow.OnEnsembleEnded();
 
+        await _flow.OnPlaybackFinished(PlaybackId);
+
+        _host.SongChanges.ShouldBeEmpty();
         _flow.State.ShouldBe(SongFlowState.Idle);
-        _host.EnsembleLoads.ShouldBeEmpty();
     }
 
     // ==================== User commands ====================
@@ -554,7 +565,6 @@ public class SongFlowCoordinatorTests
         public bool IsInParty { get; set; }
         public bool IsPartyLeader { get; set; }
         public TimeSpan EnsembleElapsed => TimeSpan.Zero;
-        public bool SongRequestsEnabled { get; set; }
         public bool SongRequestsOnly { get; set; }
         public int? NextRequest { get; set; }
         public bool CompletePlaybackResult { get; set; } = true;

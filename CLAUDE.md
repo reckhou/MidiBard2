@@ -235,7 +235,7 @@ BardPlayback.Finished
         └─► SongGap wait (skip = play next now, cancel = stop)
               └─► NextSongResolver → ChangeSongAsync(next, startPlaying: true) | Replay | stop
 
-Ensemble (party leader, EnableEnsemblePlayMode or song requests on):
+Ensemble (party leader; the play mode decides the next song, Single stops):
 BardPlayback.Finished → OnPlaybackFinished → EnsembleTail wait (audio still in flight) → StopEnsemble()
 EnsembleManager.MonitorEnsembleState() → EnsembleEnded
   └─► SongFlowCoordinator.OnEnsembleEnded()     (pause, unequip; leader only from here)

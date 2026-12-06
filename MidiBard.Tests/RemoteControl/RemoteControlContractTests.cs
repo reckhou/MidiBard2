@@ -87,20 +87,6 @@ public class RemoteControlContractTests
             });
     }
 
-    [Theory]
-    [InlineData(PlayMode.Single, false)]
-    [InlineData(PlayMode.SingleRepeat, true)]
-    [InlineData(PlayMode.ListOrdered, true)]
-    [InlineData(PlayMode.ListRepeat, true)]
-    [InlineData(PlayMode.Random, true)]
-    public void SequenceModeAloneDeterminesEnsembleContinuation(
-        PlayMode playMode,
-        bool expected)
-    {
-        RemoteControlService.ShouldEnableEnsemblePlayMode(playMode)
-            .ShouldBe(expected);
-    }
-
     [Fact]
     public void RichPlaylistPreservesFileNameWhileAddingLibraryMetadata()
     {

@@ -23,9 +23,6 @@ internal interface ISongFlowHost
 
     // Song requests
 
-    /// <summary>Song requests are on (they play before every play mode).</summary>
-    bool SongRequestsEnabled { get; }
-
     bool SongRequestsOnly { get; }
 
     /// <summary>Takes the next song request off the queue: its playlist index, or null.</summary>
