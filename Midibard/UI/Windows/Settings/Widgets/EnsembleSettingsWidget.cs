@@ -102,30 +102,7 @@ internal sealed class EnsembleSettingsWidget : Widget
                 if (pmdWasOn || cfg.playOnMultipleDevices)
                     ChatWatcher.SendPlayOnMultipleDevices(cfg.playOnMultipleDevices);
             }
-            ImUi.HelpMarker("""
-            Choose this if your bards are spread between different devices.
-            Enables Party Chat Commands:
-                pmd => Toggle play on multiple devices
-                switchto [song index] => switch to song number
-                startensemble => start ensemble
-                stopensemble => stop ensemble
-
-                play => start solo play
-                stop => stop solo play
-                close => stop playing
-
-                speed [speed amount] => set playback speed
-                transpose [transpose amount] => transpose global by octaves
-                updateinstrument => update instrument
-                updatedefaultperformer => updatedefaultperformer
-
-                usechatplaylistsync =>use chat playlist sync, allow control playlist via chat
-                playlistmove [song index] [to position] => move
-                playlistremove [song index] => remove song from playlist
-                reloadplaylist => reload playlist
-
-                downloadsong [song url] => download song from xivmidi.com
-            """);
+            ImUi.HelpMarker(Language.setting_ensemble_play_on_multiple_devices_help);
 
             if (cfg.playOnMultipleDevices)
             {
@@ -138,12 +115,6 @@ internal sealed class EnsembleSettingsWidget : Widget
                             ChatWatcher.SendUseChatPlaylistSync(cfg.useChatPlaylistSync);
                     }
                     ImUi.HelpMarker(Language.ensemble_settings_chat_playlist_sync_help);
-
-                    ImGuiHelpers.ScaledDummy(0, 8);
-
-                    if (ImGui.Checkbox($"{Language.ensemble_settings_file_sharing}##usingFileSharingServices", ref cfg.usingFileSharingServices))
-                        IpcProvider.SyncAllSettings();
-                    ImUi.ToolTip(Language.ensemble_settings_file_sharing_tooltip);
                 }
             }
 

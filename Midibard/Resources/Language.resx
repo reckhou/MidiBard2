@@ -530,6 +530,30 @@ It's recommended to use them only in controlled environments, such as private ev
     <data name="setting_ensemble_play_on_multiple_devices" xml:space="preserve">
         <value>Play on Multiple Devices</value>
     </data>
+    <data name="setting_ensemble_play_on_multiple_devices_help" xml:space="preserve">
+        <value>Turn this on when your bards are spread across different computers.
+It enables party chat commands: the party leader controls the other clients by sending /p commands in party chat,
+instead of the local IPC that only reaches clients on the same computer.
+
+How it works:
+- Every client that should follow must have it on. Toggling it sends "/p pmd on|off" so the party follows.
+- While it is on, the leader's song changes, instrument equip/unequip, stop and song downloads go through party chat,
+  also for the clients on the leader's own computer.
+- Each client loads the song from its own disk: the same file must exist on every computer, in the same playlist position.
+- Track assignment comes from each client's own JSON config, assignment rules or default performer.
+
+Party chat commands:
+  pmd on|off - toggle play on multiple devices
+  switchto [song number] - load a playlist song
+  startensemble / stopensemble - start or stop the ensemble (leader)
+  play / stop / close - play, stop, stop and unequip
+  speed [value] / transpose [value] - playback speed, global transpose
+  updateinstrument - equip the loaded song's instrument
+  updatedefaultperformer - reload the default performer
+  usechatplaylistsync on|off - leader-controlled playlist
+  playlistmove [song] [position] / playlistremove [song] / reloadplaylist
+  downloadsong [url] - download a song from the online library</value>
+    </data>
     <data name="ensemble_comp_mode_default" xml:space="preserve">
         <value>Default</value>
     </data>
@@ -1670,11 +1694,6 @@ Click to reset the default performer.</value>
     <data name="tracklist_assign_none" xml:space="preserve">
         <value>Track Assign: none (no song loaded)</value>
     </data>
-    <data name="tracklist_no_file_sharing" xml:space="preserve">
-        <value>You are NOT using file sharing services to sync settings.
-Track assign is disabled.
-Please choose the tracks on clients individually.</value>
-    </data>
     <data name="ensemble_settings_card_sync" xml:space="preserve">
         <value>Sync</value>
     </data>
@@ -1707,12 +1726,6 @@ Please choose the tracks on clients individually.</value>
     </data>
     <data name="ensemble_settings_chat_playlist_sync_help" xml:space="preserve">
         <value>When this option is active, only the party leader can remove and reorder songs from the playlist, these options are blocked for other members.</value>
-    </data>
-    <data name="ensemble_settings_file_sharing" xml:space="preserve">
-        <value>Using File Sharing Services</value>
-    </data>
-    <data name="ensemble_settings_file_sharing_tooltip" xml:space="preserve">
-        <value>Using File Sharing Services like Google Drive to sync songs and performer settings.</value>
     </data>
     <data name="ensemble_settings_use_heartbeat" xml:space="preserve">
         <value>Use Heartbeat Sync</value>

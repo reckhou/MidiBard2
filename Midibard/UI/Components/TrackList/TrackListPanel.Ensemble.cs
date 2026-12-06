@@ -78,7 +78,7 @@ internal sealed partial class TrackListPanel
     {
         var ensembleRunning = AgentPerformanceMetronome.IsEnsembleModeRunning;
         var isEnsembleButtonsDisabled = !_session.IsLoaded || ensembleRunning || _session.IsRunning;
-        var hasConfigFile = _midiFileConfigManager.TrackAssignSource == TrackAssignSource.JsonFile && !(_config.playOnMultipleDevices && !_config.usingFileSharingServices);
+        var hasConfigFile = _midiFileConfigManager.TrackAssignSource == TrackAssignSource.JsonFile;
 
         if (!ensembleRunning)
         {
@@ -257,11 +257,7 @@ internal sealed partial class TrackListPanel
         if (!childItem) return;
         using var framePadding = ImRaii.PushStyle(ImGuiStyleVar.FramePadding, ImGui.GetStyle().FramePadding * 2.5f * ImGuiHelpers.GlobalScale, !inline);
 
-        if (_config.playOnMultipleDevices && !_config.usingFileSharingServices)
-        {
-            ImGui.Button($"{Language.tracklist_no_file_sharing}##noFileSharing", new Vector2(-1, 100));
-        }
-        else if (!_session.IsLoaded)
+        if (!_session.IsLoaded)
         {
             ImGui.Button(Language.ensemble_label_select_song, new Vector2(-1, ImGui.GetFrameHeight()));
         }

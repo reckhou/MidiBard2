@@ -376,22 +376,13 @@ internal sealed class BardPlayback : IDisposable
             return LoadMidiConfigFromTrackAssignmentRules(midiConfigFromTrack);
         }
 
-        // PMD
-        if (_config.playOnMultipleDevices)
-        {
-            if (_config.usingFileSharingServices && !_config.IgnoreDefaultPerformer)
-            {
-                DalamudApi.PluginLog.Debug($"[LoadPlayback] using shared default performer");
-                return LoadMidiConfigFromDefaultPerformer(midiConfigFromTrack);
-            }
-
-            DalamudApi.PluginLog.Debug($"[LoadPlayback] PMD using config TrackStatus");
-            return LoadMidiConfigFromTrackStatus(midiConfigFromTrack);
-        }
-
         // Default performer (skipped when IgnoreDefaultPerformer)
         if (!_config.IgnoreDefaultPerformer)
         {
+            // Clients on other computers get no IPC update of the default performer: re-read it from disk.
+            if (_config.playOnMultipleDevices)
+                _midiFileConfigs.Value.LoadDefaultPerformer();
+
             var defaultPerformerTrackMapping = _midiFileConfigs.Value.defaultPerformer?.TrackMappingDict ?? new();
             if (defaultPerformerTrackMapping.Count > 0)
             {
@@ -448,10 +439,6 @@ internal sealed class BardPlayback : IDisposable
 
     private MidiFileConfig LoadMidiConfigFromDefaultPerformer(MidiFileConfig midiConfigFromTrack)
     {
-        // PMD
-        if (_config.usingFileSharingServices)
-            _midiFileConfigs.Value.LoadDefaultPerformer();
-
         return _midiFileConfigs.Value.LoadDefaultPerformer(midiConfigFromTrack, ref Cids);
     }
 

@@ -2872,13 +2872,6 @@ internal class Language
             return ResourceManager.GetString("tracklist_assign_none", resourceCulture);
         }
     }
-    internal static string tracklist_no_file_sharing
-    {
-        get
-        {
-            return ResourceManager.GetString("tracklist_no_file_sharing", resourceCulture);
-        }
-    }
     internal static string ensemble_settings_card_sync
     {
         get
@@ -2954,20 +2947,6 @@ internal class Language
         get
         {
             return ResourceManager.GetString("ensemble_settings_chat_playlist_sync_help", resourceCulture);
-        }
-    }
-    internal static string ensemble_settings_file_sharing
-    {
-        get
-        {
-            return ResourceManager.GetString("ensemble_settings_file_sharing", resourceCulture);
-        }
-    }
-    internal static string ensemble_settings_file_sharing_tooltip
-    {
-        get
-        {
-            return ResourceManager.GetString("ensemble_settings_file_sharing_tooltip", resourceCulture);
         }
     }
     internal static string ensemble_settings_use_heartbeat
@@ -3052,6 +3031,13 @@ internal class Language
         get
         {
             return ResourceManager.GetString("ensemble_settings_enable_playmode", resourceCulture);
+        }
+    }
+    internal static string setting_ensemble_play_on_multiple_devices_help
+    {
+        get
+        {
+            return ResourceManager.GetString("setting_ensemble_play_on_multiple_devices_help", resourceCulture);
         }
     }
     internal static string ensemble_settings_enable_playmode_tooltip

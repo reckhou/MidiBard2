@@ -435,7 +435,7 @@ internal sealed partial class ChatWatcher : IDisposable
     // Uses character name instead of EntityId to avoid exposing internal IDs in party chat.
     internal void SendArmSync()
     {
-        if (!_config.playOnMultipleDevices || !DalamudApi.PartyList.IsInParty())
+        if (!_config.UseHeartbeatSync || !DalamudApi.PartyList.IsInParty())
             return;
 
         var localPlayer = DalamudApi.ObjectTable.LocalPlayer;
