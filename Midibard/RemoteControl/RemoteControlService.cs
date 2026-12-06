@@ -514,8 +514,8 @@ internal sealed partial class RemoteControlService : IRemoteControlApi, IRemoteC
                 return new EnsembleInstrumentResponse(
                     checked((int)part.InstrumentId),
                     instrument == null ? 0 : checked((int)instrument.IconId),
-                    instrument?.FFXIVDisplayName
-                        ?? InstrumentHelper.GetDisplayName(part.InstrumentId),
+                    instrument?.TrackName
+                        ?? InstrumentHelper.GetTrackName(part.InstrumentId),
                     performerName);
             })
             .ToArray();

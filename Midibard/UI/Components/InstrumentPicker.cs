@@ -27,7 +27,7 @@ public static class InstrumentPicker
         if (instruments != null)
         {
             for (uint i = 1; i < instruments.Length; i++)
-                items.Add(new IconPickerItem(i, instruments[i].IconId, instruments[i].FFXIVDisplayName, IsGroupBreak(i)));
+                items.Add(new IconPickerItem(i, instruments[i].IconId, instruments[i].TrackName, IsGroupBreak(i)));
         }
 
         if (!ImUi.IconGridPicker($"InstrumentPopup_{label}", iconId, tooltip, items, out var selected, size, allowRightClickReset: true))

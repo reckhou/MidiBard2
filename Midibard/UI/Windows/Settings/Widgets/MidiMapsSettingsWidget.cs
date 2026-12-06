@@ -340,6 +340,7 @@ internal sealed class MidiMapsSettingsWidget : Widget
             var sanitizedDisplayName = InstrumentHelper.SanitizeName(displayName);
             if (candidates.Any(candidate =>
                     string.Equals(candidate, displayName, StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(candidate, instrument.TrackName, StringComparison.OrdinalIgnoreCase) ||
                     string.Equals(candidate, sanitizedDisplayName, StringComparison.OrdinalIgnoreCase)))
             {
                 return instrument.IconId;

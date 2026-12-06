@@ -56,7 +56,7 @@ internal static class MidiForgeTrackNaming
             instrumentId >= InstrumentHelper.Instruments.Length)
             return false;
 
-        trackName = InstrumentHelper.ToTrackName(InstrumentHelper.Instruments[instrumentId].FFXIVDisplayName);
+        trackName = InstrumentHelper.Instruments[instrumentId].TrackName;
         return !string.IsNullOrWhiteSpace(trackName);
     }
 

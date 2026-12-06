@@ -41,7 +41,7 @@ internal static class DefaultInstrumentSelector
     {
         var instruments = InstrumentHelper.Instruments;
         if (instrumentId == 0 || instruments == null || instrumentId >= instruments.Length) return Language.common_label_none;
-        return InstrumentHelper.ToTrackName(instruments[instrumentId].FFXIVDisplayName);
+        return instruments[instrumentId].TrackName;
     }
 
     private static bool DrawCombo(ref uint instrumentId)

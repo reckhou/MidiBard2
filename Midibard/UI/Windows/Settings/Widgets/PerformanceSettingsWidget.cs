@@ -230,7 +230,7 @@ internal sealed class PerformanceSettingsWidget : Widget
                     InstrumentHelper.Instruments
                     .Where(instrument => instrument.Row.RowId > 0)
                     .Select(instrument =>
-                        $"{instrument.Row.RowId} - {instrument.FFXIVDisplayName}"
+                        $"{instrument.Row.RowId} - {instrument.TrackName}"
                     )
                 );
                 ImGui.SetClipboardText(result);
@@ -258,7 +258,7 @@ internal sealed class PerformanceSettingsWidget : Widget
 
                     ImGui.TableNextColumn();
                     ImGui.AlignTextToFramePadding();
-                    ImUi.TextCopyable(instrument.FFXIVDisplayName);
+                    ImUi.TextCopyable(instrument.TrackName);
                     ImUi.ToolTip("Click to copy");
                 }
                 ImGui.EndTable();

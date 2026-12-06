@@ -30,13 +30,13 @@ public class GuitarInstrumentsTests
     }
 
     [Theory]
-    [InlineData("Electric Guitar: Clean", "Electric Guitar Clean")]
-    [InlineData("Electric Guitar: Power Chords", "Electric Guitar Power Chords")]
-    [InlineData("エレキギター：クリーントーン", "エレキギター クリーントーン")]
+    [InlineData("Electric Guitar: Clean", "ElectricGuitarClean")]
+    [InlineData("Electric Guitar: Power Chords", "ElectricGuitarPowerChords")]
+    [InlineData("エレキギター：クリーントーン", "エレキギタークリーントーン")]
     [InlineData("Harp", "Harp")]
-    [InlineData("Électrique : Saturée", "Électrique Saturée")]
+    [InlineData("Électrique : Saturée", "ÉlectriqueSaturée")]
     [InlineData("", "")]
-    public void ToTrackNameReplacesTheColonAndKeepsEverythingElse(string instrumentName, string expected)
+    public void ToTrackNameRemovesColonsAndSpacesAndKeepsEverythingElse(string instrumentName, string expected)
     {
         InstrumentHelper.ToTrackName(instrumentName).ShouldBe(expected);
     }

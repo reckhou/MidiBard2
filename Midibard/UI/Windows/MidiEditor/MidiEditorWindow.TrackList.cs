@@ -733,7 +733,7 @@ internal partial class MidiEditorWindow
 
         var instrument = InstrumentHelper.Instruments[(int)instrumentId.Value];
         iconId = instrument.IconId;
-        instrumentName = instrument.FFXIVDisplayName;
+        instrumentName = instrument.TrackName;
         return true;
     }
 

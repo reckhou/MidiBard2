@@ -50,24 +50,7 @@ internal partial class MainWindow
         }
         else
         {
-            ImUi.TimeLabels(current, total, GetInstrumentLabel());
+            ImUi.TimeLabels(current, total, InstrumentHelper.GetCurrentInstrumentLabel(Config.GuitarToneMode));
         }
-    }
-
-    private string? GetInstrumentLabel()
-    {
-        var isAuto = PerformanceState.PlayingGuitar && Config.GuitarToneMode != GuitarToneMode.OverrideByTrack;
-        var instrumentId = isAuto
-            ? GuitarInstruments.FromTone(AgentPerformanceMode.CurrentGroupTone)
-            : PerformanceState.CurrentInstrument;
-
-        if (instrumentId == 0)
-            return null;
-
-        // guitar names without the colon ("Electric Guitar Clean"), like the default track names
-        var instrumentName = InstrumentHelper.GetDisplayName(instrumentId);
-        return isAuto
-            ? instrumentName.Split(':', '：')[0].Trim() + " (Auto)"
-            : InstrumentHelper.ToTrackName(instrumentName);
     }
 }

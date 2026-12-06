@@ -99,7 +99,7 @@ internal class InstrumentCompensationWindow : ThemedWindow
                 DalamudApi.TextureProvider.DrawIcon(instrument.IconId, ImGuiHelpers.ScaledVector2(ImGui.GetFrameHeight()));
                 ImGui.TableNextColumn();
                 ImGui.AlignTextToFramePadding();
-                ImGui.Text(instrument.FFXIVDisplayName);
+                ImGui.Text(instrument.TrackName);
                 ImGui.TableNextColumn();
                 ImGui.SetNextItemWidth(-1);
 

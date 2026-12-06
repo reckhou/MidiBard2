@@ -200,7 +200,7 @@ internal partial class MidiEditorWindow : ThemedWindow, IDisposable
 
                 icons.TryAdd(instrument.FFXIVDisplayName, instrument.IconId);
                 // default track names (MidiForgeTrackNaming) use this form
-                icons.TryAdd(InstrumentHelper.ToTrackName(instrument.FFXIVDisplayName), instrument.IconId);
+                icons.TryAdd(instrument.TrackName, instrument.IconId);
 
                 var sanitizedName = InstrumentHelper.SanitizeName(instrument.FFXIVDisplayName);
                 if (!string.IsNullOrWhiteSpace(sanitizedName))
