@@ -2634,4 +2634,1397 @@ internal class Language
 
     internal static string backup_time_days
     { get { return ResourceManager.GetString("backup_time_days", resourceCulture); } }
+    internal static string tracklist_open_in_window
+    {
+        get
+        {
+            return ResourceManager.GetString("tracklist_open_in_window", resourceCulture);
+        }
+    }
+    internal static string tracklist_show_here
+    {
+        get
+        {
+            return ResourceManager.GetString("tracklist_show_here", resourceCulture);
+        }
+    }
+    internal static string main_music_controls
+    {
+        get
+        {
+            return ResourceManager.GetString("main_music_controls", resourceCulture);
+        }
+    }
+    internal static string tracklist_popout_tooltip
+    {
+        get
+        {
+            return ResourceManager.GetString("tracklist_popout_tooltip", resourceCulture);
+        }
+    }
+    internal static string main_tracks
+    {
+        get
+        {
+            return ResourceManager.GetString("main_tracks", resourceCulture);
+        }
+    }
+    internal static string tracklist_mode_ensemble
+    {
+        get
+        {
+            return ResourceManager.GetString("tracklist_mode_ensemble", resourceCulture);
+        }
+    }
+    internal static string tracklist_mode_solo
+    {
+        get
+        {
+            return ResourceManager.GetString("tracklist_mode_solo", resourceCulture);
+        }
+    }
+    internal static string tracklist_switch_to_solo
+    {
+        get
+        {
+            return ResourceManager.GetString("tracklist_switch_to_solo", resourceCulture);
+        }
+    }
+    internal static string tracklist_switch_to_ensemble
+    {
+        get
+        {
+            return ResourceManager.GetString("tracklist_switch_to_ensemble", resourceCulture);
+        }
+    }
+    internal static string tracklist_window_title
+    {
+        get
+        {
+            return ResourceManager.GetString("tracklist_window_title", resourceCulture);
+        }
+    }
+    internal static string tracklist_solo_in_main_window
+    {
+        get
+        {
+            return ResourceManager.GetString("tracklist_solo_in_main_window", resourceCulture);
+        }
+    }
+    internal static string tracklist_leader_only
+    {
+        get
+        {
+            return ResourceManager.GetString("tracklist_leader_only", resourceCulture);
+        }
+    }
+    internal static string main_previous_song
+    {
+        get
+        {
+            return ResourceManager.GetString("main_previous_song", resourceCulture);
+        }
+    }
+    internal static string main_lyrics_on
+    {
+        get
+        {
+            return ResourceManager.GetString("main_lyrics_on", resourceCulture);
+        }
+    }
+    internal static string main_lyrics_off
+    {
+        get
+        {
+            return ResourceManager.GetString("main_lyrics_off", resourceCulture);
+        }
+    }
+    internal static string main_stop
+    {
+        get
+        {
+            return ResourceManager.GetString("main_stop", resourceCulture);
+        }
+    }
+    internal static string main_fast_forward
+    {
+        get
+        {
+            return ResourceManager.GetString("main_fast_forward", resourceCulture);
+        }
+    }
+    internal static string common_label_none
+    {
+        get
+        {
+            return ResourceManager.GetString("common_label_none", resourceCulture);
+        }
+    }
+    internal static string lyrics_sync_label
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_sync_label", resourceCulture);
+        }
+    }
+    internal static string lyrics_sync_tooltip
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_sync_tooltip", resourceCulture);
+        }
+    }
+    internal static string tracklist_uncheck_all
+    {
+        get
+        {
+            return ResourceManager.GetString("tracklist_uncheck_all", resourceCulture);
+        }
+    }
+    internal static string tracklist_check_all
+    {
+        get
+        {
+            return ResourceManager.GetString("tracklist_check_all", resourceCulture);
+        }
+    }
+    internal static string tracklist_guitar_tone_tooltip
+    {
+        get
+        {
+            return ResourceManager.GetString("tracklist_guitar_tone_tooltip", resourceCulture);
+        }
+    }
+    internal static string heartbeat_disarm
+    {
+        get
+        {
+            return ResourceManager.GetString("heartbeat_disarm", resourceCulture);
+        }
+    }
+    internal static string heartbeat_arm
+    {
+        get
+        {
+            return ResourceManager.GetString("heartbeat_arm", resourceCulture);
+        }
+    }
+    internal static string tracklist_json_config
+    {
+        get
+        {
+            return ResourceManager.GetString("tracklist_json_config", resourceCulture);
+        }
+    }
+    internal static string tracklist_instrument_compensation
+    {
+        get
+        {
+            return ResourceManager.GetString("tracklist_instrument_compensation", resourceCulture);
+        }
+    }
+    internal static string tracklist_showing_all_members
+    {
+        get
+        {
+            return ResourceManager.GetString("tracklist_showing_all_members", resourceCulture);
+        }
+    }
+    internal static string tracklist_show_party_members
+    {
+        get
+        {
+            return ResourceManager.GetString("tracklist_show_party_members", resourceCulture);
+        }
+    }
+    internal static string tracklist_assign_json
+    {
+        get
+        {
+            return ResourceManager.GetString("tracklist_assign_json", resourceCulture);
+        }
+    }
+    internal static string tracklist_assign_default_performer
+    {
+        get
+        {
+            return ResourceManager.GetString("tracklist_assign_default_performer", resourceCulture);
+        }
+    }
+    internal static string tracklist_assign_rules
+    {
+        get
+        {
+            return ResourceManager.GetString("tracklist_assign_rules", resourceCulture);
+        }
+    }
+    internal static string tracklist_assign_track_status
+    {
+        get
+        {
+            return ResourceManager.GetString("tracklist_assign_track_status", resourceCulture);
+        }
+    }
+    internal static string tracklist_assign_none
+    {
+        get
+        {
+            return ResourceManager.GetString("tracklist_assign_none", resourceCulture);
+        }
+    }
+    internal static string tracklist_no_file_sharing
+    {
+        get
+        {
+            return ResourceManager.GetString("tracklist_no_file_sharing", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_card_sync
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_card_sync", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_card_timings
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_card_timings", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_card_instruments
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_card_instruments", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_card_game_settings
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_card_game_settings", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_card_track_assignment
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_card_track_assignment", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_card_json
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_card_json", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_card_rules
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_card_rules", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_card_playlist
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_card_playlist", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_settings_synced
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_settings_synced", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_chat_playlist_sync
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_chat_playlist_sync", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_chat_playlist_sync_help
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_chat_playlist_sync_help", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_file_sharing
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_file_sharing", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_file_sharing_tooltip
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_file_sharing_tooltip", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_use_heartbeat
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_use_heartbeat", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_heartbeat_start_delay
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_heartbeat_start_delay", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_heartbeat_start_delay_tooltip
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_heartbeat_start_delay_tooltip", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_sync_from_ping
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_sync_from_ping", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_ping_synced
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_ping_synced", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_ping_failed
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_ping_failed", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_armed_waiting
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_armed_waiting", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_disarm
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_disarm", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_listen_to_character
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_listen_to_character", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_set_from_target
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_set_from_target", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_arm_tooltip
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_arm_tooltip", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_enable_playmode
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_enable_playmode", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_indicator_delay_tooltip
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_indicator_delay_tooltip", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_stop_delay
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_stop_delay", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_stop_delay_tooltip
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_stop_delay_tooltip", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_pre_ready_delay
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_pre_ready_delay", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_pre_ready_delay_tooltip
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_pre_ready_delay_tooltip", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_instrument_compensations
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_instrument_compensations", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_update_instruments_tooltip
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_update_instruments_tooltip", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_unequip_on_end
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_unequip_on_end", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_auto_afk
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_auto_afk", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_auto_afk_tooltip
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_auto_afk_tooltip", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_auto_fps
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_auto_fps", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_auto_fps_tooltip
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_auto_fps_tooltip", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_auto_limit_fps
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_auto_limit_fps", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_auto_limit_fps_tooltip
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_auto_limit_fps_tooltip", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_auto_object_limit
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_auto_object_limit", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_auto_object_limit_tooltip
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_auto_object_limit_tooltip", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_assign_order
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_assign_order", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_ignore_json
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_ignore_json", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_ignore_json_tooltip
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_ignore_json_tooltip", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_ignore_json_check
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_ignore_json_check", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_ignore_json_check_tooltip
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_ignore_json_check_tooltip", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_ignore_default_performer_tooltip
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_ignore_default_performer_tooltip", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_set_default_performer_folder
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_set_default_performer_folder", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_reset_default_performer
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_reset_default_performer", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_tracks_help
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_tracks_help", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_unknown_cid
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_unknown_cid", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_swap_up
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_swap_up", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_swap_down
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_swap_down", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_add_performer
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_add_performer", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_add_performer_tooltip
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_add_performer_tooltip", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_set_playlist_folder
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_set_playlist_folder", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_reset_playlist_folder
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_reset_playlist_folder", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_db_already_here
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_db_already_here", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_db_exists
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_db_exists", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_db_moved
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_db_moved", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_db_move_failed
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_db_move_failed", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_ta_enable
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_ta_enable", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_ta_enable_help
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_ta_enable_help", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_ta_unmatched
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_ta_unmatched", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_ta_unmatched_help
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_ta_unmatched_help", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_ta_compact
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_ta_compact", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_ta_compact_help
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_ta_compact_help", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_ta_stop_max
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_ta_stop_max", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_ta_stop_max_help
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_ta_stop_max_help", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_max_performers
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_max_performers", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_edit_global_rules
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_edit_global_rules", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_global_rules_tooltip
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_global_rules_tooltip", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_col_options
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_col_options", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_unlink_member
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_unlink_member", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_link_member
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_link_member", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_associate_with
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_associate_with", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_edit_individual_rules
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_edit_individual_rules", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_select_member
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_select_member", resourceCulture);
+        }
+    }
+    internal static string ensemble_settings_heartbeat_help
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_heartbeat_help", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_tag_title
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_tag_title", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_tag_title_hint
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_tag_title_hint", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_tag_album
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_tag_album", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_tag_by
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_tag_by", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_tag_by_hint
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_tag_by_hint", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_title
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_title", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_new_tooltip
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_new_tooltip", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_open_tooltip
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_open_tooltip", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_save_as_tooltip
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_save_as_tooltip", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_save_to_tooltip
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_save_to_tooltip", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_revert_tooltip
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_revert_tooltip", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_undo_tooltip
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_undo_tooltip", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_redo_tooltip
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_redo_tooltip", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_sync
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_sync", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_sync_later
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_sync_later", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_sync_tooltip
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_sync_tooltip", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_sync_earlier
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_sync_earlier", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_status_loaded
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_status_loaded", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_status_new
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_status_new", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_status_lyrics_off
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_status_lyrics_off", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_status_not_saved
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_status_not_saved", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_status_other_song
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_status_other_song", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_edit_loaded
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_edit_loaded", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_song_info
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_song_info", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_offset
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_offset", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_offset_tooltip
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_offset_tooltip", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_more_tags
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_more_tags", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_remove_tag
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_remove_tag", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_new_tag
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_new_tag", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_tag_value
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_tag_value", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_add_tag
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_add_tag", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_unsaved_file
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_unsaved_file", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_unsaved
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_unsaved", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_discard
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_discard", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_save_failed
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_save_failed", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_saved
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_saved", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_add_line_at_time
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_add_line_at_time", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_add_line_after
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_add_line_after", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_paste_tooltip
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_paste_tooltip", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_shift_tooltip
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_shift_tooltip", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_tap_tooltip
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_tap_tooltip", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_tap_needs_loaded
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_tap_needs_loaded", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_follow
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_follow", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_follow_tooltip
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_follow_tooltip", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_help
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_help", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_tap_select_start
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_tap_select_start", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_tap_next
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_tap_next", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_stamp
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_stamp", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_paste_help
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_paste_help", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_paste_add_after
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_paste_add_after", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_paste_add_end
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_paste_add_end", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_shift_ms_tooltip
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_shift_ms_tooltip", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_shift_all
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_shift_all", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_shift_from_selected
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_shift_from_selected", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_shift
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_shift", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_no_lines
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_no_lines", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_col_time
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_col_time", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_col_performer
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_col_performer", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_col_lyric
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_col_lyric", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_select_tap
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_select_tap", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_select_tooltip
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_select_tooltip", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_performer_hint
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_performer_hint", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_performer_empty
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_performer_empty", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_performer_posted_by
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_performer_posted_by", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_too_long
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_too_long", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_posted_as
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_posted_as", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_earlier
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_earlier", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_later
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_later", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_jump
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_jump", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_only_loaded
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_only_loaded", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_stamp_tooltip
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_stamp_tooltip", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_insert
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_insert", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_delete
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_delete", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_pick_performers
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_pick_performers", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_performer_search
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_performer_search", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_performer_leader
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_performer_leader", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_other_characters
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_other_characters", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_no_characters
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_no_characters", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_no_match
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_no_match", resourceCulture);
+        }
+    }
+    internal static string setting_midi_maps_title
+    {
+        get
+        {
+            return ResourceManager.GetString("setting_midi_maps_title", resourceCulture);
+        }
+    }
+    internal static string setting_slash_commands_title
+    {
+        get
+        {
+            return ResourceManager.GetString("setting_slash_commands_title", resourceCulture);
+        }
+    }
+    internal static string setting_about_title
+    {
+        get
+        {
+            return ResourceManager.GetString("setting_about_title", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_open_dialog
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_open_dialog", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_save_dialog
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_save_dialog", resourceCulture);
+        }
+    }
+    internal static string lyrics_editor_performer_linked
+    {
+        get
+        {
+            return ResourceManager.GetString("lyrics_editor_performer_linked", resourceCulture);
+        }
+    }
 }

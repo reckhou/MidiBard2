@@ -1567,4 +1567,623 @@ Pinned backups are never removed. The last 3 pre-restore snapshots are kept sepa
     <data name="backup_time_days" xml:space="preserve">
         <value>{0} d ago</value>
     </data>
+    <data name="tracklist_open_in_window" xml:space="preserve">
+        <value>The ensemble track list is open in its own window.</value>
+    </data>
+    <data name="tracklist_show_here" xml:space="preserve">
+        <value>Show it here</value>
+    </data>
+    <data name="main_music_controls" xml:space="preserve">
+        <value>Music controls</value>
+    </data>
+    <data name="tracklist_popout_tooltip" xml:space="preserve">
+        <value>Ensemble track list in its own window</value>
+    </data>
+    <data name="main_tracks" xml:space="preserve">
+        <value>Tracks</value>
+    </data>
+    <data name="tracklist_mode_ensemble" xml:space="preserve">
+        <value>Tracks: ensemble</value>
+    </data>
+    <data name="tracklist_mode_solo" xml:space="preserve">
+        <value>Tracks: solo (playing alone in the party)</value>
+    </data>
+    <data name="tracklist_switch_to_solo" xml:space="preserve">
+        <value>Click to switch to solo</value>
+    </data>
+    <data name="tracklist_switch_to_ensemble" xml:space="preserve">
+        <value>Click to switch to ensemble</value>
+    </data>
+    <data name="tracklist_window_title" xml:space="preserve">
+        <value>Ensemble</value>
+    </data>
+    <data name="tracklist_solo_in_main_window" xml:space="preserve">
+        <value>Solo tracks are shown in the main window. Click its Tracks button to switch back to the ensemble.</value>
+    </data>
+    <data name="tracklist_leader_only" xml:space="preserve">
+        <value>The ensemble track list is for the party leader.</value>
+    </data>
+    <data name="main_previous_song" xml:space="preserve">
+        <value>Previous song</value>
+    </data>
+    <data name="main_lyrics_on" xml:space="preserve">
+        <value>Lyrics: on</value>
+    </data>
+    <data name="main_lyrics_off" xml:space="preserve">
+        <value>Lyrics: off</value>
+    </data>
+    <data name="main_stop" xml:space="preserve">
+        <value>Stop</value>
+    </data>
+    <data name="main_fast_forward" xml:space="preserve">
+        <value>Fast forward</value>
+    </data>
+    <data name="common_label_none" xml:space="preserve">
+        <value>None</value>
+    </data>
+    <data name="lyrics_sync_label" xml:space="preserve">
+        <value>Lyrics sync: {0} ms</value>
+    </data>
+    <data name="lyrics_sync_tooltip" xml:space="preserve">
+        <value>Lyrics are posted this much earlier (positive) or later (negative). Kept across songs.</value>
+    </data>
+    <data name="tracklist_uncheck_all" xml:space="preserve">
+        <value>Uncheck all</value>
+    </data>
+    <data name="tracklist_check_all" xml:space="preserve">
+        <value>Check all</value>
+    </data>
+    <data name="tracklist_guitar_tone_tooltip" xml:space="preserve">
+        <value>Guitar tone {0} for this track ({1})</value>
+    </data>
+    <data name="heartbeat_disarm" xml:space="preserve">
+        <value>Disarm Heartbeat Sync</value>
+    </data>
+    <data name="heartbeat_arm" xml:space="preserve">
+        <value>Arm Heartbeat Sync</value>
+    </data>
+    <data name="tracklist_json_config" xml:space="preserve">
+        <value>JSON Config</value>
+    </data>
+    <data name="tracklist_instrument_compensation" xml:space="preserve">
+        <value>Instrument Delay Compensation</value>
+    </data>
+    <data name="tracklist_showing_all_members" xml:space="preserve">
+        <value>Displays all ensemble members registered in the track selection list</value>
+    </data>
+    <data name="tracklist_show_party_members" xml:space="preserve">
+        <value>Show Party Members</value>
+    </data>
+    <data name="tracklist_assign_json" xml:space="preserve">
+        <value>Track Assign: JSON</value>
+    </data>
+    <data name="tracklist_assign_default_performer" xml:space="preserve">
+        <value>Track Assign: Default Performer
+Click to reset the default performer.</value>
+    </data>
+    <data name="tracklist_assign_rules" xml:space="preserve">
+        <value>Track Assign: Rules</value>
+    </data>
+    <data name="tracklist_assign_track_status" xml:space="preserve">
+        <value>Track Assign: Track Status</value>
+    </data>
+    <data name="tracklist_assign_none" xml:space="preserve">
+        <value>Track Assign: none (no song loaded)</value>
+    </data>
+    <data name="tracklist_no_file_sharing" xml:space="preserve">
+        <value>You are NOT using file sharing services to sync settings.
+Track assign is disabled.
+Please choose the tracks on clients individually.</value>
+    </data>
+    <data name="ensemble_settings_card_sync" xml:space="preserve">
+        <value>Sync</value>
+    </data>
+    <data name="ensemble_settings_card_timings" xml:space="preserve">
+        <value>Timings</value>
+    </data>
+    <data name="ensemble_settings_card_instruments" xml:space="preserve">
+        <value>Instruments</value>
+    </data>
+    <data name="ensemble_settings_card_game_settings" xml:space="preserve">
+        <value>Game Settings Optimization</value>
+    </data>
+    <data name="ensemble_settings_card_track_assignment" xml:space="preserve">
+        <value>Track Assignment</value>
+    </data>
+    <data name="ensemble_settings_card_json" xml:space="preserve">
+        <value>JSON Files</value>
+    </data>
+    <data name="ensemble_settings_card_rules" xml:space="preserve">
+        <value>Rules</value>
+    </data>
+    <data name="ensemble_settings_card_playlist" xml:space="preserve">
+        <value>Playlist</value>
+    </data>
+    <data name="ensemble_settings_settings_synced" xml:space="preserve">
+        <value>Settings synced</value>
+    </data>
+    <data name="ensemble_settings_chat_playlist_sync" xml:space="preserve">
+        <value>Use party chat for playlist sync</value>
+    </data>
+    <data name="ensemble_settings_chat_playlist_sync_help" xml:space="preserve">
+        <value>When this option is active, only the party leader can remove and reorder songs from the playlist, these options are blocked for other members.</value>
+    </data>
+    <data name="ensemble_settings_file_sharing" xml:space="preserve">
+        <value>Using File Sharing Services</value>
+    </data>
+    <data name="ensemble_settings_file_sharing_tooltip" xml:space="preserve">
+        <value>Using File Sharing Services like Google Drive to sync songs and performer settings.</value>
+    </data>
+    <data name="ensemble_settings_use_heartbeat" xml:space="preserve">
+        <value>Use Heartbeat Sync</value>
+    </data>
+    <data name="ensemble_settings_heartbeat_start_delay" xml:space="preserve">
+        <value>Heartbeat Start Delay:</value>
+    </data>
+    <data name="ensemble_settings_heartbeat_start_delay_tooltip" xml:space="preserve">
+        <value>Non party delay start time (Usually same as Metronometer). Right-click to reset</value>
+    </data>
+    <data name="ensemble_settings_sync_from_ping" xml:space="preserve">
+        <value>Sync from Ping</value>
+    </data>
+    <data name="ensemble_settings_ping_synced" xml:space="preserve">
+        <value>Ping offset synchronized ({0:F3}s)</value>
+    </data>
+    <data name="ensemble_settings_ping_failed" xml:space="preserve">
+        <value>Failed to read ping</value>
+    </data>
+    <data name="ensemble_settings_armed_waiting" xml:space="preserve">
+        <value>  ARMED - waiting for heartbeat...</value>
+    </data>
+    <data name="ensemble_settings_disarm" xml:space="preserve">
+        <value>Disarm</value>
+    </data>
+    <data name="ensemble_settings_listen_to_character" xml:space="preserve">
+        <value>Listen To Character Name:</value>
+    </data>
+    <data name="ensemble_settings_set_from_target" xml:space="preserve">
+        <value>Set From Target</value>
+    </data>
+    <data name="ensemble_settings_arm_tooltip" xml:space="preserve">
+        <value>Arms all same-machine clients and in-party cross-machine clients.
+Players on other machines outside the party must click Arm on their own UI.</value>
+    </data>
+    <data name="ensemble_settings_enable_playmode" xml:space="preserve">
+        <value>Enable Ensemble PlayMode</value>
+    </data>
+    <data name="ensemble_settings_indicator_delay_tooltip" xml:space="preserve">
+        <value>Metronometer delay start time. Right-click to reset</value>
+    </data>
+    <data name="ensemble_settings_stop_delay" xml:space="preserve">
+        <value>Ensemble Stop Delay</value>
+    </data>
+    <data name="ensemble_settings_stop_delay_tooltip" xml:space="preserve">
+        <value>Automatically stops the ensemble while the metronome is running.</value>
+    </data>
+    <data name="ensemble_settings_pre_ready_delay" xml:space="preserve">
+        <value>Pre-ready check delay (ms)</value>
+    </data>
+    <data name="ensemble_settings_pre_ready_delay_tooltip" xml:space="preserve">
+        <value>Delay between sending instrument update and triggering the ready check.</value>
+    </data>
+    <data name="ensemble_settings_instrument_compensations" xml:space="preserve">
+        <value>Instrument Compensations</value>
+    </data>
+    <data name="ensemble_settings_update_instruments_tooltip" xml:space="preserve">
+        <value>Update instruments before start ensemble (Local bards only)</value>
+    </data>
+    <data name="ensemble_settings_unequip_on_end" xml:space="preserve">
+        <value>Unequip Instruments On Ensemble End</value>
+    </data>
+    <data name="ensemble_settings_auto_afk" xml:space="preserve">
+        <value>Auto set off AFK switching time</value>
+    </data>
+    <data name="ensemble_settings_auto_afk_tooltip" xml:space="preserve">
+        <value>Disable afk switching time while in performance mode</value>
+    </data>
+    <data name="ensemble_settings_auto_fps" xml:space="preserve">
+        <value>Auto set FPS to 60</value>
+    </data>
+    <data name="ensemble_settings_auto_fps_tooltip" xml:space="preserve">
+        <value>Set FPS to 60 during perfomance mode, restoring the original setting afterward</value>
+    </data>
+    <data name="ensemble_settings_auto_limit_fps" xml:space="preserve">
+        <value>Auto set limit FPS when inactive</value>
+    </data>
+    <data name="ensemble_settings_auto_limit_fps_tooltip" xml:space="preserve">
+        <value>Enable/disable inactive FPS limiting during performance mode, restoring the original setting afterward</value>
+    </data>
+    <data name="ensemble_settings_auto_object_limit" xml:space="preserve">
+        <value>Auto set display object limit</value>
+    </data>
+    <data name="ensemble_settings_auto_object_limit_tooltip" xml:space="preserve">
+        <value>Set display object limit to minimun during performance mode, restoring the original setting afterward</value>
+    </data>
+    <data name="ensemble_settings_assign_order" xml:space="preserve">
+        <value>Order: song JSON file, then rules, then default performer, then each client's track selection.</value>
+    </data>
+    <data name="ensemble_settings_ignore_json" xml:space="preserve">
+        <value>Ignore JSON files</value>
+    </data>
+    <data name="ensemble_settings_ignore_json_tooltip" xml:space="preserve">
+        <value>Allows testing track assignment rules without using the JSON files</value>
+    </data>
+    <data name="ensemble_settings_ignore_json_check" xml:space="preserve">
+        <value>Ignore JSON check</value>
+    </data>
+    <data name="ensemble_settings_ignore_json_check_tooltip" xml:space="preserve">
+        <value>Allows using JSON files that differ from the MIDI file (track order/name).</value>
+    </data>
+    <data name="ensemble_settings_ignore_default_performer_tooltip" xml:space="preserve">
+        <value>Ignores the default performer settings</value>
+    </data>
+    <data name="ensemble_settings_set_default_performer_folder" xml:space="preserve">
+        <value>Set Default Performer Folder</value>
+    </data>
+    <data name="ensemble_settings_reset_default_performer" xml:space="preserve">
+        <value>Reset default performer (clears every performer)</value>
+    </data>
+    <data name="ensemble_settings_tracks_help" xml:space="preserve">
+        <value>Tracks are 1-based, separated by commas, with ranges: 1, 3-5.
+The arrows swap a performer's tracks with the one above or below.</value>
+    </data>
+    <data name="ensemble_settings_unknown_cid" xml:space="preserve">
+        <value>Unknown ({0})</value>
+    </data>
+    <data name="ensemble_settings_swap_up" xml:space="preserve">
+        <value>Swap tracks with the performer above</value>
+    </data>
+    <data name="ensemble_settings_swap_down" xml:space="preserve">
+        <value>Swap tracks with the performer below</value>
+    </data>
+    <data name="ensemble_settings_add_performer" xml:space="preserve">
+        <value>Add performer...</value>
+    </data>
+    <data name="ensemble_settings_add_performer_tooltip" xml:space="preserve">
+        <value>Party members and configured ensemble members not in the default performer yet.</value>
+    </data>
+    <data name="ensemble_settings_set_playlist_folder" xml:space="preserve">
+        <value>Set Playlist Folder</value>
+    </data>
+    <data name="ensemble_settings_reset_playlist_folder" xml:space="preserve">
+        <value>Reset playlist folder</value>
+    </data>
+    <data name="ensemble_settings_db_already_here" xml:space="preserve">
+        <value>Database is already in this folder.</value>
+    </data>
+    <data name="ensemble_settings_db_exists" xml:space="preserve">
+        <value>A database file already exists at the destination folder.</value>
+    </data>
+    <data name="ensemble_settings_db_moved" xml:space="preserve">
+        <value>Database moved to: {0}</value>
+    </data>
+    <data name="ensemble_settings_db_move_failed" xml:space="preserve">
+        <value>Failed to move database. Check log for details.</value>
+    </data>
+    <data name="ensemble_settings_ta_enable" xml:space="preserve">
+        <value>Enable track assignment rules</value>
+    </data>
+    <data name="ensemble_settings_ta_enable_help" xml:space="preserve">
+        <value>When enabled, tracks are automatically assigned to ensemble members based on each member's regex rules</value>
+    </data>
+    <data name="ensemble_settings_ta_unmatched" xml:space="preserve">
+        <value>Assign unmatched tracks sequentially</value>
+    </data>
+    <data name="ensemble_settings_ta_unmatched_help" xml:space="preserve">
+        <value>Tracks that match no member's rules are assigned to members in order (1, 2, 3, ...)</value>
+    </data>
+    <data name="ensemble_settings_ta_compact" xml:space="preserve">
+        <value>Compact absent members</value>
+    </data>
+    <data name="ensemble_settings_ta_compact_help" xml:space="preserve">
+        <value>When enabled, members not in the party are skipped and slots are remapped sequentially against only the present members</value>
+    </data>
+    <data name="ensemble_settings_ta_stop_max" xml:space="preserve">
+        <value>Stop assignment after max performers</value>
+    </data>
+    <data name="ensemble_settings_ta_stop_max_help" xml:space="preserve">
+        <value>When enabled, once all MaxPerformers slots are filled no further tracks are assigned</value>
+    </data>
+    <data name="ensemble_settings_max_performers" xml:space="preserve">
+        <value>Max performers:</value>
+    </data>
+    <data name="ensemble_settings_edit_global_rules" xml:space="preserve">
+        <value>Edit Global Track Assign Rules</value>
+    </data>
+    <data name="ensemble_settings_global_rules_tooltip" xml:space="preserve">
+        <value>Rules that dynamically group tracks by a captured value and assign them to players in order</value>
+    </data>
+    <data name="ensemble_settings_col_options" xml:space="preserve">
+        <value>Options</value>
+    </data>
+    <data name="ensemble_settings_unlink_member" xml:space="preserve">
+        <value>Unlink Ensemble Member</value>
+    </data>
+    <data name="ensemble_settings_link_member" xml:space="preserve">
+        <value>Link Ensemble Member</value>
+    </data>
+    <data name="ensemble_settings_associate_with" xml:space="preserve">
+        <value>Associate with:</value>
+    </data>
+    <data name="ensemble_settings_edit_individual_rules" xml:space="preserve">
+        <value>Edit Individual Track Assignment Rules</value>
+    </data>
+    <data name="ensemble_settings_select_member" xml:space="preserve">
+        <value>Select</value>
+    </data>
+    <data name="ensemble_settings_heartbeat_help" xml:space="preserve">
+        <value>When enabled, playback start is triggered by the game's performance broadcast packet
+(~3-second heartbeat sent to all nearby players) instead of the game-party ensemble packet.
+
+This allows groups of players that span multiple parties - or have members outside any party -
+to synchronise playback. All players must be in the same zone/instance.
+
+How to use:
+  1. Enable on all clients.
+  2. Leader clicks "Arm Heartbeat Sync" (arms all same-machine clients + party-chat members).
+  3. Non-party players on other machines click "Arm" on their own UI.
+  4. Leader equips an instrument (needed to generate the heartbeat packets).
+  5. The next heartbeat triggers DoPlay on all armed clients simultaneously.
+
+Party mode hybrid: when a party ensemble ready-check completes, all party members arm automatically.
+Non-party players on other machines still need to arm manually.</value>
+    </data>
+    <data name="lyrics_editor_tag_title" xml:space="preserve">
+        <value>Title</value>
+    </data>
+    <data name="lyrics_editor_tag_title_hint" xml:space="preserve">
+        <value>Song title (posted when the song starts)</value>
+    </data>
+    <data name="lyrics_editor_tag_album" xml:space="preserve">
+        <value>Album</value>
+    </data>
+    <data name="lyrics_editor_tag_by" xml:space="preserve">
+        <value>Lyrics by</value>
+    </data>
+    <data name="lyrics_editor_tag_by_hint" xml:space="preserve">
+        <value>Who wrote this .lrc</value>
+    </data>
+    <data name="lyrics_editor_title" xml:space="preserve">
+        <value>Lyrics editor</value>
+    </data>
+    <data name="lyrics_editor_new_tooltip" xml:space="preserve">
+        <value>New lyrics for the loaded song</value>
+    </data>
+    <data name="lyrics_editor_open_tooltip" xml:space="preserve">
+        <value>Open an .lrc file</value>
+    </data>
+    <data name="lyrics_editor_save_as_tooltip" xml:space="preserve">
+        <value>Save as... (Ctrl+S)</value>
+    </data>
+    <data name="lyrics_editor_save_to_tooltip" xml:space="preserve">
+        <value>Save to {0} (Ctrl+S)</value>
+    </data>
+    <data name="lyrics_editor_revert_tooltip" xml:space="preserve">
+        <value>Revert: discard the changes and read the file again</value>
+    </data>
+    <data name="lyrics_editor_undo_tooltip" xml:space="preserve">
+        <value>Undo (Ctrl+Z)</value>
+    </data>
+    <data name="lyrics_editor_redo_tooltip" xml:space="preserve">
+        <value>Redo (Ctrl+Y)</value>
+    </data>
+    <data name="lyrics_editor_sync" xml:space="preserve">
+        <value>Sync {0} ms</value>
+    </data>
+    <data name="lyrics_editor_sync_later" xml:space="preserve">
+        <value>Post the lyrics 50 ms later</value>
+    </data>
+    <data name="lyrics_editor_sync_tooltip" xml:space="preserve">
+        <value>Lyrics sync, for every song: positive posts the lines earlier (covers the chat delay to the party).</value>
+    </data>
+    <data name="lyrics_editor_sync_earlier" xml:space="preserve">
+        <value>Post the lyrics 50 ms earlier</value>
+    </data>
+    <data name="lyrics_editor_status_loaded" xml:space="preserve">
+        <value>Lyrics of the loaded song</value>
+    </data>
+    <data name="lyrics_editor_status_new" xml:space="preserve">
+        <value>New lyrics for the loaded song</value>
+    </data>
+    <data name="lyrics_editor_status_lyrics_off" xml:space="preserve">
+        <value>(lyrics are off: nothing is posted)</value>
+    </data>
+    <data name="lyrics_editor_status_not_saved" xml:space="preserve">
+        <value>Not saved yet.</value>
+    </data>
+    <data name="lyrics_editor_status_other_song" xml:space="preserve">
+        <value>Not the loaded song: {0}</value>
+    </data>
+    <data name="lyrics_editor_edit_loaded" xml:space="preserve">
+        <value>Edit the loaded song's lyrics</value>
+    </data>
+    <data name="lyrics_editor_song_info" xml:space="preserve">
+        <value>Song info</value>
+    </data>
+    <data name="lyrics_editor_offset" xml:space="preserve">
+        <value>Offset (ms)</value>
+    </data>
+    <data name="lyrics_editor_offset_tooltip" xml:space="preserve">
+        <value>The [offset:] tag of this file: positive posts every line earlier.</value>
+    </data>
+    <data name="lyrics_editor_more_tags" xml:space="preserve">
+        <value>More tags</value>
+    </data>
+    <data name="lyrics_editor_remove_tag" xml:space="preserve">
+        <value>Remove the tag</value>
+    </data>
+    <data name="lyrics_editor_new_tag" xml:space="preserve">
+        <value>New tag</value>
+    </data>
+    <data name="lyrics_editor_tag_value" xml:space="preserve">
+        <value>Value</value>
+    </data>
+    <data name="lyrics_editor_add_tag" xml:space="preserve">
+        <value>Add the tag</value>
+    </data>
+    <data name="lyrics_editor_unsaved_file" xml:space="preserve">
+        <value>{0} has unsaved changes.</value>
+    </data>
+    <data name="lyrics_editor_unsaved" xml:space="preserve">
+        <value>The lyrics have unsaved changes.</value>
+    </data>
+    <data name="lyrics_editor_discard" xml:space="preserve">
+        <value>Discard</value>
+    </data>
+    <data name="lyrics_editor_save_failed" xml:space="preserve">
+        <value>Could not save {0}</value>
+    </data>
+    <data name="lyrics_editor_saved" xml:space="preserve">
+        <value>Lyrics saved: {0}</value>
+    </data>
+    <data name="lyrics_editor_add_line_at_time" xml:space="preserve">
+        <value>Add a line at the playback time</value>
+    </data>
+    <data name="lyrics_editor_add_line_after" xml:space="preserve">
+        <value>Add a line after the selected one</value>
+    </data>
+    <data name="lyrics_editor_paste_tooltip" xml:space="preserve">
+        <value>Paste the lyrics as plain text, one line per line</value>
+    </data>
+    <data name="lyrics_editor_shift_tooltip" xml:space="preserve">
+        <value>Shift the times of all lines, or from the selected line on</value>
+    </data>
+    <data name="lyrics_editor_tap_tooltip" xml:space="preserve">
+        <value>Tap mode: play the song and press Space on each line to set its time</value>
+    </data>
+    <data name="lyrics_editor_tap_needs_loaded" xml:space="preserve">
+        <value>Tap mode needs the loaded song's lyrics</value>
+    </data>
+    <data name="lyrics_editor_follow" xml:space="preserve">
+        <value>Follow playback</value>
+    </data>
+    <data name="lyrics_editor_follow_tooltip" xml:space="preserve">
+        <value>Highlight and scroll to the line being posted.</value>
+    </data>
+    <data name="lyrics_editor_help" xml:space="preserve">
+        <value>Each line: ⏵ jump there, ◂ ▸ move the time (Shift: 500 ms), ⏱ set the time to the playback time, + insert a line below, 🗑 delete.
+Performer: the characters who post the line (comma separated, first name or full name). Empty: the party leader posts it (or you, when not in a party). A configured ensemble member not in the party is replaced by its first linked member in the party.
+Lines stay sorted by time. Ctrl+Z / Ctrl+Y undo and redo, ↑ ↓ select, Ctrl+S saves.</value>
+    </data>
+    <data name="lyrics_editor_tap_select_start" xml:space="preserve">
+        <value>Tap mode: select the line to start from.</value>
+    </data>
+    <data name="lyrics_editor_tap_next" xml:space="preserve">
+        <value>Tap mode: press Space (or Stamp) when line {0:000} starts: "{1}"</value>
+    </data>
+    <data name="lyrics_editor_stamp" xml:space="preserve">
+        <value>Stamp</value>
+    </data>
+    <data name="lyrics_editor_paste_help" xml:space="preserve">
+        <value>One lyric per line. "Name: text" sets the performer.</value>
+    </data>
+    <data name="lyrics_editor_paste_add_after" xml:space="preserve">
+        <value>Add {0} lines after the selected line</value>
+    </data>
+    <data name="lyrics_editor_paste_add_end" xml:space="preserve">
+        <value>Add {0} lines at the end</value>
+    </data>
+    <data name="lyrics_editor_shift_ms_tooltip" xml:space="preserve">
+        <value>Positive: later. Negative: earlier.</value>
+    </data>
+    <data name="lyrics_editor_shift_all" xml:space="preserve">
+        <value>All lines</value>
+    </data>
+    <data name="lyrics_editor_shift_from_selected" xml:space="preserve">
+        <value>From the selected line on</value>
+    </data>
+    <data name="lyrics_editor_shift" xml:space="preserve">
+        <value>Shift</value>
+    </data>
+    <data name="lyrics_editor_no_lines" xml:space="preserve">
+        <value>No lines yet. Add a line (+), or paste the lyrics as text and tap them in while the song plays.</value>
+    </data>
+    <data name="lyrics_editor_col_time" xml:space="preserve">
+        <value>Time</value>
+    </data>
+    <data name="lyrics_editor_col_performer" xml:space="preserve">
+        <value>Performer</value>
+    </data>
+    <data name="lyrics_editor_col_lyric" xml:space="preserve">
+        <value>Lyric</value>
+    </data>
+    <data name="lyrics_editor_select_tap" xml:space="preserve">
+        <value>Tap mode starts from the selected line</value>
+    </data>
+    <data name="lyrics_editor_select_tooltip" xml:space="preserve">
+        <value>Select (Shift from here, paste after it)</value>
+    </data>
+    <data name="lyrics_editor_performer_hint" xml:space="preserve">
+        <value>leader</value>
+    </data>
+    <data name="lyrics_editor_performer_empty" xml:space="preserve">
+        <value>Empty: the party leader posts the line (or you, when not in a party).</value>
+    </data>
+    <data name="lyrics_editor_performer_posted_by" xml:space="preserve">
+        <value>Posted by: {0}</value>
+    </data>
+    <data name="lyrics_editor_too_long" xml:space="preserve">
+        <value>Too long for the chat, it will not be posted.</value>
+    </data>
+    <data name="lyrics_editor_posted_as" xml:space="preserve">
+        <value>Posted as: {0}
+{1}/{2} bytes</value>
+    </data>
+    <data name="lyrics_editor_earlier" xml:space="preserve">
+        <value>Earlier by 50 ms (Shift: 500 ms)</value>
+    </data>
+    <data name="lyrics_editor_later" xml:space="preserve">
+        <value>Later by 50 ms (Shift: 500 ms)</value>
+    </data>
+    <data name="lyrics_editor_jump" xml:space="preserve">
+        <value>Jump the playback to this line</value>
+    </data>
+    <data name="lyrics_editor_only_loaded" xml:space="preserve">
+        <value>Only for the loaded song's lyrics</value>
+    </data>
+    <data name="lyrics_editor_stamp_tooltip" xml:space="preserve">
+        <value>Set the time to the playback time</value>
+    </data>
+    <data name="lyrics_editor_insert" xml:space="preserve">
+        <value>Insert a line below</value>
+    </data>
+    <data name="lyrics_editor_delete" xml:space="preserve">
+        <value>Delete the line (Ctrl+Z to undo)</value>
+    </data>
+    <data name="lyrics_editor_pick_performers" xml:space="preserve">
+        <value>Pick the performers (party and configured characters)</value>
+    </data>
+    <data name="lyrics_editor_performer_search" xml:space="preserve">
+        <value>Search... (Enter toggles the first)</value>
+    </data>
+    <data name="lyrics_editor_performer_leader" xml:space="preserve">
+        <value>Party leader (no name)</value>
+    </data>
+    <data name="lyrics_editor_other_characters" xml:space="preserve">
+        <value>Other characters</value>
+    </data>
+    <data name="lyrics_editor_no_characters" xml:space="preserve">
+        <value>No party and no configured characters.</value>
+    </data>
+    <data name="lyrics_editor_no_match" xml:space="preserve">
+        <value>No match.</value>
+    </data>
+    <data name="setting_midi_maps_title" xml:space="preserve">
+        <value>MIDI Editor Maps</value>
+    </data>
+    <data name="setting_slash_commands_title" xml:space="preserve">
+        <value>Slash Commands</value>
+    </data>
+    <data name="setting_about_title" xml:space="preserve">
+        <value>About</value>
+    </data>
+    <data name="lyrics_editor_open_dialog" xml:space="preserve">
+        <value>Open lyrics</value>
+    </data>
+    <data name="lyrics_editor_save_dialog" xml:space="preserve">
+        <value>Save lyrics</value>
+    </data>
+    <data name="lyrics_editor_performer_linked" xml:space="preserve">
+        <value>{0} not in the party: the first linked member in the party posts it ({1}).</value>
+    </data>
 </root>
