@@ -325,10 +325,10 @@ internal sealed class MidiMapsSettingsWidget : Widget
                 entry.InstrumentName,
                 defaultEntry?.TrackName,
                 defaultEntry?.InstrumentName,
-                InstrumentHelper.SanitizeName(entry.TrackName ?? string.Empty),
-                InstrumentHelper.SanitizeName(entry.InstrumentName ?? string.Empty),
-                InstrumentHelper.SanitizeName(defaultEntry?.TrackName ?? string.Empty),
-                InstrumentHelper.SanitizeName(defaultEntry?.InstrumentName ?? string.Empty),
+                InstrumentHelper.ToTrackName(entry.TrackName ?? string.Empty),
+                InstrumentHelper.ToTrackName(entry.InstrumentName ?? string.Empty),
+                InstrumentHelper.ToTrackName(defaultEntry?.TrackName ?? string.Empty),
+                InstrumentHelper.ToTrackName(defaultEntry?.InstrumentName ?? string.Empty),
             }
             .Where(candidate => !string.IsNullOrWhiteSpace(candidate))
             .Distinct(StringComparer.OrdinalIgnoreCase)
@@ -337,11 +337,9 @@ internal sealed class MidiMapsSettingsWidget : Widget
         foreach (var instrument in instruments)
         {
             var displayName = instrument.FFXIVDisplayName ?? string.Empty;
-            var sanitizedDisplayName = InstrumentHelper.SanitizeName(displayName);
             if (candidates.Any(candidate =>
                     string.Equals(candidate, displayName, StringComparison.OrdinalIgnoreCase) ||
-                    string.Equals(candidate, instrument.TrackName, StringComparison.OrdinalIgnoreCase) ||
-                    string.Equals(candidate, sanitizedDisplayName, StringComparison.OrdinalIgnoreCase)))
+                    string.Equals(candidate, instrument.TrackName, StringComparison.OrdinalIgnoreCase)))
             {
                 return instrument.IconId;
             }

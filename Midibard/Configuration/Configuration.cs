@@ -295,7 +295,7 @@ public class Configuration : IPluginConfiguration, IDetachedPageStore, IEditable
             {
                 migrated[key] = ms;
             }
-            else if (Util.InstrumentHelper.TryGetRowIdBySanitizedName(key, out var rowId))
+            else if (Util.InstrumentHelper.TryGetRowIdByTrackName(key, out var rowId))
             {
                 migrated[rowId.ToString()] = ms;
                 changed = true;

@@ -44,20 +44,17 @@ internal static class InstrumentHelper
 
         RowIdToName = Instruments
             .Where(i => i.Row.RowId != 0)
-            .ToDictionary(i => (int)i.Row.RowId, i => SanitizeName(i.FFXIVDisplayName));
+            .ToDictionary(i => (int)i.Row.RowId, i => i.TrackName);
     }
 
-    // Strips all non-letter characters. Used as the key format for compensation dictionaries.
-    public static string SanitizeName(string input) => Regex.Replace(input, "[^a-zA-Z]", "");
-
-    // Reverse lookup: sanitized name → rowId.
-    // Used by InstrumentCompensationConverter to migrate legacy string-keyed JSON
-    // (e.g. "Harp" → 1) to the new int-keyed format transparently on load.
-    public static bool TryGetRowIdBySanitizedName(string sanitizedName, out int rowId)
+    // Reverse lookup: instrument name (track name form, see ToTrackName) → rowId.
+    // Used to migrate legacy string-keyed compensation JSON (e.g. "Harp" → 1) to the int-keyed format on load.
+    public static bool TryGetRowIdByTrackName(string name, out int rowId)
     {
-        foreach (var (id, name) in RowIdToName)
+        var trackName = ToTrackName(name);
+        foreach (var (id, rowName) in RowIdToName)
         {
-            if (name == sanitizedName)
+            if (string.Equals(rowName, trackName, System.StringComparison.OrdinalIgnoreCase))
             {
                 rowId = id;
                 return true;

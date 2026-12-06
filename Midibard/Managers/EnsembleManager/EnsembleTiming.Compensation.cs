@@ -60,7 +60,7 @@ internal sealed partial class EnsembleTiming
             int rowId;
             if (int.TryParse(key, out var parsedId))
                 rowId = parsedId;
-            else if (!Util.InstrumentHelper.TryGetRowIdBySanitizedName(key, out rowId))
+            else if (!Util.InstrumentHelper.TryGetRowIdByTrackName(key, out rowId))
                 continue;
 
             if ((uint)rowId < (uint)arr.Length)
