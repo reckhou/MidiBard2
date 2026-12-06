@@ -1,4 +1,6 @@
-﻿using Dalamud.Bindings.ImGui;
+﻿using System;
+
+using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
@@ -124,6 +126,27 @@ internal partial class MainWindow
             ApplyTransposeGlobal(0);
         }
         ImUi.ToolTip(Language.setting_perf_transpose_tooltip);
+
+        if (ImGui.InputFloat(Language.setting_perf_delay_between_songs, ref Config.SecondsBetweenTracks, 0.5f, 0.5f,
+                $"{Config.SecondsBetweenTracks:f2} s", ImGuiInputTextFlags.AutoSelectAll))
+        {
+            Config.SecondsBetweenTracks = Math.Max(0, Config.SecondsBetweenTracks);
+            IpcProvider.SyncAllSettings();
+        }
+        if (ImGui.IsItemClicked(ImGuiMouseButton.Right))
+        {
+            Config.SecondsBetweenTracks = 3;
+            IpcProvider.SyncAllSettings();
+        }
+        ImUi.ToolTip(Language.setting_perf_song_delay_tooltip);
+
+        // the instrument for tracks whose name names none (right click: none)
+        if (InstrumentPicker.Draw("##defaultInstrumentPicker", ref Config.DefaultInstrumentId, new System.Numerics.Vector2(ImGui.GetFrameHeight())))
+            IpcProvider.SyncAllSettings();
+        ImGui.SameLine(0, ImGui.GetStyle().ItemInnerSpacing.X);
+        ImGui.AlignTextToFramePadding();
+        ImGui.TextUnformatted(Language.setting_perf_default_instrument);
+        ImUi.ToolTip(Language.setting_perf_default_instrument_tooltip);
 
         using (ImRaii.Group())
         {
