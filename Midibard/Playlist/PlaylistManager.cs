@@ -40,6 +40,11 @@ internal class PlaylistManager
     // Current playlist and song live in the navigator; this class loads and changes playlists.
     private Playlist.Playlist? CurrentPlaylist => _navigator.CurrentPlaylist;
 
+    // The in-memory temp playlist, kept while switching back to a saved playlist this session.
+    private Playlist.Playlist? _tempPlaylist;
+    // The saved playlist to go back to when leaving the temp playlist.
+    private int _savedPlaylistId;
+
     private readonly DatabaseAccessor _database;
 
     private readonly PlaybackSession _session;
@@ -101,7 +106,7 @@ internal class PlaylistManager
         DalamudApi.PluginLog.Debug("[PlaylistManager] All helpers initialized");
 
         // Load last used playlist
-        _ = LoadLastPlaylistAsync();
+        _ = LoadStartupPlaylistAsync();
     }
 
     // ==================== Helper Callbacks ====================
@@ -114,6 +119,61 @@ internal class PlaylistManager
     private void BroadcastToIpc(Action ipcAction)
     {
         ipcAction?.Invoke();
+    }
+
+    /// <summary>
+    /// Makes <paramref name="playlist"/> current. Temp mode always mirrors the current playlist,
+    /// so imports and clears act on the playlist the user sees.
+    /// </summary>
+    private void SetCurrentPlaylist(Playlist.Playlist? playlist)
+    {
+        _navigator.SetPlaylist(playlist);
+        _config.TempPlaylistMode = playlist?.IsTemp == true;
+        if (playlist is { IsTemp: true })
+            _tempPlaylist = playlist;
+        else if (playlist is { Id: > 0 })
+            _savedPlaylistId = playlist.Id;
+    }
+
+    private static Playlist.Playlist NewTempPlaylist() =>
+        new() { Id = 0, Name = "Quick Load", IsTemp = true };
+
+    /// <summary>
+    /// Switches to the temp playlist (the one from earlier this session, or a new empty one).
+    /// The saved playlist is left untouched and comes back with <see cref="ExitTempPlaylistAsync"/>.
+    /// </summary>
+    public void EnterTempPlaylist()
+    {
+        if (CurrentPlaylist?.IsTemp == true)
+        {
+            _config.TempPlaylistMode = true;
+            return;
+        }
+
+        SetCurrentPlaylist(_tempPlaylist ?? NewTempPlaylist());
+        _currentSongController.Clear();
+    }
+
+    /// <summary>
+    /// Leaves the temp playlist and loads the saved playlist that was current before it.
+    /// The temp playlist stays in memory for the rest of the session.
+    /// Returns the saved playlist id now current, or 0 if none could be loaded.
+    /// </summary>
+    public async Task<int> ExitTempPlaylistAsync()
+    {
+        _config.TempPlaylistMode = false;
+        if (CurrentPlaylist?.IsTemp != true)
+            return CurrentPlaylist?.Id ?? 0;
+
+        _currentSongController.Clear();
+        if (_savedPlaylistId > 0)
+            await LoadPlaylistByIdAsync(_savedPlaylistId);
+
+        // The saved playlist is gone (deleted meanwhile): fall back to the first one
+        if (CurrentPlaylist?.IsTemp == true)
+            await LoadLastPlaylistAsync();
+
+        return CurrentPlaylist is { IsTemp: false, Id: > 0 } saved ? saved.Id : 0;
     }
 
     /// <summary>
@@ -137,13 +197,25 @@ internal class PlaylistManager
             var playlist = await _crudHelper.LoadLastPlaylistAsync();
             // Null means DB init failed or no playlists exist - use an in-memory fallback
             // so CurrentPlaylist is never left null after startup.
-            _navigator.SetPlaylist(playlist ?? new Playlist.Playlist { Name = "Default" });
+            SetCurrentPlaylist(playlist ?? new Playlist.Playlist { Name = "Default" });
         }
         catch (Exception ex)
         {
             DalamudApi.PluginLog.Error(ex, "Error loading last playlist");
-            _navigator.SetPlaylist(new Playlist.Playlist { Name = "Default" });
+            SetCurrentPlaylist(new Playlist.Playlist { Name = "Default" });
         }
+    }
+
+    /// <summary>
+    /// Startup: loads the saved playlist, then enters an empty temp playlist if the plugin
+    /// was closed in Temp mode (temp songs are not kept between sessions).
+    /// </summary>
+    private async Task LoadStartupPlaylistAsync()
+    {
+        var startInTempMode = _config.TempPlaylistMode;
+        await LoadLastPlaylistAsync();
+        if (startInTempMode)
+            EnterTempPlaylist();
     }
 
     /// <summary>
@@ -157,7 +229,7 @@ internal class PlaylistManager
             var playlist = await _crudHelper.LoadPlaylistByIdAsync(playlistId);
             if (playlist != null)
             {
-                _navigator.SetPlaylist(playlist);
+                SetCurrentPlaylist(playlist);
             }
         }
         catch (Exception ex)
@@ -175,7 +247,7 @@ internal class PlaylistManager
         // Append to existing temp playlist, or create a fresh one
         var target = (CurrentPlaylist?.IsTemp == true)
             ? CurrentPlaylist
-            : new Playlist.Playlist { Id = 0, Name = "Quick Load", IsTemp = true };
+            : _tempPlaylist ?? NewTempPlaylist();
 
         var existingPaths = target.Songs
             .Where(ps => ps.Song != null)
@@ -186,7 +258,15 @@ internal class PlaylistManager
             .Where(p => File.Exists(p) && existingPaths.Add(p))
             .ToList();
 
-        if (newPaths.Count == 0) return;
+        if (newPaths.Count == 0)
+        {
+            if (!ReferenceEquals(CurrentPlaylist, target))
+            {
+                SetCurrentPlaylist(target);
+                _currentSongController.Clear();
+            }
+            return;
+        }
 
         progress?.Report((0, newPaths.Count));
 
@@ -215,7 +295,7 @@ internal class PlaylistManager
 
         if (!ReferenceEquals(CurrentPlaylist, target))
         {
-            _navigator.SetPlaylist(target);
+            SetCurrentPlaylist(target);
             _currentSongController.Clear();
         }
 
@@ -349,7 +429,7 @@ internal class PlaylistManager
             var playlist = await _crudHelper.LoadPlaylistToCurrentAsync(playlistId);
             if (playlist != null)
             {
-                _navigator.SetPlaylist(playlist);
+                SetCurrentPlaylist(playlist);
                 if (!playlist.IsTemp)
                     _ipc.LoadPlaylist(playlist.Id);
             }
@@ -448,6 +528,17 @@ internal class PlaylistManager
             _currentSongController.Clear();
             return;
         }
+
+        // Saved playlist: clear it in the DB too, otherwise the next import or reload
+        // (here or on IPC clients) brings the old songs back.
+        if (CurrentPlaylist is { Id: > 0 } saved)
+        {
+            saved.Songs.Clear();
+            _currentSongController.Clear();
+            _ = ClearPlaylistAsync(saved.Id);
+            return;
+        }
+
         _stateManager.ClearLocal(CurrentPlaylist);
     }
 

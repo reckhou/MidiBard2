@@ -9,6 +9,7 @@ internal sealed partial class SettingsIpcHandler : IIpcHandler
 {
     private readonly Configuration _config;
     private readonly PlaylistNavigator _navigator;
+    private readonly PlaylistManager _playlistManager;
     private readonly EnsembleTiming _timing;
     private readonly MidiFileConfigManager _midiFileConfigManager;
     private readonly PlaybackSession _session;
@@ -25,6 +26,12 @@ internal sealed partial class SettingsIpcHandler : IIpcHandler
 
         // Invalidate the compensation cache so new InstrumentCompensationOverrides take effect immediately.
         _timing.InvalidateCompensationCache();
+
+        // The leader entered Temp mode: switch to the temp playlist too, so the songs it pushes next
+        // land there. Leaving Temp mode needs nothing here: the leader sends LoadPlaylist with its
+        // saved playlist, and loading it ends Temp mode.
+        if (_config.TempPlaylistMode && _navigator.CurrentPlaylist?.IsTemp != true)
+            _playlistManager.EnterTempPlaylist();
     }
 
     [IpcHandle(IpcMessageType.UpdateDefaultPerformer)]

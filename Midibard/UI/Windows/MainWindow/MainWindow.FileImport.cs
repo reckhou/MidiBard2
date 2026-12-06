@@ -23,13 +23,22 @@ internal partial class MainWindow
         }
     }
 
+    /// <summary>
+    /// Import goes to the in-memory temp playlist when the current playlist is not a saved one
+    /// (the temp playlist, or the in-memory fallback): adding to the DB would only reach the
+    /// song collection, since there is no saved playlist to add the songs to.
+    /// Temp mode mirrors the current playlist, so this also covers Temp mode.
+    /// </summary>
+    private bool ImportToTempPlaylist =>
+        _navigator.CurrentPlaylist is not { IsTemp: false, Id: > 0 };
+
     public async void RunImportFileTask() =>
-        await (Config.TempPlaylistMode
+        await (ImportToTempPlaylist
             ? RunQuickLoadDialogAsync(_importHelper.GetMidiFilesFromFileDialogAsync)
             : RunImportDialogAsync(_importHelper.GetMidiFilesFromFileDialogAsync));
 
     public async void RunImportFolderTask() =>
-        await (Config.TempPlaylistMode
+        await (ImportToTempPlaylist
             ? RunQuickLoadDialogAsync(_importHelper.GetMidiFilesFromFolderDialogAsync)
             : RunImportDialogAsync(_importHelper.GetMidiFilesFromFolderDialogAsync));
 
@@ -76,9 +85,9 @@ internal partial class MainWindow
     private void StartImportToCurrentPlaylist(IEnumerable<string> files)
     {
         var currentPlaylist = _navigator.CurrentPlaylist;
-        if (currentPlaylist == null || !currentPlaylist.IsValid)
+        if (currentPlaylist == null || !currentPlaylist.IsValid || currentPlaylist.IsTemp || currentPlaylist.Id <= 0)
         {
-            DalamudApi.PluginLog.Warning("[MainWindow] Cannot import - no valid current playlist");
+            DalamudApi.PluginLog.Warning("[MainWindow] Cannot import - no saved current playlist");
             return;
         }
 

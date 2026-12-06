@@ -1,5 +1,7 @@
-﻿using System.Linq;
+﻿using System;
+using System.Linq;
 using System.Numerics;
+using System.Threading.Tasks;
 
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
@@ -19,7 +21,7 @@ internal partial class MainWindow
             DrawImportProgress();
         }
 
-        if (Config.TempPlaylistMode)
+        if (_navigator.CurrentPlaylist?.IsTemp == true)
         {
             ImUi.DrawColoredBanner("Temp Playlist (not saved)", Style.Colors.Orange);
         }
@@ -135,6 +137,22 @@ internal partial class MainWindow
         }
     }
 
+    private async Task ExitTempPlaylistAsync()
+    {
+        try
+        {
+            var savedId = await PlaylistManager.ExitTempPlaylistAsync();
+            IpcProvider.SyncAllSettings();
+            // Clients go back to the leader's saved playlist, not to whichever one they had before
+            if (savedId > 0)
+                IpcProvider.LoadPlaylist(savedId);
+        }
+        catch (Exception e)
+        {
+            DalamudApi.PluginLog.Error(e, "Error leaving the temp playlist");
+        }
+    }
+
     private void DrawMoreMenu()
     {
         using var borderColor = ImRaii.PushColor(ImGuiCol.Border, Style.Components.TooltipBorderColor);
@@ -142,26 +160,28 @@ internal partial class MainWindow
         using var popUp = ImRaii.Popup("PlaylistPopupMenu");
         if (!popUp) return;
 
-        if (ImGui.Checkbox("Temporary Playlist Mode", ref Config.TempPlaylistMode))
+        var tempMode = _navigator.CurrentPlaylist?.IsTemp == true;
+        if (ImGui.Checkbox("Temporary Playlist Mode", ref tempMode))
         {
-            IpcProvider.SyncAllSettings();
-
-            // If the leader is enabling Temp mode and already has a temp playlist loaded,
-            // push it to clients that may have missed the original LoadTempPlaylist broadcast
-            // (e.g. clients that connected after the playlist was created).
-            if (Config.TempPlaylistMode)
+            if (tempMode)
             {
-                var tempPlaylist = _navigator.CurrentPlaylist;
-                if (tempPlaylist?.IsTemp == true)
-                {
-                    var filePaths = tempPlaylist.Songs
-                        .Where(s => s.Song?.FilePath != null)
-                        .Select(s => s.Song!.FilePath)
-                        .ToArray();
+                // Switch to the temp playlist; the saved playlist is left as it is
+                PlaylistManager.EnterTempPlaylist();
+                IpcProvider.SyncAllSettings();
 
-                    if (filePaths.Length > 0)
-                        IpcProvider.LoadTempPlaylist(filePaths);
-                }
+                // Push the temp songs to clients that may have missed the original
+                // LoadTempPlaylist broadcast (e.g. clients that connected after it was created).
+                var filePaths = _navigator.CurrentPlaylist!.Songs
+                    .Where(s => s.Song?.FilePath != null)
+                    .Select(s => s.Song!.FilePath)
+                    .ToArray();
+
+                if (filePaths.Length > 0)
+                    IpcProvider.LoadTempPlaylist(filePaths);
+            }
+            else
+            {
+                _ = ExitTempPlaylistAsync();
             }
         }
 
