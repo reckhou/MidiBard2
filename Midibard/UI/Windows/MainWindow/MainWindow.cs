@@ -42,8 +42,10 @@ internal partial class MainWindow : ThemedWindow
 
     private readonly SongFlowCoordinator _songFlow;
 
+    private readonly TrackListPanel _trackList;
 
-    public MainWindow(Configuration config, IpcProvider ipcProvider, WindowManager windows, PlaylistManager playlistManager, InputDeviceManager inputDeviceManager, InstrumentSwitcher instrumentSwitcher, LyricsPlayer lyricsPlayer, DatabaseAccessor database, SongImportHelper importHelper, TransitionWaits waits, PlaybackSession session, EnsembleTiming timing, PlaylistNavigator navigator, SongFlowCoordinator songFlow) : base($"{Plugin.Name} {Version}###MainWindow")
+
+    public MainWindow(Configuration config, IpcProvider ipcProvider, WindowManager windows, PlaylistManager playlistManager, InputDeviceManager inputDeviceManager, InstrumentSwitcher instrumentSwitcher, LyricsPlayer lyricsPlayer, DatabaseAccessor database, SongImportHelper importHelper, TransitionWaits waits, PlaybackSession session, EnsembleTiming timing, PlaylistNavigator navigator, SongFlowCoordinator songFlow, TrackListPanel trackList) : base($"{Plugin.Name} {Version}###MainWindow")
     {
         _database = database;
         _waits = waits;
@@ -55,6 +57,7 @@ internal partial class MainWindow : ThemedWindow
         InstrumentSwitcher = instrumentSwitcher;
         LyricsPlayer = lyricsPlayer;
         _songFlow = songFlow;
+        _trackList = trackList;
         _navigator = navigator;
         _session = session;
         _timing = timing;
@@ -126,26 +129,22 @@ internal partial class MainWindow : ThemedWindow
 
         using (ImRaii.PushStyle(ImGuiStyleVar.ItemSpacing, ImGuiHelpers.ScaledVector2(4, 4)))
         {
+            DrawButtonPrevious(disabled: ensembleRunning);
             DrawButtonPlayPause(ensembleRunning);
             DrawButtonStop();
             DrawButtonFastForward(disabled: ensembleRunning);
             DrawButtonPlayMode();
-            DrawButtonShowSettingsWindow();
-            DrawButtonShowElements();
+            DrawButtonLyrics();
+            // the Settings window opens from the cog in the title bar
+            // DrawButtonShowSettingsWindow();
             DrawButtonPianoRollVisualization();
-            DrawButtonShowEnsembleWindow(disabled: !DalamudApi.PartyList.IsPartyLeader());
+            if (!Config.miniPlayer)
+                DrawPanelViewButtons();
         }
 
         if (!Config.miniPlayer)
         {
-            ImGui.Separator();
-            DrawTrackSelection();
-            DrawMusicControlPanel();
-            DrawEnsemblePanel();
-            if (Config.UiShowAdsLinks)
-            {
-                DrawFooter();
-            }
+            DrawPanel();
         }
     }
 

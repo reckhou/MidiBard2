@@ -68,7 +68,6 @@ public class Configuration : IPluginConfiguration, IDetachedPageStore, IEditable
     public bool AlignMidi = false;
     public double AlignMidiStartOffset = 0;
     public AntiStackType AntiStackType = AntiStackType.Off;
-    public int? SoloedTrack = null;
     public bool lazyNoteRelease = true;
     public bool autoSwitchInstrumentBySongName = true;
     public bool autoTransposeBySongName = true;
@@ -88,8 +87,6 @@ public class Configuration : IPluginConfiguration, IDetachedPageStore, IEditable
     public bool UnequipInstrumentsOnEnsembleEnd = true;
     public int PreReadyCheckDelayMs = 500;
     public bool UpdateInstrumentBeforeReadyCheck;
-    public bool PlayButtonShowEnsembleStart = false;
-    public bool UiShowEnsemblePanel = false;
     public bool StopPlayingWhenEnsembleEnds = true;
     // time to wait before start non ensemble clients usually equals metronome delay
     public float HeartbeatStartDelay = 4;
@@ -222,15 +219,7 @@ public class Configuration : IPluginConfiguration, IDetachedPageStore, IEditable
     public bool LockPlot = false;
     public string UiLanguage = DalamudApi.PluginInterface.UiLanguage ?? "en";
     // show / hide items
-    public bool ShowTrackSelection = true;
     public int PlaylistMaxVisibleRows = 15;
-    public int TrackSelectionMaxVisibleRows = 8;
-    public bool UiShowGuitarToneMode = false;
-    public bool UiShowPlaySpeed = false;
-    public bool UiShowTransposeGlobal = false;
-    public bool UiShowAdaptNotesOOR = false;
-    public bool UiShowAutoAlignMidi = false;
-    public bool UiShowAdsLinks = true;
     public bool showNowPlayingInfo = true;
     public bool ShowServerBarIcon = false;
 
@@ -244,8 +233,6 @@ public class Configuration : IPluginConfiguration, IDetachedPageStore, IEditable
     /// file name as "[N]" so renamed files can be re-identified during sync.
     /// </summary>
     public bool UseSyncByFileId = false;
-
-    //[JsonIgnore] public bool OverrideGuitarTones => GuitarToneMode == GuitarToneMode.Override;
 
     public void Migrate()
     {

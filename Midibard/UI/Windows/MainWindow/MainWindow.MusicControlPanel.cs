@@ -50,6 +50,7 @@ internal partial class MainWindow
         ];
     }
 
+    /// <summary>The Settings tab of the main window: every control is shown.</summary>
     private void DrawMusicControlPanel()
     {
         if (LyricsPlayer.LyricsLoaded())
@@ -95,67 +96,52 @@ internal partial class MainWindow
 
         //-------------------
 
-        if (Config.UiShowGuitarToneMode)
+        EnsureToneModeCacheValid();
+        if (ImUi.EnumCombo(Language.setting_perf_tone_mode, ref Config.GuitarToneMode, labelsOverride: s_toneModeLabels, toolTips: s_toneModeToolTips))
         {
-            EnsureToneModeCacheValid();
-            if (ImUi.EnumCombo(Language.setting_perf_tone_mode, ref Config.GuitarToneMode, labelsOverride: s_toneModeLabels, toolTips: s_toneModeToolTips))
-            {
-                IpcProvider.SyncAllSettings();
-            }
-            ImUi.ToolTip(Language.setting_perf_tone_mode_tooltip);
+            IpcProvider.SyncAllSettings();
         }
+        ImUi.ToolTip(Language.setting_perf_tone_mode_tooltip);
 
-        if (Config.UiShowPlaySpeed)
+        if (ImGui.InputFloat(Language.setting_perf_play_speed, ref Config.PlaySpeed, 0.1f, 0.5f, _session.Current?.GetBpmLabel(), ImGuiInputTextFlags.AutoSelectAll))
         {
-            if (ImGui.InputFloat(Language.setting_perf_play_speed, ref Config.PlaySpeed, 0.1f, 0.5f, _session.Current?.GetBpmLabel(), ImGuiInputTextFlags.AutoSelectAll))
-            {
-                Config.PlaySpeed = Config.PlaySpeed.Clamp(0.1f, 10f);
-                _session.Current.SetSpeed(Config.PlaySpeed);
-            }
-            if (ImGui.IsItemClicked(ImGuiMouseButton.Right))
-            {
-                Config.PlaySpeed = 1;
-                _session.Current.SetSpeed(Config.PlaySpeed);
-            }
-            ImUi.ToolTip(Language.setting_perf_play_speed_tooltip);
+            Config.PlaySpeed = Config.PlaySpeed.Clamp(0.1f, 10f);
+            _session.Current.SetSpeed(Config.PlaySpeed);
         }
+        if (ImGui.IsItemClicked(ImGuiMouseButton.Right))
+        {
+            Config.PlaySpeed = 1;
+            _session.Current.SetSpeed(Config.PlaySpeed);
+        }
+        ImUi.ToolTip(Language.setting_perf_play_speed_tooltip);
 
-        if (Config.UiShowTransposeGlobal)
+        if (ImGui.InputInt(Language.setting_perf_transpose, ref Config.TransposeGlobal, 12))
         {
-            if (ImGui.InputInt(Language.setting_perf_transpose, ref Config.TransposeGlobal, 12))
-            {
-                ApplyTransposeGlobal(Config.TransposeGlobal);
-            }
-            if (ImGui.IsItemClicked(ImGuiMouseButton.Right))
-            {
-                ApplyTransposeGlobal(0);
-            }
-            ImUi.ToolTip(Language.setting_perf_transpose_tooltip);
+            ApplyTransposeGlobal(Config.TransposeGlobal);
         }
+        if (ImGui.IsItemClicked(ImGuiMouseButton.Right))
+        {
+            ApplyTransposeGlobal(0);
+        }
+        ImUi.ToolTip(Language.setting_perf_transpose_tooltip);
 
         using (ImRaii.Group())
         {
-            if (Config.UiShowAdaptNotesOOR)
+            if (ImGui.Checkbox(Language.setting_perf_auto_adapt_notes, ref Config.AdaptNotesOOR))
             {
-                if (ImGui.Checkbox(Language.setting_perf_auto_adapt_notes, ref Config.AdaptNotesOOR))
-                {
-                    IpcProvider.SyncAllSettings();
-                }
-                ImUi.ToolTip(Language.setting_perf_auto_adapt_notes_tooltip);
-
-                ImGui.SameLine();
-                ImGuiHelpers.ScaledDummy(20, 0);
-                ImGui.SameLine();
+                IpcProvider.SyncAllSettings();
             }
+            ImUi.ToolTip(Language.setting_perf_auto_adapt_notes_tooltip);
 
-            if (Config.UiShowAutoAlignMidi)
+            ImGui.SameLine();
+            ImGuiHelpers.ScaledDummy(20, 0);
+            ImGui.SameLine();
+
+            if (ImGui.Checkbox(Language.setting_perf_auto_align_midi, ref Config.AlignMidi))
             {
-                if (ImGui.Checkbox(Language.setting_perf_auto_align_midi, ref Config.AlignMidi))
-                {
-                    IpcProvider.SyncAllSettings();
-                }
-                ImUi.ToolTip(Language.setting_perf_auto_align_midi_tooltip);
+                IpcProvider.SyncAllSettings();
             }
+            ImUi.ToolTip(Language.setting_perf_auto_align_midi_tooltip);
         }
     }
 

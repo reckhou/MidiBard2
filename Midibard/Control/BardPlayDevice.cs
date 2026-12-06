@@ -211,7 +211,7 @@ internal sealed class BardPlayDevice : IOutputDevice
                 var bardPlayback = _session.Current;
                 var trackInfos = bardPlayback?.TrackInfos;
                 if (trackInfos == null) return false;
-                if (trackInfos[midiPlaybackMeta.TrackIndex].IsPlaying(_config.SoloedTrack, _config.TrackStatus) != true)
+                if (trackInfos[midiPlaybackMeta.TrackIndex].IsEnabled(_config.TrackStatus) != true)
                     return false;
                 if (_timing.IsRunning)
                 {

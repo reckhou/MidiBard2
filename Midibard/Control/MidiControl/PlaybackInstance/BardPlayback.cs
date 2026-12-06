@@ -649,7 +649,6 @@ internal sealed class BardPlayback : IDisposable
                 _config.TrackStatus[trackIndex].Enabled = tracks[trackIndex].Enabled && isBardAssignedToTrack;
                 _config.TrackStatus[trackIndex].Transpose = tracks[trackIndex].Transpose;
                 _config.TrackStatus[trackIndex].Tone = InstrumentHelper.GetGuitarTone(tracks[trackIndex].Instrument);
-                _config.SoloedTrack = null;
             }
             catch (Exception e)
             {

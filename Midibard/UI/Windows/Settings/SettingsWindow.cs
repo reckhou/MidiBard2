@@ -36,6 +36,7 @@ internal class SettingsWindow : ThemedWindow
         _widgetManager.Add("midi-devices", () => Language.setting_midi_devices_title, FontAwesomeIcon.Keyboard, () => ActivatorUtilities.CreateInstance<MidiDeviceSettingsWidget>(services));
         _widgetManager.Add("midi-maps", "MIDI Editor Maps", FontAwesomeIcon.Map, () => ActivatorUtilities.CreateInstance<MidiMapsSettingsWidget>(services));
         _widgetManager.Add("slash-commands", "Slash Commands", FontAwesomeIcon.Terminal, () => ActivatorUtilities.CreateInstance<SlashCommandsSettingsWidget>(services));
+        _widgetManager.Add("about", "About", FontAwesomeIcon.InfoCircle, () => new AboutSettingsWidget());
     }
 
     public override void PreDraw()

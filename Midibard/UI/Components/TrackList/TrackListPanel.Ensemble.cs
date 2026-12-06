@@ -7,7 +7,6 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
-using Dalamud.Interface.Windowing;
 
 using MidiBard.Control.MidiControl;
 using MidiBard.Control.SongFlow;
@@ -19,14 +18,15 @@ using MidiBard.Structs;
 
 namespace MidiBard;
 
-internal class EnsembleWindow : ThemedWindow
+internal sealed partial class TrackListPanel
 {
-    private Configuration Config { get; }
-    private IpcProvider IpcProvider { get; }
-    private WindowManager Windows { get; }
-    private MidiFileConfigManager MidiFileConfigManager { get; }
-    private EnsembleManager EnsembleManager { get; }
     private static bool isOthersClientsMuted = false;
+
+    private readonly IpcProvider _ipcProvider;
+    private readonly MidiFileConfigManager _midiFileConfigManager;
+    private readonly EnsembleManager _ensembleManager;
+    private readonly EnsembleController _ensemble;
+    private readonly SongFlowCoordinator _songFlow;
 
     // Party list cache
     private List<(ulong Cid, string Name, string World)>? _orderedPartyList;
@@ -38,10 +38,10 @@ internal class EnsembleWindow : ThemedWindow
     private void EnsurePartyCacheValid()
     {
         var hc = new HashCode();
-        if (Config.ShowAllConfiguredMembersInTrackAssign)
+        if (_config.ShowAllConfiguredMembersInTrackAssign)
         {
-            hc.Add(Config.EnsembleMemberConfigs.Count);
-            foreach (var cfg in Config.EnsembleMemberConfigs)
+            hc.Add(_config.EnsembleMemberConfigs.Count);
+            foreach (var cfg in _config.EnsembleMemberConfigs)
             {
                 hc.Add(cfg.Cid);
                 if (cfg.LinkedEnsembleMembers != null)
@@ -56,22 +56,22 @@ internal class EnsembleWindow : ThemedWindow
 
         if (_partyNamesList != null &&
             _lastRawPartyCids.SequenceEqual(PartyWatcher.PartyMemberCIDs) &&
-            _lastShowConfigured == Config.ShowAllConfiguredMembersInTrackAssign &&
+            _lastShowConfigured == _config.ShowAllConfiguredMembersInTrackAssign &&
             _lastConfigHash == configHash)
         {
             return;
         }
 
         _lastRawPartyCids = PartyWatcher.PartyMemberCIDs;
-        _lastShowConfigured = Config.ShowAllConfiguredMembersInTrackAssign;
+        _lastShowConfigured = _config.ShowAllConfiguredMembersInTrackAssign;
         _lastConfigHash = configHash;
 
         var partyCids = PartyWatcher.PartyMemberCIDs.ToList();
         var partyList = DalamudApi.PartyList.Select(p => p.GetPartyMemberData()).ToList();
 
-        if (Config.ShowAllConfiguredMembersInTrackAssign)
+        if (_config.ShowAllConfiguredMembersInTrackAssign)
         {
-            var configMembers = Config.EnsembleMemberConfigs
+            var configMembers = _config.EnsembleMemberConfigs
                 .SelectMany(cfg =>
                     new[] { (Cid: cfg.Cid, Name: cfg.Name) }
                         .Concat(cfg.LinkedEnsembleMembers?.Select(l => (Cid: l.Cid, Name: l.Name)) ?? Enumerable.Empty<(ulong, string)>()))
@@ -87,7 +87,7 @@ internal class EnsembleWindow : ThemedWindow
             }
         }
 
-        var cidToIndexMap = Config.EnsembleMemberConfigs
+        var cidToIndexMap = _config.EnsembleMemberConfigs
             .SelectMany((cfg, i) =>
                 new[] { cfg.Cid }
                     .Concat(cfg.LinkedEnsembleMembers?.Select(l => l.Cid) ?? Enumerable.Empty<ulong>())
@@ -104,70 +104,11 @@ internal class EnsembleWindow : ThemedWindow
             .ToArray();
     }
 
-    private readonly PlaybackSession _session;
-    private readonly EnsembleController _ensemble;
-
-    private readonly SongFlowCoordinator _songFlow;
-
-
-    public EnsembleWindow(Configuration config, IpcProvider ipcProvider, WindowManager windows, MidiFileConfigManager midiFileConfigManager, EnsembleManager ensembleManager, PlaybackSession session, EnsembleController ensemble, SongFlowCoordinator songFlow) : base($"{Language.window_ensemble}###EnsembleWindow")
-    {
-        Config = config;
-        IpcProvider = ipcProvider;
-        Windows = windows;
-        MidiFileConfigManager = midiFileConfigManager;
-        EnsembleManager = ensembleManager;
-        _songFlow = songFlow;
-        _session = session;
-        _ensemble = ensemble;
-
-        Size = ImGuiHelpers.ScaledVector2(400, 300);
-        SizeCondition = ImGuiCond.FirstUseEver;
-        // SizeCondition = ImGuiCond.Always;
-        // Flags = ImGuiWindowFlags.NoResize;
-        SizeConstraints = new WindowSizeConstraints
-        {
-            MinimumSize = ImGuiHelpers.ScaledVector2(300, 200),
-            // MaximumSize = ImGuiHelpers.ScaledVector2(357, float.MaxValue)
-        };
-    }
-
-    public override bool DrawConditions()
-    {
-        if (!DalamudApi.PartyList.IsPartyLeader()) return false;
-
-        return true;
-    }
-
-    public override void Draw()
-    {
-        DrawEnsemblePannel();
-    }
-
-    internal void DrawEnsemblePannel(bool useSmallSize = false, float instrumentIconSize = 33f)
-    {
-        // fixed header
-        using (ImRaii.Group())
-        {
-            using (ImRaii.PushStyle(ImGuiStyleVar.ItemSpacing, ImGuiHelpers.ScaledVector2(4, 4)))
-            {
-                DrawEnsembleControlMenu();
-            }
-        }
-
-        ImGui.Separator();
-
-        using (ImRaii.PushStyle(ImGuiStyleVar.FramePadding, ImGui.GetStyle().FramePadding * 2.5f * ImGuiHelpers.GlobalScale, !useSmallSize))
-        {
-            DrawEnsembleTracks(instrumentIconSize);
-        }
-    }
-
-    private void DrawEnsembleControlMenu()
+    private void DrawEnsembleToolbar()
     {
         var ensembleRunning = AgentPerformanceMetronome.IsEnsembleModeRunning;
         var isEnsembleButtonsDisabled = !_session.IsLoaded || ensembleRunning || _session.IsRunning;
-        var hasConfigFile = MidiFileConfigManager.TrackAssignSource == TrackAssignSource.JsonFile && !(Config.playOnMultipleDevices && !Config.usingFileSharingServices);
+        var hasConfigFile = _midiFileConfigManager.TrackAssignSource == TrackAssignSource.JsonFile && !(_config.playOnMultipleDevices && !_config.usingFileSharingServices);
 
         if (!ensembleRunning)
         {
@@ -202,9 +143,9 @@ internal class EnsembleWindow : ThemedWindow
         }
 
         ImGui.SameLine();
-        using (ImRaii.Disabled(isEnsembleButtonsDisabled || !Config.UseHeartbeatSync))
+        using (ImRaii.Disabled(isEnsembleButtonsDisabled || !_config.UseHeartbeatSync))
         {
-            bool armed = EnsembleManager.HeartbeatSyncArmed;
+            bool armed = _ensembleManager.HeartbeatSyncArmed;
             // FontAwesomeIcon.StopCircle
             var icon = armed ? FontAwesomeIcon.Wifi : FontAwesomeIcon.PlayCircle;
             var label = armed ? "DisarmHeartbeatSync" : "Arm Heartbeat Sync";
@@ -216,21 +157,12 @@ internal class EnsembleWindow : ThemedWindow
                 {
                     if (armed)
                     {
-                        EnsembleManager.DisarmHeartbeatSync();
+                        _ensembleManager.DisarmHeartbeatSync();
                         return;
                     }
-                    EnsembleManager.ArmAndBroadcastHeartbeatSync();
+                    _ensembleManager.ArmAndBroadcastHeartbeatSync();
                 }
             }
-        }
-
-        ImGui.SameLine();
-        var muteLyricsButtonText = Config.playLyrics ? "Disable lyrics" : "Enable lyrics";
-        var muteLyricsButtonIcon = Config.playLyrics ? FontAwesomeIcon.Microphone : FontAwesomeIcon.MicrophoneSlash;
-        if (ImUi.IconButton(muteLyricsButtonIcon, "##btnMuteLyrics", muteLyricsButtonText, size: Style.Dimensions.ButtonLarge))
-        {
-            Config.playLyrics = !Config.playLyrics;
-            IpcProvider.SyncAllSettings();
         }
 
         // JSON Config popup button
@@ -250,21 +182,21 @@ internal class EnsembleWindow : ThemedWindow
                 {
                     if (ImUi.IconButton(FontAwesomeIcon.FolderOpen, "##popOpenConfigFolder", Language.ensemble_action_open_midi_config_dir, size: Style.Dimensions.ButtonLarge))
                     {
-                        var fileInfo = MidiFileConfigManager.GetMidiConfigFileInfo(_session.Current.FilePath);
+                        var fileInfo = _midiFileConfigManager.GetMidiConfigFileInfo(_session.Current.FilePath);
                         WindowsApi.OpenFolder(fileInfo.Directory.FullName);
                         ImGui.CloseCurrentPopup();
                     }
 
                     if (ImUi.IconButton(FontAwesomeIcon.Edit, "##popOpenConfigFile", Language.ensemble_action_open_midi_config_file, size: Style.Dimensions.ButtonLarge))
                     {
-                        var fileInfo = MidiFileConfigManager.GetMidiConfigFileInfo(_session.Current.FilePath);
+                        var fileInfo = _midiFileConfigManager.GetMidiConfigFileInfo(_session.Current.FilePath);
                         WindowsApi.OpenFile(fileInfo.FullName);
                         ImGui.CloseCurrentPopup();
                     }
 
                     if (ImUi.IconButton(FontAwesomeIcon.Cogs, "##popInstrumentCompensation", "Instrument Delay Compensation", size: Style.Dimensions.ButtonLarge))
                     {
-                        Windows.Toggle<InstrumentCompensationWindow>();
+                        _windows.Toggle<InstrumentCompensationWindow>();
                         ImGui.CloseCurrentPopup();
                     }
 
@@ -272,10 +204,10 @@ internal class EnsembleWindow : ThemedWindow
                     {
                         if (_session.IsLoaded)
                         {
-                            MidiFileConfigManager.GetMidiConfigFileInfo(_session.Current.FilePath).Delete();
-                            _session.Current.MidiFileConfig = MidiFileConfigManager.GetMidiConfigFromTrack(_session.Current.TrackInfos);
+                            _midiFileConfigManager.GetMidiConfigFileInfo(_session.Current.FilePath).Delete();
+                            _session.Current.MidiFileConfig = _midiFileConfigManager.GetMidiConfigFromTrack(_session.Current.TrackInfos);
                             _session.Current.MidiFileConfig = _session.Current.ReloadMidiFileConfig(_session.Current.MidiFileConfig);
-                            IpcProvider.UpdateInstrument(false);
+                            _ipcProvider.UpdateInstrument(false);
                         }
                         ImGui.CloseCurrentPopup();
                     }
@@ -288,103 +220,74 @@ internal class EnsembleWindow : ThemedWindow
         ImGui.SameLine();
         if (ImUi.IconButton(FontAwesomeIcon.WindowMinimize, "##popBtnWindowMinimize", Language.ensemble_action_minimize_clients, size: Style.Dimensions.ButtonLarge))
         {
-            IpcProvider.ShowWindow(WindowsApi.ShowWindowCommand.SW_MINIMIZE);
-
+            _ipcProvider.ShowWindow(WindowsApi.ShowWindowCommand.SW_MINIMIZE);
         }
         if (ImGui.IsItemClicked(ImGuiMouseButton.Right))
         {
-            IpcProvider.ShowWindow(WindowsApi.ShowWindowCommand.SW_RESTORE);
+            _ipcProvider.ShowWindow(WindowsApi.ShowWindowCommand.SW_RESTORE);
         }
 
         ImGui.SameLine();
-        if (ImUi.IconButton(FontAwesomeIcon.EllipsisH, "##EnsembleMoreOptions", "More options", size: Style.Dimensions.ButtonLarge))
-            ImGui.OpenPopup("##popupEnsembleMoreOptions");
-
-        using (ImRaii.PushColor(ImGuiCol.Border, Style.Components.TooltipBorderColor))
+        using (ImRaii.Disabled(isEnsembleButtonsDisabled || !hasConfigFile))
         {
-            using (ImRaii.PushStyle(ImGuiStyleVar.PopupBorderSize, 1))
-            {
-                if (ImGui.BeginPopup("##popupEnsembleMoreOptions"))
-                {
-                    using (ImRaii.Disabled(isEnsembleButtonsDisabled || !hasConfigFile))
-                    {
-                        if (ImUi.IconButton(FontAwesomeIcon.FileExport, "##popExportDefaultPerformer", Language.ensemble_action_save_default_performers, size: Style.Dimensions.ButtonLarge))
-                        {
-                            MidiFileConfigManager.ExportToDefaultPerformer();
-                            ImGui.CloseCurrentPopup();
-                        }
-                    }
-                    ImGui.SameLine();
-
-                    if (MidiFileConfigManager.TrackAssignSource == TrackAssignSource.DefaultPerformer)
-                    {
-                        using (ImRaii.Disabled(isEnsembleButtonsDisabled))
-                        {
-                            if (ImUi.IconButton(FontAwesomeIcon.Redo, "##popResetDefaultPerformer", "Reset default performer", size: Style.Dimensions.ButtonLarge))
-                            {
-                                MidiFileConfigManager.ResetDefaultPerformer();
-                                ImGui.CloseCurrentPopup();
-                            }
-                        }
-                        ImGui.SameLine();
-                    }
-
-                    var muteButtonText = isOthersClientsMuted ? Language.ensemble_action_unmute_clients : Language.ensemble_action_mute_clients;
-                    var muteButtonIcon = isOthersClientsMuted ? FontAwesomeIcon.VolumeMute : FontAwesomeIcon.VolumeUp;
-                    if (ImUi.IconButton(muteButtonIcon, "##popMuteOtherClients", muteButtonText, size: Style.Dimensions.ButtonLarge))
-                    {
-                        IpcProvider.SetOption("IsSndMaster", isOthersClientsMuted ? 0 : 1, false);
-                        DalamudApi.GameConfig.System.Set("IsSndMaster", 0);
-                        isOthersClientsMuted ^= true;
-                    }
-
-                    ImGui.SameLine();
-                    var showAllText = Config.ShowAllConfiguredMembersInTrackAssign ? "Displays all ensemble members registered in the track selection list" : "Show Party Members";
-                    var showAllIcon = Config.ShowAllConfiguredMembersInTrackAssign ? FontAwesomeIcon.Users : FontAwesomeIcon.UserFriends;
-                    if (ImUi.IconButton(showAllIcon, "##popShowAllConfiguredMembers", showAllText, size: Style.Dimensions.ButtonLarge))
-                    {
-                        Config.ShowAllConfiguredMembersInTrackAssign ^= true;
-                        Config.Save();
-                        IpcProvider.SyncAllSettings();
-                    }
-
-                    ImGui.EndPopup();
-                }
-            }
+            if (ImUi.IconButton(FontAwesomeIcon.FileExport, "##btnExportDefaultPerformer", Language.ensemble_action_save_default_performers, size: Style.Dimensions.ButtonLarge))
+                _midiFileConfigManager.ExportToDefaultPerformer();
         }
 
-        DrawTrackAssignSourceInfo();
-    }
-
-    private void DrawTrackAssignSourceInfo()
-    {
-        var assignSource = MidiFileConfigManager.TrackAssignSource;
-        if (assignSource != TrackAssignSource.None)
+        ImGui.SameLine();
+        var muteButtonText = isOthersClientsMuted ? Language.ensemble_action_unmute_clients : Language.ensemble_action_mute_clients;
+        var muteButtonIcon = isOthersClientsMuted ? FontAwesomeIcon.VolumeMute : FontAwesomeIcon.VolumeUp;
+        if (ImUi.IconButton(muteButtonIcon, "##btnMuteOtherClients", muteButtonText, size: Style.Dimensions.ButtonLarge))
         {
-            (FontAwesomeIcon icon, string label) = assignSource switch
-            {
-                TrackAssignSource.JsonFile => (FontAwesomeIcon.FileCode, "Track Assign: JSON"),
-                TrackAssignSource.DefaultPerformer => (FontAwesomeIcon.UsersLine, "Track Assign: Default Performer"),
-                TrackAssignSource.Rules => (FontAwesomeIcon.UserCog, "Track Assign: Rules"),
-                TrackAssignSource.TrackStatus => (FontAwesomeIcon.CheckSquare, "Track Assign: Track Status"),
-                _ => (FontAwesomeIcon.None, ""),
-            };
-
-            if (!string.IsNullOrEmpty(label))
-            {
-                ImGui.SameLine();
-                ImUi.IconButton(icon, "##btnTrackAssignSource", size: Style.Dimensions.ButtonLarge);
-                ImUi.ToolTip(label);
-            }
+            _ipcProvider.SetOption("IsSndMaster", isOthersClientsMuted ? 0 : 1, false);
+            DalamudApi.GameConfig.System.Set("IsSndMaster", 0);
+            isOthersClientsMuted ^= true;
         }
+
+        ImGui.SameLine();
+        var showAllText = _config.ShowAllConfiguredMembersInTrackAssign ? "Displays all ensemble members registered in the track selection list" : "Show Party Members";
+        var showAllIcon = _config.ShowAllConfiguredMembersInTrackAssign ? FontAwesomeIcon.Users : FontAwesomeIcon.UserFriends;
+        if (ImUi.IconButton(showAllIcon, "##btnShowAllConfiguredMembers", showAllText, size: Style.Dimensions.ButtonLarge))
+        {
+            _config.ShowAllConfiguredMembersInTrackAssign ^= true;
+            _config.Save();
+            _ipcProvider.SyncAllSettings();
+        }
+
+        ImGui.SameLine();
+        DrawTrackAssignSourceButton(isEnsembleButtonsDisabled);
     }
 
-    internal void DrawEnsembleTracks(float instrumentIconSize = 33f)
+    /// <summary>
+    /// Where the track assignment came from (JSON file, default performer, rules, track status), always shown.
+    /// With the default performer, a click resets it.
+    /// </summary>
+    private void DrawTrackAssignSourceButton(bool isEnsembleButtonsDisabled)
     {
-        using var childItem = ImRaii.Child("##EnsembleScrollableContent", new Vector2(-1, 0), false, ImGuiWindowFlags.HorizontalScrollbar);
+        var assignSource = _midiFileConfigManager.TrackAssignSource;
+        var (icon, label) = assignSource switch
+        {
+            TrackAssignSource.JsonFile => (FontAwesomeIcon.FileCode, "Track Assign: JSON"),
+            TrackAssignSource.DefaultPerformer => (FontAwesomeIcon.UsersLine, "Track Assign: Default Performer\nClick to reset the default performer."),
+            TrackAssignSource.Rules => (FontAwesomeIcon.UserCog, "Track Assign: Rules"),
+            TrackAssignSource.TrackStatus => (FontAwesomeIcon.CheckSquare, "Track Assign: Track Status"),
+            _ => (FontAwesomeIcon.QuestionCircle, "Track Assign: none (no song loaded)"),
+        };
+
+        var canReset = assignSource == TrackAssignSource.DefaultPerformer && !isEnsembleButtonsDisabled;
+        if (ImUi.IconButton(icon, "##btnTrackAssignSource", label, size: Style.Dimensions.ButtonLarge) && canReset)
+            _midiFileConfigManager.ResetDefaultPerformer();
+    }
+
+    private void DrawEnsembleTracks(bool inline)
+    {
+        // small controls in the main window, larger ones in the track list window
+        var instrumentIconSize = inline ? 23f : 33f;
+        using var childItem = ImRaii.Child("##EnsembleTracks", new Vector2(-1, 0), false, inline ? ImGuiWindowFlags.None : ImGuiWindowFlags.HorizontalScrollbar);
         if (!childItem) return;
+        using var framePadding = ImRaii.PushStyle(ImGuiStyleVar.FramePadding, ImGui.GetStyle().FramePadding * 2.5f * ImGuiHelpers.GlobalScale, !inline);
 
-        if (Config.playOnMultipleDevices && !Config.usingFileSharingServices)
+        if (_config.playOnMultipleDevices && !_config.usingFileSharingServices)
         {
             ImGui.Button($"You are NOT using file sharing services to sync settings.\nTrack assign is disabled.\nPlease choose the tracks on clients individually.", new Vector2(-1, 100));
         }
@@ -410,6 +313,16 @@ internal class EnsembleWindow : ThemedWindow
                     ImGui.TableSetupColumn("transpose", ImGuiTableColumnFlags.WidthFixed);
                     ImGui.TableSetupColumn("playername", ImGuiTableColumnFlags.WidthStretch, 1.2f);
 
+                    var allEnabled = fileConfig.Tracks.All(t => t.Enabled);
+                    ImGui.TableNextRow();
+                    ImGui.TableNextColumn();
+                    if (DrawAllTracksCheckbox(allEnabled))
+                    {
+                        foreach (var track in fileConfig.Tracks)
+                            track.Enabled = !allEnabled;
+                        changed = true;
+                    }
+
                     foreach (var dbTrack in fileConfig.Tracks)
                     {
                         using (ImRaii.PushColor(ImGuiCol.Text, dbTrack.Enabled ? ImGui.GetStyle().Colors[(int)ImGuiCol.Text] : ImGui.GetStyle().Colors[(int)ImGuiCol.TextDisabled]))
@@ -419,6 +332,7 @@ internal class EnsembleWindow : ThemedWindow
                             ImGui.TableNextColumn();
                             ImGui.AlignTextToFramePadding();
                             changed |= ImGui.Checkbox($"{dbTrack.Index + 1:00} {dbTrack.Name}", ref dbTrack.Enabled);
+                            ImUi.ToolTip(GetTrackDetails(dbTrack.Index));
 
                             ImGui.TableNextColumn();
                             changed |= InstrumentPicker.Draw($"##ensembleInstrumentPicker", ref dbTrack.Instrument, ImGuiHelpers.ScaledVector2(instrumentIconSize));
@@ -430,12 +344,12 @@ internal class EnsembleWindow : ThemedWindow
                             ImGui.TableNextColumn();
                             ImGui.SetNextItemWidth(-1);
 
-                            var firstMidiFileCid = MidiFileConfig.GetFirstCidInParty(dbTrack, Config.EnsembleMemberConfigs);
+                            var firstMidiFileCid = MidiFileConfig.GetFirstCidInParty(dbTrack, _config.EnsembleMemberConfigs);
 
                             // When showing all configured members, GetFirstCidInParty may return 0 for
                             // members not currently in the game party. Fall back to matching any AssignedCid
                             // against the expanded orderedPartyList which includes EnsembleMemberConfig members.
-                            if (firstMidiFileCid == 0 && Config.ShowAllConfiguredMembersInTrackAssign)
+                            if (firstMidiFileCid == 0 && _config.ShowAllConfiguredMembersInTrackAssign)
                             {
                                 firstMidiFileCid = dbTrack.AssignedCids
                                     .FirstOrDefault(cid => orderedPartyList.Any(p => p.Cid == cid));
@@ -503,8 +417,8 @@ internal class EnsembleWindow : ThemedWindow
 
                 if (changed)
                 {
-                    MidiFileConfigManager.Save(fileConfig, _session.Current.FilePath);
-                    IpcProvider.UpdateMidiFileConfig(fileConfig);
+                    _midiFileConfigManager.Save(fileConfig, _session.Current.FilePath);
+                    _ipcProvider.UpdateMidiFileConfig(fileConfig);
                 }
             }
             catch (Exception e)

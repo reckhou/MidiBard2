@@ -25,37 +25,39 @@ internal partial class MainWindow
         _ => string.Empty,
     };
 
+    private void DrawButtonPrevious(bool disabled)
+    {
+        using (ImRaii.Disabled(disabled))
+        {
+            if (ImUi.IconButton(FontAwesomeIcon.StepBackward, "##btnPrevious", "Previous song", size: Style.Dimensions.ButtonLarge))
+                _ = _songFlow.Prev();
+        }
+        ImGui.SameLine();
+    }
+
+    /// <summary>Posts the song's lyrics to chat while it plays, solo or ensemble (synced to the other clients).</summary>
+    private void DrawButtonLyrics()
+    {
+        ImGui.SameLine();
+        var icon = Config.playLyrics ? FontAwesomeIcon.Microphone : FontAwesomeIcon.MicrophoneSlash;
+        Vector4? color = Config.playLyrics ? Config.themeColor : null;
+        if (ImUi.IconButton(icon, "##btnLyrics", Config.playLyrics ? "Lyrics: on" : "Lyrics: off", color, size: Style.Dimensions.ButtonLarge))
+        {
+            Config.playLyrics = !Config.playLyrics;
+            IpcProvider.SyncAllSettings();
+        }
+    }
+
     private void DrawButtonPlayPause(bool ensembleRunning)
     {
-        var ensembleStartMode = Config.PlayButtonShowEnsembleStart && DalamudApi.PartyList.IsInParty();
-
-        bool disabled;
-        FontAwesomeIcon icon;
-        if (ensembleStartMode)
-        {
-            disabled = ensembleRunning || !DalamudApi.PartyList.IsPartyLeader()
-                       || !_session.IsLoaded || _session.IsRunning;
-            icon = FontAwesomeIcon.UserCheck;
-        }
-        else
-        {
-            disabled = ensembleRunning;
-            icon = _session.IsRunning ? FontAwesomeIcon.Pause : FontAwesomeIcon.Play;
-        }
-
-        using (ImRaii.Disabled(disabled))
+        // the ensemble starts from the ready check button of the ensemble toolbar
+        var icon = _session.IsRunning ? FontAwesomeIcon.Pause : FontAwesomeIcon.Play;
+        using (ImRaii.Disabled(ensembleRunning))
         {
             if (ImUi.IconButton(icon, "##btnPlayPause", size: Style.Dimensions.ButtonLarge))
             {
-                if (ensembleStartMode)
-                {
-                    _songFlow.BeginEnsembleReadyCheck();
-                }
-                else
-                {
-                    DalamudApi.PluginLog.Debug($"PlayPause pressed. was playing: {_session.IsRunning}");
-                    _songFlow.PlayPause();
-                }
+                DalamudApi.PluginLog.Debug($"PlayPause pressed. was playing: {_session.IsRunning}");
+                _songFlow.PlayPause();
             }
         }
         ImGui.SameLine();
@@ -135,77 +137,5 @@ internal partial class MainWindow
         {
             Windows.Toggle<PianoRollWindow>();
         }
-    }
-
-    private void DrawButtonShowElements()
-    {
-        ImGui.SameLine();
-        if (ImUi.IconButton(FontAwesomeIcon.LayerGroup, "##btnShowTrackSelection", "Show/Hide Elements", size: Style.Dimensions.ButtonLarge))
-        {
-            ImGui.OpenPopup("ShowHideControlElementsPopup");
-        }
-
-        using var borderColor = ImRaii.PushColor(ImGuiCol.Border, Style.Components.TooltipBorderColor);
-        using var popupBorder = ImRaii.PushStyle(ImGuiStyleVar.PopupBorderSize, 1);
-        using var popUp = ImRaii.Popup("ShowHideControlElementsPopup");
-        if (!popUp) return;
-
-        ImGui.Text(Language.setting_interface_show_hide_elements);
-        ImGui.Separator();
-        if (ImGui.Checkbox("Track Selection", ref Config.ShowTrackSelection))
-        {
-            IpcProvider.SyncAllSettings();
-        }
-        if (ImGui.Checkbox(Language.setting_perf_auto_align_midi, ref Config.UiShowAutoAlignMidi))
-        {
-            IpcProvider.SyncAllSettings();
-        }
-        if (ImGui.Checkbox(Language.setting_perf_auto_adapt_notes, ref Config.UiShowAdaptNotesOOR))
-        {
-            IpcProvider.SyncAllSettings();
-        }
-        if (ImGui.Checkbox(Language.setting_perf_tone_mode, ref Config.UiShowGuitarToneMode))
-        {
-            IpcProvider.SyncAllSettings();
-        }
-        if (ImGui.Checkbox(Language.setting_perf_play_speed, ref Config.UiShowPlaySpeed))
-        {
-            IpcProvider.SyncAllSettings();
-        }
-        if (ImGui.Checkbox(Language.setting_perf_global_transpose, ref Config.UiShowTransposeGlobal))
-        {
-            IpcProvider.SyncAllSettings();
-        }
-        if (ImGui.Checkbox("Show Ads Links", ref Config.UiShowAdsLinks))
-        {
-            IpcProvider.SyncAllSettings();
-        }
-        ImGui.Separator();
-        if (ImGui.Checkbox("Ensemble Panel", ref Config.UiShowEnsemblePanel))
-            IpcProvider.SyncAllSettings();
-        if (ImGui.Checkbox("Ensemble Start mode", ref Config.PlayButtonShowEnsembleStart))
-            IpcProvider.SyncAllSettings();
-    }
-
-    private void DrawButtonShowEnsembleWindow(bool disabled)
-    {
-        ImGui.BeginDisabled(disabled);
-        ImGui.SameLine();
-
-        if (Config.UiShowEnsemblePanel)
-        {
-            Vector4? btnColor = _ensemblePanelVisible ? Config.themeColor : null;
-            if (ImUi.IconButton(FontAwesomeIcon.Users, "##btnEnsemble", color: btnColor, size: Style.Dimensions.ButtonLarge))
-                _ensemblePanelVisible ^= true;
-        }
-        else
-        {
-            Vector4? btnColor = Windows.IsOpen<EnsembleWindow>() ? Config.themeColor : null;
-            if (ImUi.IconButton(FontAwesomeIcon.Users, "##btnEnsemble", color: btnColor, size: Style.Dimensions.ButtonLarge))
-                Windows.Toggle<EnsembleWindow>();
-        }
-
-        ImGui.EndDisabled();
-        ImUi.ToolTip(Language.main_btn_ensemble_panel);
     }
 }

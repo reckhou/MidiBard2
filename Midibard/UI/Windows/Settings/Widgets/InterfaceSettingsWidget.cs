@@ -47,39 +47,6 @@ internal sealed class InterfaceSettingsWidget : Widget
 
         ImGui.Spacing();
 
-        using (ImUi.Card(Language.setting_interface_show_hide_elements, FontAwesomeIcon.Eye))
-        {
-
-            if (ImGui.Checkbox(Language.setting_perf_track_selection, ref cfg.ShowTrackSelection))
-                IpcProvider.SyncAllSettings();
-
-            if (ImGui.Checkbox(Language.setting_perf_auto_align_midi, ref cfg.UiShowAutoAlignMidi))
-                IpcProvider.SyncAllSettings();
-
-            if (ImGui.Checkbox(Language.setting_perf_auto_adapt_notes, ref cfg.UiShowAdaptNotesOOR))
-                IpcProvider.SyncAllSettings();
-
-            if (ImGui.Checkbox(Language.setting_perf_tone_mode, ref cfg.UiShowGuitarToneMode))
-                IpcProvider.SyncAllSettings();
-
-            if (ImGui.Checkbox(Language.setting_perf_play_speed, ref cfg.UiShowPlaySpeed))
-                IpcProvider.SyncAllSettings();
-
-            if (ImGui.Checkbox(Language.setting_perf_global_transpose, ref cfg.UiShowTransposeGlobal))
-                IpcProvider.SyncAllSettings();
-
-            if (ImGui.Checkbox(Language.setting_perf_ads_links, ref cfg.UiShowAdsLinks))
-                IpcProvider.SyncAllSettings();
-
-            if (ImGui.Checkbox(Language.setting_perf_ensemble_panel, ref cfg.UiShowEnsemblePanel))
-                IpcProvider.SyncAllSettings();
-
-            if (ImGui.Checkbox(Language.setting_perf_ensemble_start_mode, ref cfg.PlayButtonShowEnsembleStart))
-                IpcProvider.SyncAllSettings();
-        }
-
-        ImGui.Spacing();
-
         using (ImUi.Card("Lists", FontAwesomeIcon.ListOl))
         {
 
@@ -88,12 +55,6 @@ internal sealed class InterfaceSettingsWidget : Widget
             if (ImUi.InputIntWithReset("##PlaylistMaxRows", ref cfg.PlaylistMaxVisibleRows, 1, () => 15))
                 cfg.PlaylistMaxVisibleRows = Math.Clamp(cfg.PlaylistMaxVisibleRows, 1, 20);
             ImUi.ToolTip(Language.setting_perf_playlist_rows_tooltip);
-
-            ImGui.Text(Language.setting_perf_track_selection_rows);
-            ImGui.SetNextItemWidth(ImGui.GetFrameHeight() * 4f);
-            if (ImUi.InputIntWithReset("##TrackMaxRows", ref cfg.TrackSelectionMaxVisibleRows, 1, () => 8))
-                cfg.TrackSelectionMaxVisibleRows = Math.Clamp(cfg.TrackSelectionMaxVisibleRows, 1, 20);
-            ImUi.ToolTip(Language.setting_perf_track_selection_rows_tooltip);
         }
 
         ImGui.Spacing();

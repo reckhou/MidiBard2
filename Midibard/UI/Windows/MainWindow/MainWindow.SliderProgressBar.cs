@@ -65,7 +65,10 @@ internal partial class MainWindow
         if (instrumentId == 0)
             return null;
 
+        // guitar names without the colon ("Electric Guitar Clean"), like the default track names
         var instrumentName = InstrumentHelper.GetDisplayName(instrumentId);
-        return isAuto ? instrumentName.Split(':', '：').First() + ": Auto" : instrumentName;
+        return isAuto
+            ? instrumentName.Split(':', '：')[0].Trim() + " (Auto)"
+            : InstrumentHelper.ToTrackName(instrumentName);
     }
 }
