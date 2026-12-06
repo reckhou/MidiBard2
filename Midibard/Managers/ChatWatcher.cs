@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 
 using Dalamud.Game.Text;
 
@@ -67,6 +68,18 @@ internal sealed partial class ChatWatcher : IDisposable
     public void Dispose()
     {
         _router.Dispose();
+    }
+
+    /// <summary>
+    /// Sends "/p &lt;command&gt;" to party chat as typed: every party member with play on multiple devices
+    /// on (this client included) runs it. Used by the party command panel in the settings.
+    /// </summary>
+    internal static void SendPartyCommand(string command)
+    {
+        if (string.IsNullOrWhiteSpace(command) || !DalamudApi.PartyList.IsInParty())
+            return;
+
+        Chat.SendMessage($"/p {command.Trim()}");
     }
 
     internal void SendPlayOnMultipleDevices(bool isOn)
@@ -292,7 +305,7 @@ internal sealed partial class ChatWatcher : IDisposable
             return;
         }
 
-        Chat.SendMessage($"/p speed {speed}");
+        Chat.SendMessage($"/p speed {speed.ToString(CultureInfo.InvariantCulture)}");
     }
 
     private void HandleChangeSpeed(string[] args)
@@ -300,7 +313,7 @@ internal sealed partial class ChatWatcher : IDisposable
         if (!_config.playOnMultipleDevices || DalamudApi.PartyList.Length < 2 || args.Length < 1)
             return;
 
-        if (float.TryParse(args[0], out float speed))
+        if (float.TryParse(args[0].Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out float speed))
         {
             _config.PlaySpeed = Math.Max(0.1f, speed);
         }

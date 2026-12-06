@@ -4020,4 +4020,158 @@ internal class Language
             return ResourceManager.GetString("lyrics_editor_performer_linked", resourceCulture);
         }
     }
+    internal static string ensemble_settings_card_pmd
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_card_pmd", resourceCulture);
+        }
+    }
+    internal static string pmd_commands_title
+    {
+        get
+        {
+            return ResourceManager.GetString("pmd_commands_title", resourceCulture);
+        }
+    }
+    internal static string pmd_commands_help
+    {
+        get
+        {
+            return ResourceManager.GetString("pmd_commands_help", resourceCulture);
+        }
+    }
+    internal static string pmd_commands_not_in_party
+    {
+        get
+        {
+            return ResourceManager.GetString("pmd_commands_not_in_party", resourceCulture);
+        }
+    }
+    internal static string pmd_group_playback
+    {
+        get
+        {
+            return ResourceManager.GetString("pmd_group_playback", resourceCulture);
+        }
+    }
+    internal static string pmd_group_ensemble
+    {
+        get
+        {
+            return ResourceManager.GetString("pmd_group_ensemble", resourceCulture);
+        }
+    }
+    internal static string pmd_group_playlist
+    {
+        get
+        {
+            return ResourceManager.GetString("pmd_group_playlist", resourceCulture);
+        }
+    }
+    internal static string pmd_cmd_play
+    {
+        get
+        {
+            return ResourceManager.GetString("pmd_cmd_play", resourceCulture);
+        }
+    }
+    internal static string pmd_cmd_stop
+    {
+        get
+        {
+            return ResourceManager.GetString("pmd_cmd_stop", resourceCulture);
+        }
+    }
+    internal static string pmd_cmd_close
+    {
+        get
+        {
+            return ResourceManager.GetString("pmd_cmd_close", resourceCulture);
+        }
+    }
+    internal static string pmd_cmd_startensemble
+    {
+        get
+        {
+            return ResourceManager.GetString("pmd_cmd_startensemble", resourceCulture);
+        }
+    }
+    internal static string pmd_cmd_stopensemble
+    {
+        get
+        {
+            return ResourceManager.GetString("pmd_cmd_stopensemble", resourceCulture);
+        }
+    }
+    internal static string pmd_cmd_updateinstrument
+    {
+        get
+        {
+            return ResourceManager.GetString("pmd_cmd_updateinstrument", resourceCulture);
+        }
+    }
+    internal static string pmd_cmd_updatedefaultperformer
+    {
+        get
+        {
+            return ResourceManager.GetString("pmd_cmd_updatedefaultperformer", resourceCulture);
+        }
+    }
+    internal static string pmd_cmd_reloadplaylist
+    {
+        get
+        {
+            return ResourceManager.GetString("pmd_cmd_reloadplaylist", resourceCulture);
+        }
+    }
+    internal static string pmd_cmd_switchto
+    {
+        get
+        {
+            return ResourceManager.GetString("pmd_cmd_switchto", resourceCulture);
+        }
+    }
+    internal static string pmd_cmd_speed
+    {
+        get
+        {
+            return ResourceManager.GetString("pmd_cmd_speed", resourceCulture);
+        }
+    }
+    internal static string pmd_cmd_transpose
+    {
+        get
+        {
+            return ResourceManager.GetString("pmd_cmd_transpose", resourceCulture);
+        }
+    }
+    internal static string pmd_cmd_playlistmove
+    {
+        get
+        {
+            return ResourceManager.GetString("pmd_cmd_playlistmove", resourceCulture);
+        }
+    }
+    internal static string pmd_cmd_playlistremove
+    {
+        get
+        {
+            return ResourceManager.GetString("pmd_cmd_playlistremove", resourceCulture);
+        }
+    }
+    internal static string pmd_cmd_downloadsong
+    {
+        get
+        {
+            return ResourceManager.GetString("pmd_cmd_downloadsong", resourceCulture);
+        }
+    }
+    internal static string pmd_send
+    {
+        get
+        {
+            return ResourceManager.GetString("pmd_send", resourceCulture);
+        }
+    }
 }

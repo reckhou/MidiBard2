@@ -19,7 +19,7 @@ using MidiBard.Util;
 
 namespace MidiBard;
 
-internal sealed class EnsembleSettingsWidget : Widget
+internal sealed partial class EnsembleSettingsWidget : Widget
 {
     private static CultureInfo? _labelsCulture;
     private static string[]? _compensationModeLabels;
@@ -61,6 +61,8 @@ internal sealed class EnsembleSettingsWidget : Widget
 
         DrawSyncCard();
         ImGui.Spacing();
+        DrawMultipleDevicesCard();
+        ImGui.Spacing();
         DrawTimingsCard();
         ImGui.Spacing();
         DrawInstrumentsCard();
@@ -74,7 +76,7 @@ internal sealed class EnsembleSettingsWidget : Widget
         DrawDefaultPlaylistOptions();
     }
 
-    /// <summary>Keeping the clients together: settings sync, multiple devices, heartbeat sync.</summary>
+    /// <summary>Keeping the clients together: settings sync, heartbeat sync.</summary>
     private void DrawSyncCard()
     {
         var cfg = Config;
@@ -94,29 +96,6 @@ internal sealed class EnsembleSettingsWidget : Widget
             if (ImGui.Checkbox(Language.setting_ensemble_monitor, ref cfg.MonitorOnEnsemble))
                 IpcProvider.SyncAllSettings();
             ImUi.ToolTip(Language.setting_ensemble_monitor_tooltip);
-
-
-            bool pmdWasOn = cfg.playOnMultipleDevices;
-            if (ImGui.Checkbox(Language.setting_ensemble_play_on_multiple_devices, ref cfg.playOnMultipleDevices))
-            {
-                if (pmdWasOn || cfg.playOnMultipleDevices)
-                    ChatWatcher.SendPlayOnMultipleDevices(cfg.playOnMultipleDevices);
-            }
-            ImUi.HelpMarker(Language.setting_ensemble_play_on_multiple_devices_help);
-
-            if (cfg.playOnMultipleDevices)
-            {
-                using (ImRaii.PushIndent())
-                {
-                    bool chatWasOn = cfg.useChatPlaylistSync;
-                    if (ImGui.Checkbox($"{Language.ensemble_settings_chat_playlist_sync}##useChatPlaylistSync", ref cfg.useChatPlaylistSync))
-                    {
-                        if (chatWasOn || cfg.useChatPlaylistSync)
-                            ChatWatcher.SendUseChatPlaylistSync(cfg.useChatPlaylistSync);
-                    }
-                    ImUi.HelpMarker(Language.ensemble_settings_chat_playlist_sync_help);
-                }
-            }
 
 
             if (ImGui.Checkbox($"{Language.ensemble_settings_use_heartbeat}##UseHeartbeatSync", ref cfg.UseHeartbeatSync))

@@ -542,17 +542,7 @@ How it works:
 - Each client loads the song from its own disk: the same file must exist on every computer, in the same playlist position.
 - Track assignment comes from each client's own JSON config, assignment rules or default performer.
 
-Party chat commands:
-  pmd on|off - toggle play on multiple devices
-  switchto [song number] - load a playlist song
-  startensemble / stopensemble - start or stop the ensemble (leader)
-  play / stop / close - play, stop, stop and unequip
-  speed [value] / transpose [value] - playback speed, global transpose
-  updateinstrument - equip the loaded song's instrument
-  updatedefaultperformer - reload the default performer
-  usechatplaylistsync on|off - leader-controlled playlist
-  playlistmove [song] [position] / playlistremove [song] / reloadplaylist
-  downloadsong [url] - download a song from the online library</value>
+The party commands below send each command by hand.</value>
     </data>
     <data name="ensemble_comp_mode_default" xml:space="preserve">
         <value>Default</value>
@@ -2202,5 +2192,72 @@ Lines stay sorted by time. Ctrl+Z / Ctrl+Y undo and redo, ↑ ↓ select, Ctrl+S
     </data>
     <data name="lyrics_editor_performer_linked" xml:space="preserve">
         <value>{0} not in the party: the first linked member in the party posts it ({1}).</value>
+    </data>
+    <data name="ensemble_settings_card_pmd" xml:space="preserve">
+        <value>Play on Multiple Devices</value>
+    </data>
+    <data name="pmd_commands_title" xml:space="preserve">
+        <value>Party commands</value>
+    </data>
+    <data name="pmd_commands_help" xml:space="preserve">
+        <value>Sends the command to party chat. Every party member with Play on Multiple Devices on runs it, this client included.
+Commands marked (leader) only run on the party leader.</value>
+    </data>
+    <data name="pmd_commands_not_in_party" xml:space="preserve">
+        <value>Join a party to send party commands.</value>
+    </data>
+    <data name="pmd_group_playback" xml:space="preserve">
+        <value>Playback</value>
+    </data>
+    <data name="pmd_group_ensemble" xml:space="preserve">
+        <value>Ensemble</value>
+    </data>
+    <data name="pmd_group_playlist" xml:space="preserve">
+        <value>Playlist</value>
+    </data>
+    <data name="pmd_cmd_play" xml:space="preserve">
+        <value>Play or pause the loaded song.</value>
+    </data>
+    <data name="pmd_cmd_stop" xml:space="preserve">
+        <value>Stop the song and put the instrument away.</value>
+    </data>
+    <data name="pmd_cmd_close" xml:space="preserve">
+        <value>Stop playing, cancel the waits between songs and put the instrument away.</value>
+    </data>
+    <data name="pmd_cmd_startensemble" xml:space="preserve">
+        <value>Start the ensemble ready check (leader).</value>
+    </data>
+    <data name="pmd_cmd_stopensemble" xml:space="preserve">
+        <value>Stop the ensemble (leader).</value>
+    </data>
+    <data name="pmd_cmd_updateinstrument" xml:space="preserve">
+        <value>Equip the instrument of the loaded song.</value>
+    </data>
+    <data name="pmd_cmd_updatedefaultperformer" xml:space="preserve">
+        <value>Reload the default performer from disk.</value>
+    </data>
+    <data name="pmd_cmd_reloadplaylist" xml:space="preserve">
+        <value>Reload the last playlist.</value>
+    </data>
+    <data name="pmd_cmd_switchto" xml:space="preserve">
+        <value>Load the playlist song with this number.</value>
+    </data>
+    <data name="pmd_cmd_speed" xml:space="preserve">
+        <value>Set the playback speed (1 = normal).</value>
+    </data>
+    <data name="pmd_cmd_transpose" xml:space="preserve">
+        <value>Set the global transpose, in semitones.</value>
+    </data>
+    <data name="pmd_cmd_playlistmove" xml:space="preserve">
+        <value>Move a playlist song to another position (needs Chat Playlist Sync).</value>
+    </data>
+    <data name="pmd_cmd_playlistremove" xml:space="preserve">
+        <value>Remove a song from the playlist (needs Chat Playlist Sync).</value>
+    </data>
+    <data name="pmd_cmd_downloadsong" xml:space="preserve">
+        <value>Download a song from the online library and load it.</value>
+    </data>
+    <data name="pmd_send" xml:space="preserve">
+        <value>Send</value>
     </data>
 </root>
