@@ -599,7 +599,9 @@ internal class PlaylistManager
         var shouldPersist = PlaybackCompletionPersistencePolicy.ShouldPersist(
             isInParty,
             isPartyLeader,
-            actualEnsembleModeRunning);
+            actualEnsembleModeRunning,
+            _config.EnableEnsemblePlayMode,
+            _config.playOnMultipleDevices);
 
         LogPlaybackCompletionDecision(
             songIndex,
@@ -624,7 +626,7 @@ internal class PlaylistManager
         var songId = song?.Id ?? 0;
         var songName = song?.Name ?? "<unknown>";
         DalamudApi.PluginLog.Information(
-            $"[PlaylistManager] Completion decision: index={songIndex}, songId={songId}, song='{songName}', progress={progress:P1}, ensembleRunning={actualEnsembleModeRunning}, isInParty={isInParty}, isPartyLeader={isPartyLeader}, action={(shouldPersist ? "persist" : "local-only")}");
+            $"[PlaylistManager] Completion decision: index={songIndex}, songId={songId}, song='{songName}', progress={progress:P1}, ensembleRunning={actualEnsembleModeRunning}, isInParty={isInParty}, isPartyLeader={isPartyLeader}, enableEnsemblePlayMode={_config.EnableEnsemblePlayMode}, playOnMultipleDevices={_config.playOnMultipleDevices}, action={(shouldPersist ? "persist" : "local-only")}");
     }
 
     /// <summary>

@@ -102,17 +102,17 @@ internal sealed class SongFlowCoordinator
     /// </summary>
     public bool IsBetweenSongs => State != SongFlowState.Idle;
 
-    // Set when the game ended the ensemble while this client's song was still playing (a longer track):
-    // its Finished must not start the solo auto-advance, the leader's ensemble advance moves everyone on.
-    // Cleared by that Finished and by the user commands that change or stop the song.
-    private volatile bool _songOutlivedEnsemble;
+    /// <summary>
+    /// The leader advances an ensemble after each song when the play mode continues, or
+    /// when song requests are on (requests play before every play mode, even Single).
+    /// </summary>
+    public bool EnsembleAutoAdvanceEnabled => _config.EnableEnsemblePlayMode || _host.SongRequestsEnabled;
 
     // ==================== User commands ====================
 
     /// <summary>During the gap between solo songs, starts the next song now; otherwise pauses or plays.</summary>
     public void PlayPause()
     {
-        _songOutlivedEnsemble = false;
         if (_waits.SongGap.IsWaiting)
             _waits.SongGap.Skip();
         else
@@ -138,7 +138,6 @@ internal sealed class SongFlowCoordinator
     /// </summary>
     public void Stop(bool unequipInstrument = false)
     {
-        _songOutlivedEnsemble = false;
         if (_waits.SongGap.IsWaiting)
         {
             _waits.SongGap.Cancel();
@@ -172,7 +171,6 @@ internal sealed class SongFlowCoordinator
     /// </summary>
     public Task<bool> Next()
     {
-        _songOutlivedEnsemble = false;
         var songIndex = _host.TakeNextSongRequest()
             ?? _host.NextIndex(_host.NavigationBaseIndex(_navigator.CurrentSongIndex));
         return _host.ChangeSongAsync(songIndex, _host.IsPlaybackRunning);
@@ -181,7 +179,6 @@ internal sealed class SongFlowCoordinator
     /// <summary>Loads the previous song and keeps playing when a song was playing.</summary>
     public Task<bool> Prev()
     {
-        _songOutlivedEnsemble = false;
         var songIndex = _host.PreviousIndex(_navigator.CurrentSongIndex);
         return _host.ChangeSongAsync(songIndex, _host.IsPlaybackRunning);
     }
@@ -194,8 +191,6 @@ internal sealed class SongFlowCoordinator
     {
         if (_host.IsEnsembleRunning || !_navigator.IsValidSongIndex(songIndex))
             return Task.FromResult(false);
-
-        _songOutlivedEnsemble = false;
 
         return _host.UsesChatPlaylistSync
             ? _host.LoadSongThroughPartyChatAsync(songIndex)
@@ -261,17 +256,12 @@ internal sealed class SongFlowCoordinator
                     return;
                 }
 
-                // A track that ends AFTER the ensemble mode dropped (longer track) would otherwise fall into
-                // the solo auto-advance and trigger unwanted instrument equip/unequip cycles. The leader's
-                // ensemble auto-advance handles the transition for all clients.
-                if (_songOutlivedEnsemble)
-                {
-                    _songOutlivedEnsemble = false;
-                    return;
-                }
-
-                // Clients synced to the party leader (play on multiple devices): the leader changes the song.
-                if (_host.UsesChatPlaylistSync && !_host.IsPartyLeader)
+                // Guard: if ensemble play mode is on and we're in a party, a client whose
+                // track ends AFTER the ensemble mode drops (longer track) would otherwise
+                // fall into the solo auto-advance path and trigger unwanted instrument
+                // equip/unequip cycles. The leader's ensemble auto-advance handles the
+                // transition for all clients.
+                if (_config.EnableEnsemblePlayMode && _host.IsInParty)
                     return;
 
                 if (_navigator.CurrentPlaylist?.Songs is { Count: 0 })
@@ -330,9 +320,8 @@ internal sealed class SongFlowCoordinator
         var flow = Begin(SongFlowState.EnsembleSongFinished);
         _host.OnSongFinished();
 
-        // The leader ends the ensemble proactively, so the end is handled without waiting for the game timer
-        // to expire; the play mode then decides whether the next song follows (Single stops).
-        if (!_host.IsPartyLeader)
+        // Proactively end the ensemble so the end is handled without waiting for the game timer to expire.
+        if (!EnsembleAutoAdvanceEnabled || !_host.IsPartyLeader)
             return;
 
         // EnsembleIndicatorDelay is positive: the MIDI playback started that many seconds before the
@@ -373,7 +362,6 @@ internal sealed class SongFlowCoordinator
     public Task OnEnsembleEnded()
     {
         var songFinished = TryFinishSongEarly();
-        _songOutlivedEnsemble = !songFinished && _host.IsPlaybackRunning;
 
         // Before pausing: the notes interrupted by Pause must play at once, not go through the compensation buffer.
         _host.OnEnsembleStopped();
@@ -385,7 +373,7 @@ internal sealed class SongFlowCoordinator
         if (_config.UnequipInstrumentsOnEnsembleEnd)
             _host.UnequipInstrument();
 
-        var advance = songFinished && _host.IsPartyLeader;
+        var advance = songFinished && EnsembleAutoAdvanceEnabled && _host.IsPartyLeader;
         if (!TryTakeEnsembleSong(advance ? SongFlowState.EnsembleGap : SongFlowState.Idle, out var flow) || !advance)
             return Task.CompletedTask;
 

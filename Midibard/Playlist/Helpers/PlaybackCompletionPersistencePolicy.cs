@@ -5,12 +5,19 @@ internal static class PlaybackCompletionPersistencePolicy
     public static bool ShouldPersist(
         bool isInParty,
         bool isPartyLeader,
-        bool actualEnsembleModeRunning)
+        bool actualEnsembleModeRunning,
+        bool ensemblePlayEnabled,
+        bool playOnMultipleDevices)
     {
         if (actualEnsembleModeRunning)
             return isInParty && isPartyLeader;
 
-        // In a party the leader owns the playlist (ensemble play is the default there)
-        return !isInParty || isPartyLeader;
+        if (!isInParty)
+            return true;
+
+        if (!ensemblePlayEnabled && !playOnMultipleDevices)
+            return true;
+
+        return isPartyLeader;
     }
 }

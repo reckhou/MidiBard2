@@ -68,6 +68,8 @@ internal sealed class PluginSongFlowHost : ISongFlowHost
 
     public TimeSpan EnsembleElapsed => _timing.Elapsed;
 
+    public bool SongRequestsEnabled => _songRequests.Value.IsEnabled;
+
     public bool SongRequestsOnly => _songRequests.Value.IsRequestsOnly;
 
     public int? TakeNextSongRequest() => _songRequests.Value.TryTakeNextRequestIndex();

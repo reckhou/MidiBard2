@@ -238,6 +238,11 @@ internal sealed class EnsembleSettingsWidget : Widget
                     }
                 }
             }
+
+            if (ImGui.Checkbox("Enable Ensemble PlayMode", ref cfg.EnableEnsemblePlayMode))
+            {
+                IpcProvider.SyncAllSettings();
+            }
         }
     }
 

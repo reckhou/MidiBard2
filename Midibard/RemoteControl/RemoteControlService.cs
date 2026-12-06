@@ -827,8 +827,13 @@ internal sealed partial class RemoteControlService : IRemoteControlApi, IRemoteC
         var previous = (PlayMode)_config.PlayMode;
         _config.PlayMode = (int)playMode;
         _navigator.OnPlayModeChanged(previous, playMode);
+        _config.EnableEnsemblePlayMode =
+            ShouldEnableEnsemblePlayMode(playMode);
         _ipc.SyncAllSettings();
     }
+
+    internal static bool ShouldEnableEnsemblePlayMode(PlayMode playMode)
+        => playMode != PlayMode.Single;
 
     private static string ToWirePlayMode(PlayMode playMode)
     {
