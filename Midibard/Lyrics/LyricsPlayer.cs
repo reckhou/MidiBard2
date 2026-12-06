@@ -46,6 +46,7 @@ internal sealed class LyricsPlayer : IDisposable
     private TimeSpan? _lastLyricsTime;
     private readonly Stopwatch _sinceLastTick = new();
     private TimeSpan _ensembleLag = TimeSpan.Zero;
+    private bool _isEnsemble;
     private bool _songTitlePosted;
 
     public LyricsPlayer(Configuration config, PlaybackSession session)
@@ -73,6 +74,7 @@ internal sealed class LyricsPlayer : IDisposable
         CurrentLyrics = new Lyrics();
         ResetPosition();
         _ensembleLag = TimeSpan.Zero;
+        _isEnsemble = false;
         _songTitlePosted = false;
     }
 
@@ -86,6 +88,7 @@ internal sealed class LyricsPlayer : IDisposable
     /// <summary>The song starts or resumes. In an ensemble the heard audio lags the MIDI by the ensemble indicator delay.</summary>
     public void Play(bool isEnsemble)
     {
+        _isEnsemble = isEnsemble;
         _ensembleLag = isEnsemble ? TimeSpan.FromSeconds(Math.Max(0, _config.EnsembleIndicatorDelay)) : TimeSpan.Zero;
         // a resume keeps the position: the lines already posted are not posted again.
         // Only solo can pause; an ensemble plays from its start to its end.
@@ -222,7 +225,11 @@ internal sealed class LyricsPlayer : IDisposable
 
             var chatCommand = _config.LyricsChatTarget.ToChatCommand();
             var isInParty = DalamudApi.PartyList.IsInParty();
-            var postsUnnamedLines = !isInParty || DalamudApi.PartyList.IsPartyLeader();
+            var isPartyLeader = isInParty && DalamudApi.PartyList.IsPartyLeader();
+            var postsUnnamedLines = !isInParty || isPartyLeader;
+            // playing alone (no ensemble, out of a party or the leader on the solo track list): this
+            // character sings every part, so the performer names do not filter the lines
+            var postsEveryLine = !_isEnsemble && (!isInParty || (isPartyLeader && TrackListPanel.SoloInParty));
 
             if (!_songTitlePosted)
             {
@@ -238,7 +245,7 @@ internal sealed class LyricsPlayer : IDisposable
             for (var i = from; i < dueLines; i++)
             {
                 var (performers, lyric) = LyricLine.Split(lyrics.LrcLines[i].Text);
-                var shouldPost = performers.Length > 0
+                var shouldPost = performers.Length > 0 && !postsEveryLine
                     ? LyricLine.ShouldPost(performers, DalamudApi.PlayerState.CharacterName, DalamudApi.PlayerState.ContentId,
                         _config.EnsembleMemberConfigs, isInParty ? PartyWatcher.PartyMemberCIDs : Array.Empty<ulong>())
                     : postsUnnamedLines;
