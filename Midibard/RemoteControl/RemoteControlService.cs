@@ -16,8 +16,6 @@ using MidiBard.Managers;
 using MidiBard.Structs;
 using MidiBard.Util;
 
-using ZuneCommon.Web;
-
 using PlaylistModel = MidiBard.Playlist.Playlist;
 
 namespace MidiBard.RemoteControl;

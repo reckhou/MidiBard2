@@ -20,7 +20,7 @@ internal sealed partial class RemoteControlSettingsWidget : Widget
     private const string EnableServerFirstHint = "(enable Remote Control first)";
 
     // Cached snapshot of active sessions
-    private List<ZuneCommon.Web.ActiveClient> _cachedSessions = [];
+    private List<ActiveClient> _cachedSessions = [];
     private RemoteControlServer? _subscribedServer;
 
     private Configuration Config { get; }

@@ -138,11 +138,11 @@ internal sealed record PlaybackEventResponse(
     string Type,
     Guid? PlaybackId);
 
-/// <summary>Same wire shape as <see cref="ZuneCommon.Web.HttpError"/>, which the server writes; kept for the OpenAPI schema.</summary>
+/// <summary>Same wire shape as <see cref="HttpError"/>, which the server writes; kept for the OpenAPI schema.</summary>
 internal sealed record ErrorResponse(string Code, string Message);
 
 /// <summary>Answered by the server as <see cref="ErrorResponse"/> with <see cref="HttpException.StatusCode"/>.</summary>
-internal sealed class RemoteControlException : ZuneCommon.Web.HttpException
+internal sealed class RemoteControlException : HttpException
 {
     public RemoteControlException(int statusCode, string code, string message)
         : base(statusCode, code, message)
