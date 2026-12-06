@@ -543,14 +543,13 @@ internal sealed class EnsembleSettingsWidget : Widget
         using (ImRaii.Disabled(candidates.Count == 0))
         {
             ImGui.SetNextItemWidth(ImGui.GetContentRegionAvail().X * 0.5f);
-            using var combo = ImRaii.Combo("##AddDefaultPerformer", "Add performer...");
-            if (combo)
+            var picked = string.Empty;
+            var options = candidates.Select(pair => pair.Value).ToList();
+            if (ImUi.SearchCombo("##AddDefaultPerformer", options, ref picked, "Add performer..."))
             {
-                foreach (var (cid, name) in candidates)
-                {
-                    if (ImGui.Selectable($"{name}##{cid}") && DefaultPerformerEditing.AddPerformer(mapping, cid))
-                        changed = true;
-                }
+                var index = options.IndexOf(picked);
+                if (index >= 0 && DefaultPerformerEditing.AddPerformer(mapping, candidates[index].Key))
+                    changed = true;
             }
         }
         ImUi.ToolTip("Party members and configured ensemble members not in the default performer yet.");
