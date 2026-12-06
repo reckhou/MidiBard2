@@ -26,21 +26,31 @@ internal class InstrumentSwitcher
         _session = session;
     }
 
+    /// <summary>
+    /// Switches the instrument while a song plays: the song is stopped during the switch and resumed after it.
+    /// A guitar tone change (on a guitar) or the instrument already equipped needs no stop.
+    /// </summary>
     public void SwitchToContinue(uint instrumentId)
     {
         Task.Run(async () =>
         {
             try
             {
+                if (!NeedsInstrumentChange(instrumentId))
+                {
+                    await SwitchToAsync(instrumentId);
+                    return;
+                }
+
                 // Capture once to avoid a teardown race: the property may return a different
-                // (already-disposed) instance between the IsLoaded check and the Stop/Start call.
+                // (already-disposed) instance between the check and the Stop/Start call.
                 var playback = _session.Current;
+                var wasRunning = false;
                 try
                 {
-                    if (playback?.IsLoaded == true)
-                    {
+                    wasRunning = playback?.IsRunning == true;
+                    if (wasRunning)
                         playback.Stop();
-                    }
                 }
                 // disposed by another thread / disconnect timeout
                 catch (Exception ex) when (ex is ObjectDisposedException || ex is TimeoutException)
@@ -50,14 +60,13 @@ internal class InstrumentSwitcher
 
                 await SwitchToAsync(instrumentId);
 
-                // Re-read after the async gap - a new playback may have been loaded.
-                playback = _session.Current;
+                // Resume only the song that was playing: another one may have been loaded during the switch.
+                if (!wasRunning || !ReferenceEquals(_session.Current, playback))
+                    return;
+
                 try
                 {
-                    if (playback?.IsRunning == true)
-                    {
-                        playback.Start();
-                    }
+                    playback.Start();
                 }
                 catch (Exception ex) when (ex is ObjectDisposedException || ex is TimeoutException)
                 {
@@ -69,6 +78,15 @@ internal class InstrumentSwitcher
                 DalamudApi.PluginLog.Error(e, "Error when switching instrument");
             }
         });
+    }
+
+    /// <summary>False when <see cref="SwitchToAsync"/> only changes the guitar tone or has nothing to do.</summary>
+    private static bool NeedsInstrumentChange(uint instrumentId)
+    {
+        if (PerformanceState.PlayingGuitar && GuitarInstruments.IsGuitar(instrumentId))
+            return false;
+
+        return PerformanceState.CurrentInstrument != instrumentId;
     }
 
     public async Task SwitchToAsync(uint instrumentId, int timeOut = 3000)
@@ -116,19 +134,6 @@ internal class InstrumentSwitcher
         await Task.Delay(200);
     }
 
-    // private void DoSwitchInstrument(uint instrumentId, int timeOut)
-    // {
-    //     if (Plugin.CurrentInstrument != 0)
-    //     {
-    //         PerformActions.DoPerformActionOnTick(0);
-    //         Coroutine.WaitUntilSync(() => Plugin.CurrentInstrument == 0, timeOut);
-    //     }
-
-    //     PerformActions.DoPerformActionOnTick(instrumentId);
-    //     Coroutine.WaitUntilSync(() => Plugin.CurrentInstrument == instrumentId, timeOut);
-    //     Thread.Sleep(200);
-    // }
-
     public string ParseSongName(string inputString, out uint? instrumentId, out int? transpose)
     {
         var match = midiTrackRegex.Match(inputString);
@@ -173,7 +178,6 @@ internal class InstrumentSwitcher
 
     internal async Task WaitSwitchInstrumentForSong(string songName)
     {
-        // if (MidiBard.CurrentPlayback == null) return;
         if (_config.bmpTrackNames)
         {
             _session.Current.ApplyTransposeToTracks();
@@ -185,7 +189,6 @@ internal class InstrumentSwitcher
             return;
         }
 
-        // TODO: refactor to include this inside CurrentPlayback functions ApplyTransposeToTracks GetInstrumentId
         ParseSongName(songName, out uint? idFromSongName, out var transposeGlobal);
 
         if (_config.autoTransposeBySongName)
