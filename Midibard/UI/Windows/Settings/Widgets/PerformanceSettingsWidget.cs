@@ -176,18 +176,7 @@ internal sealed class PerformanceSettingsWidget : Widget
             }
             ImUi.ToolTip(Language.setting_perf_song_delay_tooltip);
 
-            ImGui.Text(Language.setting_perf_default_instrument);
-            DrawDefaultInstrumentComboBox();
-            ImUi.HelpMarker(Language.setting_perf_default_instrument_tooltip);
-
-            using (ImRaii.Disabled(Config.DefaultInstrumentId == 0))
-            {
-                if (ImGui.Checkbox(Language.setting_perf_force_default_instrument, ref Config.ForceDefaultInstrument))
-                {
-                    IpcProvider.SyncAllSettings();
-                }
-                ImUi.ToolTip(Language.setting_perf_force_default_instrument_tooltip);
-            }
+            DefaultInstrumentSelector.Draw(Config, IpcProvider);
         }
 
         ImGui.Spacing();
@@ -276,35 +265,5 @@ internal sealed class PerformanceSettingsWidget : Widget
             }
         }
         ImGui.End();
-    }
-
-    private void DrawDefaultInstrumentComboBox()
-    {
-        if (!ImGui.BeginCombo("##DefaultInstrumentCombo",
-                InstrumentHelper.InstrumentStrings[Config.DefaultInstrumentId],
-                ImGuiComboFlags.HeightLarge))
-        {
-            return;
-        }
-
-        ImGui.GetWindowDrawList().ChannelsSplit(2);
-        for (uint i = 0; i < InstrumentHelper.Instruments.Length; i++)
-        {
-            var instrument = InstrumentHelper.Instruments[i];
-            ImGui.GetWindowDrawList().ChannelsSetCurrent(1);
-            DalamudApi.TextureProvider.DrawIcon(instrument.IconId, ImGuiHelpers.ScaledVector2(ImGui.GetTextLineHeightWithSpacing()));
-
-            ImGui.SameLine();
-            ImGui.GetWindowDrawList().ChannelsSetCurrent(0);
-            ImGui.AlignTextToFramePadding();
-            if (ImGui.Selectable($"{instrument.InstrumentString}####DefaultInstrument_{i}",
-                    Config.DefaultInstrumentId == i, ImGuiSelectableFlags.SpanAllColumns))
-            {
-                Config.DefaultInstrumentId = i;
-                IpcProvider.SyncAllSettings();
-            }
-        }
-        ImGui.GetWindowDrawList().ChannelsMerge();
-        ImGui.EndCombo();
     }
 }
