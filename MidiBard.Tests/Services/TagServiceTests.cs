@@ -146,4 +146,73 @@ public class TagServiceTests
         result.ShouldBeTrue();
         _tagRepo.Verify(r => r.DeleteAsync(7), Times.Once);
     }
+
+    // GetSongCountsAsync
+
+    [Fact]
+    public async Task GetSongCountsAsync_CountsSongsPerTag()
+    {
+        _songRepo.Setup(r => r.GetAllSongsAsync()).ReturnsAsync(new List<Song>
+        {
+            new() { Id = 1, Tags = [new Tag { Id = 1 }, new Tag { Id = 2 }] },
+            new() { Id = 2, Tags = [new Tag { Id = 1 }] },
+            new() { Id = 3, Tags = [] },
+        });
+
+        var counts = await _service.GetSongCountsAsync();
+
+        counts[1].ShouldBe(2);
+        counts[2].ShouldBe(1);
+        counts.ContainsKey(3).ShouldBeFalse();
+    }
+
+    // MergeAsync
+
+    [Fact]
+    public async Task MergeAsync_MovesSongsToTargetAndDeletesSources()
+    {
+        var target = new Tag { Id = 1, Name = "Rock" };
+        var onlySource = new Song { Id = 10, Tags = [new Tag { Id = 2, Name = "Rock Old" }] };
+        var both = new Song { Id = 11, Tags = [new Tag { Id = 1, Name = "Rock" }, new Tag { Id = 2, Name = "Rock Old" }] };
+        var other = new Song { Id = 12, Tags = [new Tag { Id = 3, Name = "Jazz" }] };
+        _tagRepo.Setup(r => r.GetByIdAsync(1)).ReturnsAsync(target);
+        _songRepo.Setup(r => r.GetAllSongsAsync()).ReturnsAsync(new List<Song> { onlySource, both, other });
+        List<Song>? updated = null;
+        _songRepo.Setup(r => r.BulkUpdateAsync(It.IsAny<IEnumerable<Song>>()))
+            .Callback<IEnumerable<Song>>(s => updated = s.ToList())
+            .ReturnsAsync(2);
+
+        var result = await _service.MergeAsync([2], 1);
+
+        result.ShouldBe(2);
+        updated.ShouldNotBeNull();
+        updated.Select(s => s.Id).ShouldBe([10, 11], ignoreOrder: true);
+        onlySource.Tags.Select(t => t.Id).ShouldBe([1]);
+        both.Tags.Select(t => t.Id).ShouldBe([1]);
+        other.Tags.Select(t => t.Id).ShouldBe([3]);
+        _tagRepo.Verify(r => r.DeleteAsync(2), Times.Once);
+        _tagRepo.Verify(r => r.DeleteAsync(1), Times.Never);
+    }
+
+    [Fact]
+    public async Task MergeAsync_TargetAmongSources_IsKept()
+    {
+        _tagRepo.Setup(r => r.GetByIdAsync(1)).ReturnsAsync(new Tag { Id = 1, Name = "Rock" });
+
+        var result = await _service.MergeAsync([1], 1);
+
+        result.ShouldBe(0);
+        _tagRepo.Verify(r => r.DeleteAsync(It.IsAny<int>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task MergeAsync_MissingTarget_ReturnsNull()
+    {
+        _tagRepo.Setup(r => r.GetByIdAsync(9)).ReturnsAsync((Tag?)null);
+
+        var result = await _service.MergeAsync([2], 9);
+
+        result.ShouldBeNull();
+        _tagRepo.Verify(r => r.DeleteAsync(It.IsAny<int>()), Times.Never);
+    }
 }

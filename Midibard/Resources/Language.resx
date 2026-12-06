@@ -2276,4 +2276,80 @@ Use Preview to test a file name against the enabled rules.</value>
     <data name="import_rules_intro" xml:space="preserve">
         <value>Fill in song details from the .mid file name when songs are imported.</value>
     </data>
+    <data name="tags_col_name" xml:space="preserve">
+        <value>Name</value>
+    </data>
+    <data name="tags_col_songs" xml:space="preserve">
+        <value>Songs</value>
+    </data>
+    <data name="tags_songs_tooltip" xml:space="preserve">
+        <value>Show the songs with this tag in the song collection.</value>
+    </data>
+    <data name="tags_btn_new" xml:space="preserve">
+        <value>New Tag</value>
+    </data>
+    <data name="tags_btn_merge_selected" xml:space="preserve">
+        <value>Merge the selected tags into another tag</value>
+    </data>
+    <data name="tags_btn_delete_unused" xml:space="preserve">
+        <value>Delete the tags no song uses</value>
+    </data>
+    <data name="tags_btn_delete_all" xml:space="preserve">
+        <value>Delete All Tags</value>
+    </data>
+    <data name="tags_action_edit" xml:space="preserve">
+        <value>Rename</value>
+    </data>
+    <data name="tags_action_merge" xml:space="preserve">
+        <value>Merge into another tag</value>
+    </data>
+    <data name="tags_merge_title" xml:space="preserve">
+        <value>Merge Tags</value>
+    </data>
+    <data name="tags_merge_into" xml:space="preserve">
+        <value>Merge into</value>
+    </data>
+    <data name="tags_merge_target_hint" xml:space="preserve">
+        <value>Choose a tag</value>
+    </data>
+    <data name="tags_merge_songs_one" xml:space="preserve">
+        <value>{0} songs move to the chosen tag.</value>
+    </data>
+    <data name="tags_merge_songs_many" xml:space="preserve">
+        <value>Up to {0} songs move to the chosen tag.</value>
+    </data>
+    <data name="tags_merge_deletes" xml:space="preserve">
+        <value>The merged tags are deleted afterwards.</value>
+    </data>
+    <data name="tags_merge_confirm" xml:space="preserve">
+        <value>Merge</value>
+    </data>
+    <data name="tags_merge_done" xml:space="preserve">
+        <value>{0} songs moved to {1}.</value>
+    </data>
+    <data name="tags_merge_failed" xml:space="preserve">
+        <value>The merge failed, see the log.</value>
+    </data>
+    <data name="tags_rename_exists" xml:space="preserve">
+        <value>A tag named {0} already exists. Merge into it?</value>
+    </data>
+    <data name="tags_delete_unused_title" xml:space="preserve">
+        <value>Delete unused tags?</value>
+    </data>
+    <data name="tags_delete_unused_body" xml:space="preserve">
+        <value>{0} tags are not used by any song and will be deleted.</value>
+    </data>
+    <data name="tags_delete_unused_none" xml:space="preserve">
+        <value>Every tag is used by at least one song.</value>
+    </data>
+    <data name="tags_selected" xml:space="preserve">
+        <value>{0} selected</value>
+    </data>
+    <data name="tags_help" xml:space="preserve">
+        <value>Tags group songs in the collection and playlists.
+- Songs: how many songs use the tag; click it to see them in the song collection.
+- Merge: moves the songs of a tag to another tag and deletes the first one (e.g. Rock Old into Rock). Select several tags to merge them at once.
+- Renaming a tag to the name of another tag offers to merge them.
+- Import rules can add tags when songs are imported.</value>
+    </data>
 </root>

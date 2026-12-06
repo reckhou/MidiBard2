@@ -164,4 +164,65 @@ public class TagService : ITagService
             return false;
         }
     }
+
+    public async Task<Dictionary<int, int>> GetSongCountsAsync()
+    {
+        try
+        {
+            var songs = await _songRepository.GetAllSongsAsync();
+            return songs
+                .SelectMany(s => (s.Tags ?? []).Select(t => t.Id).Distinct())
+                .GroupBy(id => id)
+                .ToDictionary(g => g.Key, g => g.Count());
+        }
+        catch (Exception ex)
+        {
+            DalamudApi.PluginLog.Error(ex, "[TagService] Error counting songs per tag");
+            return new Dictionary<int, int>();
+        }
+    }
+
+    public async Task<int?> MergeAsync(IReadOnlyCollection<int> sourceTagIds, int targetTagId)
+    {
+        try
+        {
+            var target = await _tagRepository.GetByIdAsync(targetTagId);
+            if (target == null)
+            {
+                DalamudApi.PluginLog.Warning($"[TagService] Merge target tag {targetTagId} not found");
+                return null;
+            }
+
+            var sources = sourceTagIds.Where(id => id != targetTagId).ToHashSet();
+            if (sources.Count == 0)
+                return 0;
+
+            var changed = new List<Song>();
+            foreach (var song in await _songRepository.GetAllSongsAsync())
+            {
+                if (song.Tags == null || !song.Tags.Any(t => sources.Contains(t.Id)))
+                    continue;
+
+                song.Tags.RemoveAll(t => sources.Contains(t.Id));
+                if (song.Tags.All(t => t.Id != targetTagId))
+                    song.Tags.Add(new Tag { Id = target.Id, Name = target.Name });
+                song.UpdatedAt = DateTime.UtcNow;
+                changed.Add(song);
+            }
+
+            if (changed.Count > 0)
+                await _songRepository.BulkUpdateAsync(changed);
+
+            foreach (var id in sources)
+                await _tagRepository.DeleteAsync(id);
+
+            DalamudApi.PluginLog.Information($"[TagService] Merged tags [{string.Join(", ", sources)}] into {targetTagId}: {target.Name} ({changed.Count} songs)");
+            return changed.Count;
+        }
+        catch (Exception ex)
+        {
+            DalamudApi.PluginLog.Error(ex, $"[TagService] Error merging tags into {targetTagId}");
+            return null;
+        }
+    }
 }

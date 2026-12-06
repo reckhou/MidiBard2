@@ -4167,4 +4167,172 @@ internal class Language
             return ResourceManager.GetString("import_rules_intro", resourceCulture);
         }
     }
+    internal static string tags_col_name
+    {
+        get
+        {
+            return ResourceManager.GetString("tags_col_name", resourceCulture);
+        }
+    }
+    internal static string tags_col_songs
+    {
+        get
+        {
+            return ResourceManager.GetString("tags_col_songs", resourceCulture);
+        }
+    }
+    internal static string tags_songs_tooltip
+    {
+        get
+        {
+            return ResourceManager.GetString("tags_songs_tooltip", resourceCulture);
+        }
+    }
+    internal static string tags_btn_new
+    {
+        get
+        {
+            return ResourceManager.GetString("tags_btn_new", resourceCulture);
+        }
+    }
+    internal static string tags_btn_merge_selected
+    {
+        get
+        {
+            return ResourceManager.GetString("tags_btn_merge_selected", resourceCulture);
+        }
+    }
+    internal static string tags_btn_delete_unused
+    {
+        get
+        {
+            return ResourceManager.GetString("tags_btn_delete_unused", resourceCulture);
+        }
+    }
+    internal static string tags_btn_delete_all
+    {
+        get
+        {
+            return ResourceManager.GetString("tags_btn_delete_all", resourceCulture);
+        }
+    }
+    internal static string tags_action_edit
+    {
+        get
+        {
+            return ResourceManager.GetString("tags_action_edit", resourceCulture);
+        }
+    }
+    internal static string tags_action_merge
+    {
+        get
+        {
+            return ResourceManager.GetString("tags_action_merge", resourceCulture);
+        }
+    }
+    internal static string tags_merge_title
+    {
+        get
+        {
+            return ResourceManager.GetString("tags_merge_title", resourceCulture);
+        }
+    }
+    internal static string tags_merge_into
+    {
+        get
+        {
+            return ResourceManager.GetString("tags_merge_into", resourceCulture);
+        }
+    }
+    internal static string tags_merge_target_hint
+    {
+        get
+        {
+            return ResourceManager.GetString("tags_merge_target_hint", resourceCulture);
+        }
+    }
+    internal static string tags_merge_songs_one
+    {
+        get
+        {
+            return ResourceManager.GetString("tags_merge_songs_one", resourceCulture);
+        }
+    }
+    internal static string tags_merge_songs_many
+    {
+        get
+        {
+            return ResourceManager.GetString("tags_merge_songs_many", resourceCulture);
+        }
+    }
+    internal static string tags_merge_deletes
+    {
+        get
+        {
+            return ResourceManager.GetString("tags_merge_deletes", resourceCulture);
+        }
+    }
+    internal static string tags_merge_confirm
+    {
+        get
+        {
+            return ResourceManager.GetString("tags_merge_confirm", resourceCulture);
+        }
+    }
+    internal static string tags_merge_done
+    {
+        get
+        {
+            return ResourceManager.GetString("tags_merge_done", resourceCulture);
+        }
+    }
+    internal static string tags_merge_failed
+    {
+        get
+        {
+            return ResourceManager.GetString("tags_merge_failed", resourceCulture);
+        }
+    }
+    internal static string tags_rename_exists
+    {
+        get
+        {
+            return ResourceManager.GetString("tags_rename_exists", resourceCulture);
+        }
+    }
+    internal static string tags_delete_unused_title
+    {
+        get
+        {
+            return ResourceManager.GetString("tags_delete_unused_title", resourceCulture);
+        }
+    }
+    internal static string tags_delete_unused_body
+    {
+        get
+        {
+            return ResourceManager.GetString("tags_delete_unused_body", resourceCulture);
+        }
+    }
+    internal static string tags_delete_unused_none
+    {
+        get
+        {
+            return ResourceManager.GetString("tags_delete_unused_none", resourceCulture);
+        }
+    }
+    internal static string tags_selected
+    {
+        get
+        {
+            return ResourceManager.GetString("tags_selected", resourceCulture);
+        }
+    }
+    internal static string tags_help
+    {
+        get
+        {
+            return ResourceManager.GetString("tags_help", resourceCulture);
+        }
+    }
 }

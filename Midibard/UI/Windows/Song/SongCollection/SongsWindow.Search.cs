@@ -17,6 +17,13 @@ internal partial class SongsWindow
         !string.IsNullOrEmpty(_filterComments) ||
         !string.IsNullOrEmpty(_filterTags);
 
+    /// <summary>Filters the list to the songs whose tags contain <paramref name="tagName"/> (the tags column filter).</summary>
+    public void FilterByTag(string tagName)
+    {
+        _filterTags = tagName;
+        Search();
+    }
+
     private void ClearFiltersAndSort()
     {
         _search = string.Empty;
