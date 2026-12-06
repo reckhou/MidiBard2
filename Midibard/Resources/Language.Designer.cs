@@ -4048,27 +4048,6 @@ internal class Language
             return ResourceManager.GetString("pmd_commands_not_in_party", resourceCulture);
         }
     }
-    internal static string pmd_group_playback
-    {
-        get
-        {
-            return ResourceManager.GetString("pmd_group_playback", resourceCulture);
-        }
-    }
-    internal static string pmd_group_ensemble
-    {
-        get
-        {
-            return ResourceManager.GetString("pmd_group_ensemble", resourceCulture);
-        }
-    }
-    internal static string pmd_group_playlist
-    {
-        get
-        {
-            return ResourceManager.GetString("pmd_group_playlist", resourceCulture);
-        }
-    }
     internal static string pmd_cmd_play
     {
         get
@@ -4165,13 +4144,6 @@ internal class Language
         get
         {
             return ResourceManager.GetString("pmd_cmd_downloadsong", resourceCulture);
-        }
-    }
-    internal static string pmd_send
-    {
-        get
-        {
-            return ResourceManager.GetString("pmd_send", resourceCulture);
         }
     }
     internal static string import_rules_window_title

@@ -2206,15 +2206,6 @@ Commands marked (leader) only run on the party leader.</value>
     <data name="pmd_commands_not_in_party" xml:space="preserve">
         <value>Join a party to send party commands.</value>
     </data>
-    <data name="pmd_group_playback" xml:space="preserve">
-        <value>Playback</value>
-    </data>
-    <data name="pmd_group_ensemble" xml:space="preserve">
-        <value>Ensemble</value>
-    </data>
-    <data name="pmd_group_playlist" xml:space="preserve">
-        <value>Playlist</value>
-    </data>
     <data name="pmd_cmd_play" xml:space="preserve">
         <value>Play or pause the loaded song.</value>
     </data>
@@ -2256,9 +2247,6 @@ Commands marked (leader) only run on the party leader.</value>
     </data>
     <data name="pmd_cmd_downloadsong" xml:space="preserve">
         <value>Download a song from the online library and load it.</value>
-    </data>
-    <data name="pmd_send" xml:space="preserve">
-        <value>Send</value>
     </data>
     <data name="import_rules_window_title" xml:space="preserve">
         <value>Import Rules</value>
