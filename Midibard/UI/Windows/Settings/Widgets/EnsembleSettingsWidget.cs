@@ -227,6 +227,7 @@ internal sealed class EnsembleSettingsWidget : Widget
             {
                 IpcProvider.SyncAllSettings();
             }
+            ImUi.ToolTip(Language.ensemble_settings_enable_playmode_tooltip);
         }
     }
 

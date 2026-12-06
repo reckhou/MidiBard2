@@ -1751,6 +1751,10 @@ Players on other machines outside the party must click Arm on their own UI.</val
     <data name="ensemble_settings_enable_playmode" xml:space="preserve">
         <value>Enable Ensemble PlayMode</value>
     </data>
+    <data name="ensemble_settings_enable_playmode_tooltip" xml:space="preserve">
+        <value>Applies the solo play mode (single, loop, sequential, shuffle...) to ensembles.
+When a song ends, the party leader stops the ensemble and starts the next song for the whole party.</value>
+    </data>
     <data name="ensemble_settings_indicator_delay_tooltip" xml:space="preserve">
         <value>Metronometer delay start time. Right-click to reset</value>
     </data>

@@ -3054,6 +3054,13 @@ internal class Language
             return ResourceManager.GetString("ensemble_settings_enable_playmode", resourceCulture);
         }
     }
+    internal static string ensemble_settings_enable_playmode_tooltip
+    {
+        get
+        {
+            return ResourceManager.GetString("ensemble_settings_enable_playmode_tooltip", resourceCulture);
+        }
+    }
     internal static string ensemble_settings_indicator_delay_tooltip
     {
         get
