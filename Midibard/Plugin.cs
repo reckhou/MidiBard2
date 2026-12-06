@@ -124,6 +124,17 @@ public sealed class Plugin : IAsyncDalamudPlugin
         {
             _windows!.Open<MainWindow>(focus: false);
         }
+
+        // What's new after an update: now when already logged in, otherwise on login
+        DalamudApi.ClientState.Login += OpenUnseenChangelog;
+        if (DalamudApi.ClientState.IsLoggedIn)
+            OpenUnseenChangelog();
+    }
+
+    private void OpenUnseenChangelog()
+    {
+        if (Changelog.HasUnseen(_config))
+            _windows?.Open<ChangelogWindow>(focus: false);
     }
 
     /// <summary>
@@ -197,6 +208,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
         RegisterWindow<DebugWindow>();
         RegisterWindow<InstrumentCompensationWindow>();
         RegisterWindow<MidiEditorWindow>();
+        RegisterWindow<ChangelogWindow>();
 
         // eager: the main window embeds the ensemble panel and is opened on startup
         RegisterWindow<MainWindow>(eager: true);
@@ -242,6 +254,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
         _pluginInterface.UiBuilder.Draw -= DrawUi;
         _pluginInterface.UiBuilder.OpenConfigUi -= ToggleConfigUi;
         _pluginInterface.UiBuilder.OpenMainUi -= ToggleMainUi;
+        DalamudApi.ClientState.Login -= OpenUnseenChangelog;
         await _host.StopAsync();
         ChatLinks.RemoveAll();
 

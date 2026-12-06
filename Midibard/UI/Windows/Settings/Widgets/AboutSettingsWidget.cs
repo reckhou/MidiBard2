@@ -7,11 +7,21 @@ namespace MidiBard;
 /// <summary>About the plugin: version and link.</summary>
 internal sealed class AboutSettingsWidget : Widget
 {
+    private readonly WindowManager _windows;
+
+    public AboutSettingsWidget(WindowManager windows)
+    {
+        _windows = windows;
+    }
+
     public override void Draw()
     {
         using (ImUi.Card(Plugin.Name, FontAwesomeIcon.InfoCircle))
         {
             ImGui.TextUnformatted($"Version {Plugin.Version}");
+            ImGui.SameLine();
+            if (ImUi.IconButton(FontAwesomeIcon.Bullhorn, "##ShowChangelogBtn", $"What's new ({PluginCommandManager.Root} changelog)"))
+                _windows.Toggle<ChangelogWindow>();
             ImGui.Spacing();
             DrawLinks();
         }

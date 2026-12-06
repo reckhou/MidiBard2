@@ -13,6 +13,7 @@ internal sealed partial class WindowCommands : ISubcommandGroup
         r.Add("editor", _ => _windows.Toggle<MidiEditorWindow>()).Describe("Toggle the MIDI editor");
         r.Add("visual", _ => _windows.Toggle<PianoRollWindow>()).Describe("Toggle the piano roll");
         r.Add("debug", _ => _windows.Toggle<DebugWindow>()).Describe("Toggle the debug window");
+        r.Add("changelog", _ => _windows.Toggle<ChangelogWindow>()).Describe("Toggle the What's new window (changelog)");
         r.Add("resetwindow", _ => ResetWindowPositions()).Describe("Move the main, playlist and songs windows back on screen");
     }
 

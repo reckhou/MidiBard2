@@ -208,6 +208,8 @@ public class Configuration : IPluginConfiguration, IDetachedPageStore, IEditable
 
     // window behavior
     public bool OpenOnStartup = false;
+    // What's new window: changelog version the user chose not to see again
+    public string LastSeenChangelogVersion = string.Empty;
     public bool OpenOnLogin { get; set; } = false;
     public bool AllowMovement { get; set; } = true;
     public bool AllowResize { get; set; } = true;
