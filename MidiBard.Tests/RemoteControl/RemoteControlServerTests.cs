@@ -6,6 +6,8 @@ using System.Text.Json;
 
 using MidiBard.RemoteControl;
 
+using ZuneCommon.Web;
+
 namespace MidiBard.Tests.RemoteControl;
 
 public class RemoteControlServerTests
@@ -361,7 +363,7 @@ public class RemoteControlServerTests
         if (cloudflare != null) headers["CF-Connecting-IP"] = cloudflare;
         if (forwarded != null) headers["X-Forwarded-For"] = forwarded;
 
-        RemoteControlServer.ResolveClientAddress(headers, "127.0.0.1").ShouldBe(expected);
+        HttpRequest.ResolveClientAddress(headers, "127.0.0.1").ShouldBe(expected);
     }
 
     private static int GetFreePort()
@@ -516,10 +518,10 @@ public class RemoteControlServerTests
                             "Bard One·Gilgamesh"),
                     }));
 
-        public Task<RemoteControlWebAsset?> GetInstrumentIconAsync(int iconId)
+        public Task<WebAsset?> GetInstrumentIconAsync(int iconId)
             => Task.FromResult(
                 iconId == 60555
-                    ? new RemoteControlWebAsset(
+                    ? new WebAsset(
                         "image/png",
                         new byte[] { 1, 2, 3 })
                     : null);

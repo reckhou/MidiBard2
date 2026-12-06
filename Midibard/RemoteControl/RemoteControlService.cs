@@ -16,6 +16,8 @@ using MidiBard.Managers;
 using MidiBard.Structs;
 using MidiBard.Util;
 
+using ZuneCommon.Web;
+
 using PlaylistModel = MidiBard.Playlist.Playlist;
 
 namespace MidiBard.RemoteControl;
@@ -25,7 +27,7 @@ internal sealed partial class RemoteControlService : IRemoteControlApi, IRemoteC
 {
     private const int MaxEventPollTimeoutMs = 30000;
 
-    private readonly ConcurrentDictionary<int, Task<RemoteControlWebAsset?>>
+    private readonly ConcurrentDictionary<int, Task<WebAsset?>>
         _instrumentIconCache = new();
 
     private readonly Configuration _config;
@@ -283,13 +285,13 @@ internal sealed partial class RemoteControlService : IRemoteControlApi, IRemoteC
             BuildEnsembleVisualization);
     }
 
-    public Task<RemoteControlWebAsset?> GetInstrumentIconAsync(int iconId)
+    public Task<WebAsset?> GetInstrumentIconAsync(int iconId)
     {
         if (iconId <= 0 ||
             !InstrumentHelper.Instruments.Any(instrument =>
                 instrument.IconId == (uint)iconId))
         {
-            return Task.FromResult<RemoteControlWebAsset?>(null);
+            return Task.FromResult<WebAsset?>(null);
         }
 
         return _instrumentIconCache.GetOrAdd(
@@ -525,7 +527,7 @@ internal sealed partial class RemoteControlService : IRemoteControlApi, IRemoteC
             instruments);
     }
 
-    private static async Task<RemoteControlWebAsset?> LoadInstrumentIconAsync(
+    private static async Task<WebAsset?> LoadInstrumentIconAsync(
         int iconId)
     {
         try
@@ -557,7 +559,7 @@ internal sealed partial class RemoteControlService : IRemoteControlApi, IRemoteC
                 leaveWrapOpen: true,
                 leaveStreamOpen: true);
 
-            return new RemoteControlWebAsset(
+            return new WebAsset(
                 "image/png",
                 stream.ToArray());
         }
