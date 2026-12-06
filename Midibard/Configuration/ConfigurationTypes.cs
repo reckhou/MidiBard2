@@ -94,4 +94,29 @@ public class ExtractionRule
     public string? SanitizePattern = null;
     /// <summary>Replacement used when SanitizePattern matches. Empty/null removes the match.</summary>
     public string? SanitizeReplacement = null;
+    /// <summary>For Field == Tags: what happens to a value that no <see cref="TagMapping"/> maps.</summary>
+    public UnmappedTagMode UnmappedTags = UnmappedTagMode.Create;
+}
+
+/// <summary>What a Tags import rule does with a value that no tag mapping maps.</summary>
+public enum UnmappedTagMode
+{
+    /// <summary>Use the value as the tag name, creating the tag when it does not exist.</summary>
+    Create = 0,
+    /// <summary>Use the value only when a tag with that name already exists.</summary>
+    ExistingOnly = 1,
+    /// <summary>Drop the value: only mapped values become tags.</summary>
+    Ignore = 2,
+}
+
+/// <summary>
+/// Maps a value extracted by a Tags import rule (e.g. "techno") to an existing tag (e.g. "EDM / Techno").
+/// The tag is kept by id, so renaming it keeps the mapping.
+/// </summary>
+public class TagMapping
+{
+    public bool Enabled = true;
+    /// <summary>The extracted value, compared whole and case-insensitively.</summary>
+    public string Value = string.Empty;
+    public int TagId;
 }

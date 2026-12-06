@@ -2265,6 +2265,7 @@ How a rule works:
 - Sanitize Find / Replace cleans the value afterwards.
 - Name, artist, year, rating and comments: the first enabled rule that matches wins, in list order (drag to reorder).
 - Tags: every matching rule adds its tags; Separator splits one match into several tags.
+- Tag mapping tab: turns extracted tag values into your registered tags (e.g. techno -&gt; EDM / Techno); "Unmapped values" in a Tags rule decides what happens to the others.
 
 Example: "Beethoven - Moonlight Sonata _ classical piano 1801"
   Artist     ^(.+?)\s*-       gives Beethoven
@@ -2351,5 +2352,84 @@ Use Preview to test a file name against the enabled rules.</value>
 - Merge: moves the songs of a tag to another tag and deletes the first one (e.g. Rock Old into Rock). Select several tags to merge them at once.
 - Renaming a tag to the name of another tag offers to merge them.
 - Import rules can add tags when songs are imported.</value>
+    </data>
+    <data name="import_rules_tab_rules" xml:space="preserve">
+        <value>Rules</value>
+    </data>
+    <data name="import_rules_tab_mapping" xml:space="preserve">
+        <value>Tag mapping</value>
+    </data>
+    <data name="import_rules_unmapped" xml:space="preserve">
+        <value>Unmapped values</value>
+    </data>
+    <data name="import_rules_unmapped_help" xml:space="preserve">
+        <value>What happens to a value that no tag mapping maps:
+- Create tag: the value becomes a tag, created when it does not exist.
+- Existing tags only: the value is used only when a tag with that name already exists.
+- Ignore: only mapped values become tags.</value>
+    </data>
+    <data name="import_rules_unmapped_create" xml:space="preserve">
+        <value>Create tag</value>
+    </data>
+    <data name="import_rules_unmapped_existing" xml:space="preserve">
+        <value>Existing tags only</value>
+    </data>
+    <data name="import_rules_unmapped_ignore" xml:space="preserve">
+        <value>Ignore</value>
+    </data>
+    <data name="tag_mapping_help" xml:space="preserve">
+        <value>Turns a value extracted by a Tags rule into one of your tags.
+Example: the rule extracts "techno" from "Song _ techno 2001", and the mapping techno -&gt; EDM / Techno adds the tag EDM / Techno.
+
+- The value is compared whole, ignoring case: "techno" does not match "technopop".
+- Only the values your Tags rules extract are mapped, so words in the song name are not touched.
+- The tag is one of the registered tags; renaming it keeps the mapping, deleting it disables the mapping.
+- To map one value to two tags, add two rows with the same value.
+- Values without a mapping follow the rule's "Unmapped values" option.</value>
+    </data>
+    <data name="tag_mapping_add" xml:space="preserve">
+        <value>Add mapping</value>
+    </data>
+    <data name="tag_mapping_manage_tags" xml:space="preserve">
+        <value>Open the tags window</value>
+    </data>
+    <data name="tag_mapping_empty" xml:space="preserve">
+        <value>No mappings yet. Click + to add one.</value>
+    </data>
+    <data name="tag_mapping_col_value" xml:space="preserve">
+        <value>Extracted value</value>
+    </data>
+    <data name="tag_mapping_col_tag" xml:space="preserve">
+        <value>Tag</value>
+    </data>
+    <data name="tag_mapping_value_hint" xml:space="preserve">
+        <value>e.g. techno</value>
+    </data>
+    <data name="tag_mapping_tag_hint" xml:space="preserve">
+        <value>Choose a tag</value>
+    </data>
+    <data name="tag_mapping_deleted_tag" xml:space="preserve">
+        <value>The tag of this mapping was deleted: choose another one.</value>
+    </data>
+    <data name="tag_mapping_duplicate" xml:space="preserve">
+        <value>This value is mapped more than once: only the first mapping is used.</value>
+    </data>
+    <data name="import_rules_preview_mapped" xml:space="preserve">
+        <value>mapped</value>
+    </data>
+    <data name="import_rules_preview_existing" xml:space="preserve">
+        <value>existing tag</value>
+    </data>
+    <data name="import_rules_preview_new" xml:space="preserve">
+        <value>new tag</value>
+    </data>
+    <data name="import_rules_preview_ignored" xml:space="preserve">
+        <value>ignored</value>
+    </data>
+    <data name="tags_merge_add_mapping" xml:space="preserve">
+        <value>Add tag mappings so imports use {0} for these names</value>
+    </data>
+    <data name="tags_merge_add_mapping_help" xml:space="preserve">
+        <value>Adds a tag mapping from each merged tag name to the chosen tag, so the import rules stop creating the old tags again. Mappings that pointed to a merged tag always move to the chosen tag.</value>
     </data>
 </root>

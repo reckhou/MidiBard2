@@ -4335,4 +4335,165 @@ internal class Language
             return ResourceManager.GetString("tags_help", resourceCulture);
         }
     }
+    internal static string import_rules_tab_rules
+    {
+        get
+        {
+            return ResourceManager.GetString("import_rules_tab_rules", resourceCulture);
+        }
+    }
+    internal static string import_rules_tab_mapping
+    {
+        get
+        {
+            return ResourceManager.GetString("import_rules_tab_mapping", resourceCulture);
+        }
+    }
+    internal static string import_rules_unmapped
+    {
+        get
+        {
+            return ResourceManager.GetString("import_rules_unmapped", resourceCulture);
+        }
+    }
+    internal static string import_rules_unmapped_help
+    {
+        get
+        {
+            return ResourceManager.GetString("import_rules_unmapped_help", resourceCulture);
+        }
+    }
+    internal static string import_rules_unmapped_create
+    {
+        get
+        {
+            return ResourceManager.GetString("import_rules_unmapped_create", resourceCulture);
+        }
+    }
+    internal static string import_rules_unmapped_existing
+    {
+        get
+        {
+            return ResourceManager.GetString("import_rules_unmapped_existing", resourceCulture);
+        }
+    }
+    internal static string import_rules_unmapped_ignore
+    {
+        get
+        {
+            return ResourceManager.GetString("import_rules_unmapped_ignore", resourceCulture);
+        }
+    }
+    internal static string tag_mapping_help
+    {
+        get
+        {
+            return ResourceManager.GetString("tag_mapping_help", resourceCulture);
+        }
+    }
+    internal static string tag_mapping_add
+    {
+        get
+        {
+            return ResourceManager.GetString("tag_mapping_add", resourceCulture);
+        }
+    }
+    internal static string tag_mapping_manage_tags
+    {
+        get
+        {
+            return ResourceManager.GetString("tag_mapping_manage_tags", resourceCulture);
+        }
+    }
+    internal static string tag_mapping_empty
+    {
+        get
+        {
+            return ResourceManager.GetString("tag_mapping_empty", resourceCulture);
+        }
+    }
+    internal static string tag_mapping_col_value
+    {
+        get
+        {
+            return ResourceManager.GetString("tag_mapping_col_value", resourceCulture);
+        }
+    }
+    internal static string tag_mapping_col_tag
+    {
+        get
+        {
+            return ResourceManager.GetString("tag_mapping_col_tag", resourceCulture);
+        }
+    }
+    internal static string tag_mapping_value_hint
+    {
+        get
+        {
+            return ResourceManager.GetString("tag_mapping_value_hint", resourceCulture);
+        }
+    }
+    internal static string tag_mapping_tag_hint
+    {
+        get
+        {
+            return ResourceManager.GetString("tag_mapping_tag_hint", resourceCulture);
+        }
+    }
+    internal static string tag_mapping_deleted_tag
+    {
+        get
+        {
+            return ResourceManager.GetString("tag_mapping_deleted_tag", resourceCulture);
+        }
+    }
+    internal static string tag_mapping_duplicate
+    {
+        get
+        {
+            return ResourceManager.GetString("tag_mapping_duplicate", resourceCulture);
+        }
+    }
+    internal static string import_rules_preview_mapped
+    {
+        get
+        {
+            return ResourceManager.GetString("import_rules_preview_mapped", resourceCulture);
+        }
+    }
+    internal static string import_rules_preview_existing
+    {
+        get
+        {
+            return ResourceManager.GetString("import_rules_preview_existing", resourceCulture);
+        }
+    }
+    internal static string import_rules_preview_new
+    {
+        get
+        {
+            return ResourceManager.GetString("import_rules_preview_new", resourceCulture);
+        }
+    }
+    internal static string import_rules_preview_ignored
+    {
+        get
+        {
+            return ResourceManager.GetString("import_rules_preview_ignored", resourceCulture);
+        }
+    }
+    internal static string tags_merge_add_mapping
+    {
+        get
+        {
+            return ResourceManager.GetString("tags_merge_add_mapping", resourceCulture);
+        }
+    }
+    internal static string tags_merge_add_mapping_help
+    {
+        get
+        {
+            return ResourceManager.GetString("tags_merge_add_mapping_help", resourceCulture);
+        }
+    }
 }

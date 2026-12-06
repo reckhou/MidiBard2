@@ -10,6 +10,7 @@ using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 using Dalamud.Interface.Windowing;
 
+using MidiBard.Ipc;
 using MidiBard.Playlist;
 using MidiBard.Resources;
 
@@ -26,6 +27,8 @@ internal class TagsWindow : ThemedWindow
     private const string DeleteUnusedPopup = "##DeleteUnusedTagsPopup";
 
     private WindowManager Windows { get; }
+    private Configuration Config { get; }
+    private IpcProvider IpcProvider { get; }
     private readonly DatabaseAccessor _database;
 
     private List<Tag> _tags = new();
@@ -49,16 +52,19 @@ internal class TagsWindow : ThemedWindow
 
     private List<int> _mergeSourceIds = new();
     private string _mergeTargetName = string.Empty;
+    private bool _mergeAddMapping = true;
 
     private bool _isLoading;
     private bool _isBusy;
 
     private readonly MessageBanner _messageDisplay = new();
 
-    public TagsWindow(WindowManager windows, DatabaseAccessor database) : base($"{Plugin.Name} {Language.window_tags}###TagsWindow")
+    public TagsWindow(WindowManager windows, DatabaseAccessor database, Configuration config, IpcProvider ipcProvider) : base($"{Plugin.Name} {Language.window_tags}###TagsWindow")
     {
         _database = database;
         Windows = windows;
+        Config = config;
+        IpcProvider = ipcProvider;
         Size = ImGuiHelpers.ScaledVector2(600, 400);
         SizeCondition = ImGuiCond.FirstUseEver;
     }
@@ -348,7 +354,7 @@ internal class TagsWindow : ThemedWindow
                 var source = _editingTag.Id;
                 var target = _renameConflict;
                 ImGui.CloseCurrentPopup();
-                _ = RunAsync(() => MergeAsync([source], target));
+                _ = RunAsync(() => MergeAsync([source], target, addMapping: false));
             }
         }
         else if (ImUi.ButtonStyled("Save", ImUiTone.Success) || ImGui.IsKeyPressed(ImGuiKey.Enter))
@@ -417,6 +423,8 @@ internal class TagsWindow : ThemedWindow
         ImGuiHelpers.ScaledDummy(0, 2);
         ImUi.TextMuted(string.Format(sources.Count == 1 ? Language.tags_merge_songs_one : Language.tags_merge_songs_many, songs));
         ImUi.TextMuted(Language.tags_merge_deletes);
+        ImGui.Checkbox($"{string.Format(Language.tags_merge_add_mapping, target?.Name ?? "...")}##MergeAddMapping", ref _mergeAddMapping);
+        ImUi.HelpMarker(Language.tags_merge_add_mapping_help);
 
         ImGuiHelpers.ScaledDummy(0, 4);
         using (ImRaii.Disabled(target == null || _isBusy))
@@ -425,7 +433,8 @@ internal class TagsWindow : ThemedWindow
             {
                 var sourceIds = _mergeSourceIds.ToList();
                 ImGui.CloseCurrentPopup();
-                _ = RunAsync(() => MergeAsync(sourceIds, target));
+                var addMapping = _mergeAddMapping;
+                _ = RunAsync(() => MergeAsync(sourceIds, target, addMapping));
             }
         }
 
@@ -546,8 +555,9 @@ internal class TagsWindow : ThemedWindow
             await DeleteTagAsync(id);
     }
 
-    private async Task MergeAsync(IReadOnlyCollection<int> sourceIds, Tag target)
+    private async Task MergeAsync(IReadOnlyCollection<int> sourceIds, Tag target, bool addMapping)
     {
+        var sourceNames = _tags.Where(t => sourceIds.Contains(t.Id) && t.Id != target.Id).Select(t => t.Name).ToList();
         var moved = await _database.TagService.MergeAsync(sourceIds, target.Id);
         if (moved == null)
         {
@@ -555,12 +565,42 @@ internal class TagsWindow : ThemedWindow
             return;
         }
 
+        UpdateTagMappings(sourceIds, target, addMapping ? sourceNames : []);
         _selectedIds.ExceptWith(sourceIds);
         _messageDisplay.Show(string.Format(Language.tags_merge_done, moved, target.Name));
     }
 
+    /// <summary>
+    /// Points the tag mappings of the merged tags to the target, and maps the merged tag names to it
+    /// (unless a mapping for that value already exists) so imports stop recreating them.
+    /// </summary>
+    private void UpdateTagMappings(IReadOnlyCollection<int> sourceIds, Tag target, IReadOnlyList<string> namesToMap)
+    {
+        var mappings = Config.TagMappings;
+        var changed = false;
+
+        foreach (var mapping in mappings.Where(m => sourceIds.Contains(m.TagId)))
+        {
+            mapping.TagId = target.Id;
+            changed = true;
+        }
+
+        foreach (var name in namesToMap)
+        {
+            if (string.IsNullOrWhiteSpace(name) || mappings.Any(m => string.Equals(m.Value?.Trim(), name.Trim(), StringComparison.OrdinalIgnoreCase)))
+                continue;
+            mappings.Add(new TagMapping { Value = name.Trim(), TagId = target.Id });
+            changed = true;
+        }
+
+        if (changed)
+            IpcProvider.SyncAllSettings();
+    }
+
     private void NotifyOpenWindows()
     {
+        if (Windows.IsOpen<ExtractionRulesWindow>())
+            _ = Windows.Get<ExtractionRulesWindow>().LoadTagsAsync();
         Windows.RefreshSongWindows();
         if (Windows.IsOpen<SongEditWindow>())
             _ = Windows.Get<SongEditWindow>().RefreshTagsAsync();

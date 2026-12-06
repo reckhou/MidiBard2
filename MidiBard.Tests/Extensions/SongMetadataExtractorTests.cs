@@ -1,3 +1,4 @@
+using MidiBard.Playlist;
 using MidiBard.Playlist.Helpers;
 using MidiBard.Tests.Infrastructure;
 
@@ -130,5 +131,104 @@ public class SongMetadataExtractorTests
 
         valid.Rating.ShouldBe(5);
         invalid.Rating.ShouldBeNull();
+    }
+
+    // ---------- tag mappings ----------
+
+    // "song name _ tag1 tag2 year": tags are the words after the underscore
+    private static ExtractionRule TagsAfterUnderscore(UnmappedTagMode mode = UnmappedTagMode.Create) => new()
+    {
+        Field = ExtractionField.Tags,
+        Enabled = true,
+        RegexPattern = @"_\s*(.+)$",
+        OutputFormat = "$1",
+        Separator = " ",
+        UnmappedTags = mode,
+    };
+
+    private static readonly List<Tag> RegisteredTags =
+    [
+        new() { Id = 1, Name = "EDM / Techno" },
+        new() { Id = 2, Name = "Rock" },
+    ];
+
+    private static TagMappingContext Context(params TagMapping[] mappings) => TagMappingContext.Create(RegisteredTags, mappings);
+
+    [Fact]
+    public void Extract_MappedValue_BecomesTheMappedTag()
+    {
+        var context = Context(new TagMapping { Value = "techno", TagId = 1 });
+
+        var result = SongMetadataExtractor.Extract("Rock Lobster _ Techno jazz", [TagsAfterUnderscore()], context);
+
+        // "Rock" in the song name is not a tag: only the words after "_" are
+        result.Tags.ShouldBe(["EDM / Techno", "jazz"]);
+    }
+
+    [Fact]
+    public void Extract_CreateMode_UsesTheRegisteredNameOfAnExistingTag()
+    {
+        var result = SongMetadataExtractor.Extract("Song _ rock", [TagsAfterUnderscore()], Context());
+
+        result.Tags.ShouldBe(["Rock"]);
+    }
+
+    [Fact]
+    public void Extract_ExistingOnlyMode_DropsValuesWithoutATag()
+    {
+        var context = Context(new TagMapping { Value = "techno", TagId = 1 });
+
+        var result = SongMetadataExtractor.Extract("Song _ techno rock jazz 2001", [TagsAfterUnderscore(UnmappedTagMode.ExistingOnly)], context);
+
+        result.Tags.ShouldBe(["EDM / Techno", "Rock"]);
+    }
+
+    [Fact]
+    public void Extract_IgnoreMode_KeepsOnlyMappedValues()
+    {
+        var context = Context(new TagMapping { Value = "techno", TagId = 1 });
+
+        var result = SongMetadataExtractor.Extract("Song _ techno rock 2001", [TagsAfterUnderscore(UnmappedTagMode.Ignore)], context);
+
+        result.Tags.ShouldBe(["EDM / Techno"]);
+    }
+
+    [Fact]
+    public void Extract_MappingToDeletedTagOrDisabled_IsSkipped()
+    {
+        var context = Context(
+            new TagMapping { Value = "techno", TagId = 99 },
+            new TagMapping { Value = "house", TagId = 1, Enabled = false });
+
+        var result = SongMetadataExtractor.Extract("Song _ techno house", [TagsAfterUnderscore(UnmappedTagMode.Ignore)], context);
+
+        result.Tags.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void Extract_TwoValuesMappedToTheSameTag_GiveItOnce()
+    {
+        var context = Context(
+            new TagMapping { Value = "techno", TagId = 1 },
+            new TagMapping { Value = "house", TagId = 1 });
+
+        var result = SongMetadataExtractor.Extract("Song _ techno house", [TagsAfterUnderscore()], context);
+
+        result.Tags.ShouldBe(["EDM / Techno"]);
+    }
+
+    [Fact]
+    public void ExtractTagValues_ReportsTheOutcomeOfEachValue()
+    {
+        var context = Context(new TagMapping { Value = "techno", TagId = 1 });
+
+        var values = SongMetadataExtractor.ExtractTagValues("Song _ techno rock jazz", [TagsAfterUnderscore()], context);
+
+        values.Select(v => (v.Value, v.Tag, v.Outcome)).ShouldBe(
+        [
+            ("techno", "EDM / Techno", TagValueOutcome.Mapped),
+            ("rock", "Rock", TagValueOutcome.Existing),
+            ("jazz", "jazz", TagValueOutcome.New),
+        ]);
     }
 }

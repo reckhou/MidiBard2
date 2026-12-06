@@ -36,6 +36,9 @@ public class SongImportHelper
 
     private readonly DatabaseAccessor _database;
 
+    // registered tags + tag mappings, read once per import
+    private TagMappingContext _tagContext = TagMappingContext.Empty;
+
     public SongImportHelper(Configuration config, FileDialogService fileDialogService, DatabaseAccessor database)
     {
         _database = database;
@@ -86,6 +89,8 @@ public class SongImportHelper
     {
         await Task.Run(async () =>
         {
+            _tagContext = TagMappingContext.Create(await _database.TagService.GetAllAsync(), _config.TagMappings);
+
             foreach (var filePath in filePaths)
             {
                 if (cancellationToken.IsCancellationRequested) break;
@@ -287,7 +292,7 @@ public class SongImportHelper
         }
 
         // Apply extraction rules to derive metadata from the clean filename
-        var metadata = SongMetadataExtractor.Extract(filename, _config.ExtractionRules);
+        var metadata = SongMetadataExtractor.Extract(filename, _config.ExtractionRules, _tagContext);
         var duration = await midiFileService.CalculateDurationFromFileAsync(filePath);
 
         var song = await songService.GetOrCreateFromFileAsync(
@@ -336,7 +341,7 @@ public class SongImportHelper
         owner.Duration = await midiFileService.CalculateDurationFromFileAsync(filePath);
 
         // Re-extract optional metadata from the new (clean) filename
-        var meta = SongMetadataExtractor.Extract(cleanFilename, _config.ExtractionRules);
+        var meta = SongMetadataExtractor.Extract(cleanFilename, _config.ExtractionRules, _tagContext);
         if (meta.SongName != null) owner.Name = meta.SongName;
         if (meta.Artist != null) owner.Artist = meta.Artist;
         if (meta.ReleaseYear.HasValue) owner.ReleaseYear = meta.ReleaseYear.Value;

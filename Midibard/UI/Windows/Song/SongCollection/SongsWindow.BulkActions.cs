@@ -426,7 +426,7 @@ internal partial class SongsWindow
 
         if (ImUi.ButtonStyled($"{Language.songs_popup_sync_confirm}##SyncFileDataConfirmBtn", ImUiTone.Success))
         {
-            ExecuteSyncFileDataWithFields();
+            _ = ExecuteSyncFileDataWithFieldsAsync();
             ImGui.CloseCurrentPopup();
         }
 

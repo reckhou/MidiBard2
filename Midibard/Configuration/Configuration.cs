@@ -166,6 +166,8 @@ public class Configuration : IPluginConfiguration, IDetachedPageStore, IEditable
 
     // Metadata extraction rules (regex-based)
     public List<ExtractionRule> ExtractionRules = new();
+    /// <summary>Maps values extracted by Tags import rules to existing tags.</summary>
+    public List<TagMapping> TagMappings = new();
 
     // Post Song
     public PostSongConfig PostSong = new();

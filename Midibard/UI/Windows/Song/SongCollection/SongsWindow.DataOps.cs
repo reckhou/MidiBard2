@@ -54,7 +54,7 @@ internal partial class SongsWindow
     /// <summary>
     /// Sync with selectable metadata fields - used when UseSyncByFileId is ON.
     /// </summary>
-    private void ExecuteSyncFileDataWithFields()
+    private async Task ExecuteSyncFileDataWithFieldsAsync()
     {
         var syncFields = new HashSet<ExtractionField>();
         if (_syncFieldSongName) syncFields.Add(ExtractionField.SongName);
@@ -73,6 +73,9 @@ internal partial class SongsWindow
 
         var modified = new List<Song>();
         var tagsToSync = syncFields.Contains(ExtractionField.Tags);
+        var tagContext = tagsToSync
+            ? TagMappingContext.Create(await _database.TagService.GetAllAsync(), Config.TagMappings)
+            : TagMappingContext.Empty;
 
         // Collect tag operations separately instead of running them inline.
         // This prevents BulkUpdateAsync (which uses lightweight Song objects
@@ -95,7 +98,7 @@ internal partial class SongsWindow
             {
                 var baseName = System.IO.Path.GetFileNameWithoutExtension(song.FilePath);
                 var cleanName = SongFileOperationHelper.CleanNameFromSyncId(baseName);
-                var metadata = SongMetadataExtractor.Extract(cleanName, extractionRules);
+                var metadata = SongMetadataExtractor.Extract(cleanName, extractionRules, tagContext);
 
                 foreach (var tagName in metadata.Tags)
                     pendingTagOps.Add((song.Id, tagName));
