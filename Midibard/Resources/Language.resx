@@ -411,7 +411,7 @@ Saves the current setup as default config, the same tracks assigned to bards wil
     <value>New Playlist</value>
   </data>
     <data name="common_action_open_in_explorer" xml:space="preserve">
-    <value>Open in file explorer</value>
+    <value>Reveal in file explorer</value>
   </data>
     <data name="playlist_tooltip_reset_played" xml:space="preserve">
     <value>Reset played status for songs (double-click)</value>
