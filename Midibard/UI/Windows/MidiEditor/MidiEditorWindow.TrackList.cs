@@ -91,22 +91,11 @@ internal partial class MidiEditorWindow
         if (_trackDisplayNumbers == null || _trackDisplayNumbers.Length != tracks.Count)
             RebuildTrackDisplayNumbers();
 
-        var clipper = new ImGuiListClipper();
-        // Workaround for ImGui table clipper calculating rows short when a frozen header is present. Scroll wont show all tracks
-        var frozenHeaderPaddingRows = 5;
-        var rowHeight = MathF.Max(
-            TrackRowMinHeight * scale,
-            ImGui.GetFrameHeight() * TrackInstrumentIconScale + ImGui.GetStyle().CellPadding.Y * 2f);
-        clipper.Begin(tracks.Count + frozenHeaderPaddingRows, rowHeight);
-        while (clipper.Step())
-        {
-            for (int i = clipper.DisplayStart; i < clipper.DisplayEnd; i++)
-            {
-                if (i >= tracks.Count) break;
-                DrawTrackEntry(tracks[i], i);
-            }
-        }
-        clipper.End();
+        // No list clipper: a MIDI file has few tracks, and rows differ in height (the inline
+        // name edit row is two lines tall). A clipper with one fixed item height undercounts
+        // the content height, which cut off the last tracks from the scroll range.
+        for (int i = 0; i < tracks.Count; i++)
+            DrawTrackEntry(tracks[i], i);
     }
 
     private void DrawTrackEntry(EditableTrack track, int index)
