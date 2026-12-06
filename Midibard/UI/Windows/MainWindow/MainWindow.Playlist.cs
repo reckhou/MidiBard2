@@ -195,7 +195,7 @@ internal partial class MainWindow
             {
                 ImGui.SetDragDropPayload("DND_PLAYLIST_ITEM", new ReadOnlySpan<byte>(&songIndex, sizeof(int)), ImGuiCond.None);
                 ImGui.PushStyleColor(ImGuiCol.Button, Style.Components.ButtonInfoActive);
-                ImGui.Button($"({songIndex + 1}) {_navigator.CurrentPlaylist?.Songs?[songIndex].GetFileName()}");
+                ImGui.Button($"({songIndex + 1}) {_navigator.CurrentPlaylist?.Songs?[songIndex].GetDisplayName(Config.PlaylistDisplayTemplate)}");
                 ImGui.PopStyleColor();
             }
             ImGui.EndDragDropSource();
@@ -245,7 +245,7 @@ internal partial class MainWindow
             .Push(ImGuiCol.ButtonActive, Style.Components.ButtonInfoNormal))
             {
                 float fullWidth = ImGui.GetContentRegionAvail().X;
-                ImGui.Button($"({songIndex + 1}) {_navigator.CurrentPlaylist?.Songs?[songIndex].GetFileName()}", new Vector2(fullWidth, 0));
+                ImGui.Button($"({songIndex + 1}) {_navigator.CurrentPlaylist?.Songs?[songIndex].GetDisplayName(Config.PlaylistDisplayTemplate)}", new Vector2(fullWidth, 0));
             }
 
             ImGui.Separator();
@@ -362,12 +362,15 @@ internal partial class MainWindow
 
     private void DrawPlaylistTrackName(PlaylistSong entry)
     {
-        var displayName = entry.GetFileName();
+        var displayName = entry.GetDisplayName(Config.PlaylistDisplayTemplate);
         using (ImRaii.PushColor(ImGuiCol.Text, Config.playedSongColor, entry.IsPlayed))
         {
             ImGui.Text(displayName);
         }
-        var songTooltipText = $"{displayName}\n\n{entry.GetFileDirectory()}";
+        var fileName = entry.GetFileName();
+        var songTooltipText = displayName == fileName
+            ? $"{displayName}\n\n{entry.GetFileDirectory()}"
+            : $"{displayName}\n\n{fileName}\n{entry.GetFileDirectory()}";
         ImUi.ToolTip(songTooltipText + "\n\n(Drag to reorder - right click for more options)");
     }
 }

@@ -55,6 +55,30 @@ internal sealed class InterfaceSettingsWidget : Widget
             if (ImUi.InputIntWithReset("##PlaylistMaxRows", ref cfg.PlaylistMaxVisibleRows, 1, () => 15))
                 cfg.PlaylistMaxVisibleRows = Math.Clamp(cfg.PlaylistMaxVisibleRows, 1, 20);
             ImUi.ToolTip(Language.setting_perf_playlist_rows_tooltip);
+
+            ImGui.Spacing();
+            ImGui.Text("Playlist song name");
+            ImUi.HelpMarker("""
+            How songs are named in the main window playlist, from the song's database fields.
+            Leave empty to show the file name. The search matches the file name and this name.
+            A song whose template gives an empty text shows its file name.
+
+            Available tokens:
+                {SongName}   - song name
+                {Artist}     - artist
+                {Year}       - release year
+                {Duration}   - duration (m:ss)
+                {Comments}   - comments
+                {Tag[0]}     - first tag
+                {Tag[1]}     - second tag  (and so on)
+
+            Example:
+                Template:  {SongName} - {Artist}
+                Display:   Bohemian Rhapsody - Queen
+            """);
+            ImGui.SetNextItemWidth(-1);
+            if (ImGui.InputTextWithHint("##PlaylistDisplayTemplate", "File name (e.g. {SongName} - {Artist})", ref cfg.PlaylistDisplayTemplate, 500))
+                IpcProvider.SyncAllSettings();
         }
 
         ImGui.Spacing();

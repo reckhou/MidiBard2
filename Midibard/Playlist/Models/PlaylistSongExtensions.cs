@@ -20,6 +20,20 @@ public static class PlaylistSongExtensions
     }
 
     /// <summary>
+    /// The name shown in the playlist: <paramref name="template"/> filled from the song's database fields
+    /// (see <see cref="SongExtensions.FormatFromTemplate"/>), or the file name when the template is empty
+    /// or gives only whitespace.
+    /// </summary>
+    public static string GetDisplayName(this PlaylistSong playlistSong, string? template)
+    {
+        if (string.IsNullOrWhiteSpace(template) || playlistSong?.Song == null)
+            return playlistSong.GetFileName();
+
+        var name = playlistSong.Song.FormatFromTemplate(template).Trim();
+        return name.Length == 0 ? playlistSong.GetFileName() : name;
+    }
+
+    /// <summary>
     /// Get the directory path from the song file path.
     /// </summary>
     public static string GetFileDirectory(this PlaylistSong playlistSong)

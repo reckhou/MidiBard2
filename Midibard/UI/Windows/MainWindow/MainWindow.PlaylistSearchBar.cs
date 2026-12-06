@@ -108,7 +108,14 @@ internal partial class MainWindow
 
         searchedPlaylistIndexs.AddRange(
             (_navigator.CurrentPlaylist?.Songs ?? [])
-            .Select((item, index) => new { Index = index, FileName = item.GetFileName(), IsFilePlayed = item.IsPlayed })
+            .Select((item, index) => new
+            {
+                Index = index,
+                FileName = item.GetFileName(),
+                // the name shown in the list, when a display template is set
+                DisplayName = string.IsNullOrWhiteSpace(Config.PlaylistDisplayTemplate) ? null : item.GetDisplayName(Config.PlaylistDisplayTemplate),
+                IsFilePlayed = item.IsPlayed,
+            })
             .Where((item) =>
             {
                 var showPlayedSongsFilterResult = Config.SearchFilterPlayedOption switch
@@ -119,7 +126,8 @@ internal partial class MainWindow
                 };
 
                 var isRegexSearch = Config.SearchUseRegex && !RegexError && PlaylistSearchRegex != null;
-                var textSearchResult = isRegexSearch ? PlaylistSearchRegex.IsMatch(item.FileName) : item.FileName.ContainsIgnoreCase(PlaylistSearchString);
+                bool Matches(string text) => isRegexSearch ? PlaylistSearchRegex!.IsMatch(text) : text.ContainsIgnoreCase(PlaylistSearchString);
+                var textSearchResult = Matches(item.FileName) || (item.DisplayName != null && Matches(item.DisplayName));
 
                 return showPlayedSongsFilterResult && textSearchResult;
             })
