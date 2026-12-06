@@ -106,7 +106,10 @@ public class TagServiceTests
 
         _tagRepo.Setup(r => r.GetByIdAsync(tagId)).ReturnsAsync(tag);
         _songRepo.Setup(r => r.GetAllSongsAsync()).ReturnsAsync(songs);
-        _songRepo.Setup(r => r.UpdateAsync(It.IsAny<Song>())).Returns(Task.CompletedTask);
+        List<Song>? saved = null;
+        _songRepo.Setup(r => r.BulkUpdateAsync(It.IsAny<IEnumerable<Song>>()))
+            .Callback<IEnumerable<Song>>(s => saved = s.ToList())
+            .ReturnsAsync(2);
         _tagRepo.Setup(r => r.DeleteAsync(tagId)).Returns(Task.CompletedTask);
 
         var result = await _service.DeleteAsync(tagId);
@@ -116,10 +119,37 @@ public class TagServiceTests
         songs[2].Tags.ShouldNotContain(t => t.Id == tagId);
         songs[1].Tags.ShouldContain(t => t.Id == 20);
 
-        _songRepo.Verify(r => r.UpdateAsync(It.Is<Song>(s => s.Id == 1)), Times.Once);
-        _songRepo.Verify(r => r.UpdateAsync(It.Is<Song>(s => s.Id == 3)), Times.Once);
-        _songRepo.Verify(r => r.UpdateAsync(It.Is<Song>(s => s.Id == 2)), Times.Never);
+        // one bulk save with only the songs that had the tag
+        saved.ShouldNotBeNull().Select(s => s.Id).ShouldBe([1, 3]);
+        _songRepo.Verify(r => r.BulkUpdateAsync(It.IsAny<IEnumerable<Song>>()), Times.Once);
+        _songRepo.Verify(r => r.UpdateAsync(It.IsAny<Song>()), Times.Never);
         _tagRepo.Verify(r => r.DeleteAsync(tagId), Times.Once);
+    }
+
+    [Fact]
+    public async Task DeleteManyAsync_ReadsSongsOnceAndSavesThemInOneBulkUpdate()
+    {
+        var songs = new List<Song>
+        {
+            new() { Id = 1, Tags = new List<Tag> { new() { Id = 10, Name = "A" }, new() { Id = 11, Name = "B" } } },
+            new() { Id = 2, Tags = new List<Tag> { new() { Id = 20, Name = "Other" } } },
+            new() { Id = 3, Tags = new List<Tag> { new() { Id = 11, Name = "B" } } },
+        };
+
+        _songRepo.Setup(r => r.GetAllSongsAsync()).ReturnsAsync(songs);
+        _songRepo.Setup(r => r.BulkUpdateAsync(It.IsAny<IEnumerable<Song>>())).ReturnsAsync(2);
+        _tagRepo.Setup(r => r.DeleteAsync(It.IsAny<int>())).Returns(Task.CompletedTask);
+
+        var changed = await _service.DeleteManyAsync([10, 11]);
+
+        changed.ShouldBe(2);
+        songs[0].Tags.ShouldBeEmpty();
+        songs[2].Tags.ShouldBeEmpty();
+        songs[1].Tags.ShouldHaveSingleItem().Id.ShouldBe(20);
+        _songRepo.Verify(r => r.GetAllSongsAsync(), Times.Once);
+        _songRepo.Verify(r => r.BulkUpdateAsync(It.IsAny<IEnumerable<Song>>()), Times.Once);
+        _tagRepo.Verify(r => r.DeleteAsync(10), Times.Once);
+        _tagRepo.Verify(r => r.DeleteAsync(11), Times.Once);
     }
 
     [Fact]

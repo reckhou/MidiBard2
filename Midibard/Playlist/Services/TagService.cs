@@ -115,53 +115,53 @@ public class TagService : ITagService
         }
     }
 
-    /// <summary>
-    /// Delete a tag with cascading cleanup:
-    /// 1. Removes tag from all songs that reference it
-    /// 2. Removes tag from database
-    /// </summary>
+    /// <summary>Deletes a tag and removes it from every song that has it. See <see cref="DeleteManyAsync"/>.</summary>
     public async Task<bool> DeleteAsync(int tagId)
     {
+        if (await _tagRepository.GetByIdAsync(tagId) == null)
+        {
+            DalamudApi.PluginLog.Warning($"[TagService] Tag {tagId} not found for deletion");
+            return false;
+        }
+
+        return await DeleteManyAsync([tagId]) != null;
+    }
+
+    /// <summary>
+    /// Deletes the tags and removes them from every song that has them: the songs are read once
+    /// and saved in one bulk update. Returns the number of songs changed, or null when it failed.
+    /// </summary>
+    public async Task<int?> DeleteManyAsync(IReadOnlyCollection<int> tagIds)
+    {
+        var ids = tagIds.ToHashSet();
+        if (ids.Count == 0)
+            return 0;
+
         try
         {
-            // Step 1: Get the tag to be deleted (for logging)
-            var tag = await _tagRepository.GetByIdAsync(tagId);
-            if (tag == null)
+            var changed = new List<Song>();
+            foreach (var song in await _songRepository.GetAllSongsAsync())
             {
-                DalamudApi.PluginLog.Warning($"[TagService] Tag {tagId} not found for deletion");
-                return false;
-            }
-
-            // Step 2: Remove this tag from all songs that reference it
-            var allSongs = await _songRepository.GetAllSongsAsync();
-            var songsAffected = 0;
-
-            foreach (var song in allSongs)
-            {
-                if (song.Tags == null || song.Tags.Count == 0)
+                if (song.Tags == null || song.Tags.RemoveAll(t => ids.Contains(t.Id)) == 0)
                     continue;
 
-                var tagToRemove = song.Tags.FirstOrDefault(t => t.Id == tagId);
-                if (tagToRemove != null)
-                {
-                    songsAffected++;
-                    song.Tags.Remove(tagToRemove);
-                    song.UpdatedAt = DateTime.UtcNow;
-                    await _songRepository.UpdateAsync(song);
-                }
+                song.UpdatedAt = DateTime.UtcNow;
+                changed.Add(song);
             }
 
-            // Step 3: Delete the tag
-            await _tagRepository.DeleteAsync(tagId);
+            if (changed.Count > 0)
+                await _songRepository.BulkUpdateAsync(changed);
 
-            DalamudApi.PluginLog.Information($"[TagService] Deleted tag {tagId}: {tag.Name} (removed from {songsAffected} songs)");
+            foreach (var id in ids)
+                await _tagRepository.DeleteAsync(id);
 
-            return true;
+            DalamudApi.PluginLog.Information($"[TagService] Deleted tags [{string.Join(", ", ids)}] (removed from {changed.Count} songs)");
+            return changed.Count;
         }
         catch (Exception ex)
         {
-            DalamudApi.PluginLog.Error(ex, $"[TagService] Error deleting tag {tagId}");
-            return false;
+            DalamudApi.PluginLog.Error(ex, $"[TagService] Error deleting tags [{string.Join(", ", ids)}]");
+            return null;
         }
     }
 

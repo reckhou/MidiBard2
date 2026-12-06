@@ -56,6 +56,8 @@ internal class TagsWindow : ThemedWindow
 
     private bool _isLoading;
     private bool _isBusy;
+    // what the running operation does, shown while it runs
+    private string _busyText = string.Empty;
 
     private readonly MessageBanner _messageDisplay = new();
 
@@ -126,8 +128,15 @@ internal class TagsWindow : ThemedWindow
             return;
         }
 
-        DrawHeader();
-        DrawTagsTable();
+        // a running operation (e.g. deleting a tag with many songs) locks the list until it ends
+        if (_isBusy)
+            ImUi.DrawColoredBanner(_busyText, Style.Colors.Violet);
+
+        using (ImRaii.Disabled(_isBusy))
+        {
+            DrawHeader();
+            DrawTagsTable();
+        }
 
         if (_pendingPopup != null)
         {
@@ -290,7 +299,7 @@ internal class TagsWindow : ThemedWindow
         if (ImUi.IconButton(FontAwesomeIcon.TrashAlt, "##DeleteTagBtn", Language.common_tooltip_confirm))
         {
             if (ImGui.GetIO().KeyCtrl)
-                _ = RunAsync(() => DeleteTagAsync(tag.Id));
+                _ = RunAsync(() => DeleteTagsAsync([tag.Id]), $"Deleting the {tag.Name} tag...");
         }
     }
 
@@ -471,7 +480,7 @@ internal class TagsWindow : ThemedWindow
         {
             var ids = unused.Select(t => t.Id).ToList();
             ImGui.CloseCurrentPopup();
-            _ = RunAsync(() => DeleteTagsAsync(ids));
+            _ = RunAsync(() => DeleteTagsAsync(ids), $"Deleting {ids.Count} unused tag(s)...");
         }
 
         ImGui.SameLine();
@@ -498,7 +507,7 @@ internal class TagsWindow : ThemedWindow
         {
             var ids = _tags.Select(t => t.Id).ToList();
             ImGui.CloseCurrentPopup();
-            _ = RunAsync(() => DeleteTagsAsync(ids));
+            _ = RunAsync(() => DeleteTagsAsync(ids), $"Deleting {ids.Count} tag(s)...");
         }
 
         ImGui.SameLine();
@@ -509,10 +518,11 @@ internal class TagsWindow : ThemedWindow
     // ---------- operations ----------
 
     /// <summary>Runs a database operation, then reloads the tags and refreshes the windows that show them.</summary>
-    private async Task RunAsync(Func<Task> operation)
+    private async Task RunAsync(Func<Task> operation, string busyText = "Working...")
     {
         if (_isBusy) return;
         _isBusy = true;
+        _busyText = busyText;
         try
         {
             await operation();
@@ -543,16 +553,15 @@ internal class TagsWindow : ThemedWindow
 
     private Task SaveTagAsync(Tag tag) => _database.TagService.UpdateAsync(tag);
 
-    private Task DeleteTagAsync(int tagId)
-    {
-        _selectedIds.Remove(tagId);
-        return _database.TagService.DeleteAsync(tagId);
-    }
-
+    /// <summary>Deletes the tags in one pass over the songs, then reports how many songs lost them.</summary>
     private async Task DeleteTagsAsync(IReadOnlyList<int> ids)
     {
-        foreach (var id in ids)
-            await DeleteTagAsync(id);
+        _selectedIds.ExceptWith(ids);
+        var songs = await _database.TagService.DeleteManyAsync(ids);
+        if (songs == null)
+            _messageDisplay.ShowError("Deleting the tags failed, see the plugin log.");
+        else
+            _messageDisplay.ShowSuccess($"{ids.Count} tag(s) deleted, removed from {songs} song(s).");
     }
 
     private async Task MergeAsync(IReadOnlyCollection<int> sourceIds, Tag target, bool addMapping)
