@@ -97,7 +97,7 @@ internal sealed partial class TrackListPanel
         var value = allEnabled;
         var clicked = ImGui.Checkbox("##allTracks", ref value);
         ImGui.SameLine();
-        ImUi.TextMuted(allEnabled ? "Uncheck all" : "Check all");
+        ImUi.TextMuted(allEnabled ? Language.tracklist_uncheck_all : Language.tracklist_check_all);
         if (ImGui.IsItemClicked())
             clicked = true;
         return clicked;
@@ -116,7 +116,7 @@ internal sealed partial class TrackListPanel
             if (tone != 0) ImGui.SameLine();
             if (DrawToneButton(tone, selected == tone))
                 selected = tone;
-            ImUi.ToolTip($"Guitar tone {ToneNames[tone]} for this track ({Language.perf_tone_mode_override_by_track})");
+            ImUi.ToolTip(string.Format(Language.tracklist_guitar_tone_tooltip, ToneNames[tone], Language.perf_tone_mode_override_by_track));
         }
     }
 

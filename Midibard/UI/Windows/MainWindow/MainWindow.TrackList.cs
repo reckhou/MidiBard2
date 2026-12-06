@@ -6,6 +6,8 @@ using Dalamud.Interface;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
+using MidiBard.Resources;
+
 namespace MidiBard;
 
 internal partial class MainWindow
@@ -43,8 +45,8 @@ internal partial class MainWindow
         }
         else if (ensembleInWindow)
         {
-            ImUi.TextMuted("The ensemble track list is open in its own window.");
-            if (ImGui.Button("Show it here"))
+            ImUi.TextMuted(Language.tracklist_open_in_window);
+            if (ImGui.Button($"{Language.tracklist_show_here}##trackListShowHere"))
                 Windows.Get<TrackListWindow>().IsOpen = false;
         }
         else
@@ -57,9 +59,9 @@ internal partial class MainWindow
     private void DrawPanelViewButtons()
     {
         ImGui.SameLine();
-        DrawPanelViewButton(PanelView.Tracks, FontAwesomeIcon.Tasks, "Tracks");
+        DrawTracksButton();
         ImGui.SameLine();
-        DrawPanelViewButton(PanelView.Settings, FontAwesomeIcon.SlidersH, "Music controls");
+        DrawPanelViewButton(PanelView.Settings, FontAwesomeIcon.SlidersH, Language.main_music_controls);
     }
 
     /// <summary>The party leader's line above the tracks: the ensemble toolbar, and the pop-out on the right.</summary>
@@ -81,8 +83,35 @@ internal partial class MainWindow
         ImGui.SetCursorPosX(Math.Max(x, ImGui.GetCursorPosX()));
 
         Vector4? color = ensembleInWindow ? Config.themeColor : null;
-        if (ImUi.IconButton(FontAwesomeIcon.ExternalLinkAlt, "##panelPopOut", "Ensemble track list in its own window", color, size: size))
+        if (ImUi.IconButton(FontAwesomeIcon.ExternalLinkAlt, "##panelPopOut", Language.tracklist_popout_tooltip, color, size: size))
             Windows.Toggle<TrackListWindow>();
+    }
+
+    /// <summary>
+    /// The Tracks button. For the party leader it is also the Ensemble / Solo toggle: a click while the
+    /// tracks are shown switches between the ensemble assignment and the solo list (playing alone in a party).
+    /// </summary>
+    private void DrawTracksButton()
+    {
+        if (!TrackListPanel.CanAssignEnsemble)
+        {
+            DrawPanelViewButton(PanelView.Tracks, FontAwesomeIcon.Tasks, Language.main_tracks);
+            return;
+        }
+
+        var ensemble = TrackListPanel.Mode == TrackListMode.Ensemble;
+        var active = _panelView == PanelView.Tracks;
+        var icon = ensemble ? FontAwesomeIcon.Users : FontAwesomeIcon.Tasks;
+        var tooltip = (ensemble ? Language.tracklist_mode_ensemble : Language.tracklist_mode_solo)
+            + (active ? "\n" + (ensemble ? Language.tracklist_switch_to_solo : Language.tracklist_switch_to_ensemble) : "");
+        Vector4? color = active ? Config.themeColor : null;
+        if (!ImUi.IconButton(icon, "##panelViewTracks", tooltip, color, size: Style.Dimensions.ButtonLarge))
+            return;
+
+        if (active)
+            TrackListPanel.SoloInParty = !TrackListPanel.SoloInParty;
+        else
+            _panelView = PanelView.Tracks;
     }
 
     private void DrawPanelViewButton(PanelView view, FontAwesomeIcon icon, string tooltip)

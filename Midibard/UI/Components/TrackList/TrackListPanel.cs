@@ -64,8 +64,14 @@ internal sealed partial class TrackListPanel
     /// <summary>Ensemble assignment is the party leader's job; everyone else picks the tracks they play.</summary>
     public static bool CanAssignEnsemble => DalamudApi.PartyList.IsPartyLeader();
 
-    /// <summary>Ensemble for the party leader, Solo for everyone else.</summary>
-    public static TrackListMode Mode => CanAssignEnsemble ? TrackListMode.Ensemble : TrackListMode.Solo;
+    /// <summary>
+    /// The party leader picked the solo list: they play alone while in a party. Session only, so the
+    /// ensemble list is back the next time the plugin loads.
+    /// </summary>
+    public static bool SoloInParty { get; set; }
+
+    /// <summary>Ensemble for the party leader (unless they picked <see cref="SoloInParty"/>), Solo for everyone else.</summary>
+    public static TrackListMode Mode => CanAssignEnsemble && !SoloInParty ? TrackListMode.Ensemble : TrackListMode.Solo;
 
     /// <summary>True when there is something to list (a song is loaded).</summary>
     public bool HasContent => _session.IsLoaded && (_session.Current?.TrackInfos?.Length ?? 0) > 0;

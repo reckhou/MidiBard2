@@ -29,7 +29,7 @@ internal partial class MainWindow
     {
         using (ImRaii.Disabled(disabled))
         {
-            if (ImUi.IconButton(FontAwesomeIcon.StepBackward, "##btnPrevious", "Previous song", size: Style.Dimensions.ButtonLarge))
+            if (ImUi.IconButton(FontAwesomeIcon.StepBackward, "##btnPrevious", Language.main_previous_song, size: Style.Dimensions.ButtonLarge))
                 _ = _songFlow.Prev();
         }
         ImGui.SameLine();
@@ -41,7 +41,7 @@ internal partial class MainWindow
         ImGui.SameLine();
         var icon = Config.playLyrics ? FontAwesomeIcon.Microphone : FontAwesomeIcon.MicrophoneSlash;
         Vector4? color = Config.playLyrics ? Config.themeColor : null;
-        if (ImUi.IconButton(icon, "##btnLyrics", Config.playLyrics ? "Lyrics: on" : "Lyrics: off", color, size: Style.Dimensions.ButtonLarge))
+        if (ImUi.IconButton(icon, "##btnLyrics", Config.playLyrics ? Language.main_lyrics_on : Language.main_lyrics_off, color, size: Style.Dimensions.ButtonLarge))
         {
             Config.playLyrics = !Config.playLyrics;
             IpcProvider.SyncAllSettings();
@@ -65,7 +65,7 @@ internal partial class MainWindow
 
     private void DrawButtonStop()
     {
-        if (ImUi.IconButton(FontAwesomeIcon.Stop, "##btnStop", "Stop", size: Style.Dimensions.ButtonLarge))
+        if (ImUi.IconButton(FontAwesomeIcon.Stop, "##btnStop", Language.main_stop, size: Style.Dimensions.ButtonLarge))
         {
             _songFlow.Stop();
         }
@@ -75,7 +75,7 @@ internal partial class MainWindow
     {
         ImGui.BeginDisabled(disabled);
         ImGui.SameLine();
-        if (ImUi.IconButton(FontAwesomeIcon.FastForward, "##btnFastForward", "Fast forward", size: Style.Dimensions.ButtonLarge))
+        if (ImUi.IconButton(FontAwesomeIcon.FastForward, "##btnFastForward", Language.main_fast_forward, size: Style.Dimensions.ButtonLarge))
         {
             _ = _songFlow.Next();
         }

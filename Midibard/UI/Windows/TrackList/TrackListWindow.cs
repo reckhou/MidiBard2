@@ -3,6 +3,8 @@ using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 using Dalamud.Interface.Windowing;
 
+using MidiBard.Resources;
+
 namespace MidiBard;
 
 /// <summary>
@@ -14,7 +16,7 @@ internal sealed class TrackListWindow : ThemedWindow
     private readonly TrackListPanel _trackList;
 
     // "###EnsembleWindow" keeps the position and size saved when this was the Ensemble window
-    public TrackListWindow(TrackListPanel trackList) : base("Ensemble###EnsembleWindow")
+    public TrackListWindow(TrackListPanel trackList) : base($"{Language.tracklist_window_title}###EnsembleWindow")
     {
         _trackList = trackList;
 
@@ -30,7 +32,9 @@ internal sealed class TrackListWindow : ThemedWindow
     {
         if (TrackListPanel.Mode != TrackListMode.Ensemble)
         {
-            ImUi.TextMuted("The ensemble track list is for the party leader.");
+            ImUi.TextMuted(TrackListPanel.SoloInParty && TrackListPanel.CanAssignEnsemble
+                ? Language.tracklist_solo_in_main_window
+                : Language.tracklist_leader_only);
             return;
         }
 
